@@ -2185,43 +2185,50 @@
     }
 
     .crypto-menu {
-      width: 390px;
-      max-height: 460px;
+      width: 640px;
+      max-width: calc(100vw - 24px);
+      max-height: 540px;
       overflow-y: auto;
-      padding: 6px;
-      background: #0b0e14;
+      padding: 8px 10px;
+      background: #0e121b;
       border: 1px solid #232733;
-      border-radius: 8px;
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.9);
+      border-radius: 10px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.95);
     }
 
     .picker-cat-tabs {
       display: flex;
       align-items: center;
-      gap: 4px;
-      padding: 4px 2px 7px;
-      margin-bottom: 4px;
+      gap: 5px;
+      padding: 4px 2px 8px;
+      margin-bottom: 6px;
       border-bottom: 1px solid #1a1f2b;
       overflow-x: auto;
-      scrollbar-width: none;
+      scrollbar-width: thin;
+      scrollbar-color: #334155 transparent;
     }
 
     .picker-cat-tabs::-webkit-scrollbar {
-      display: none;
+      height: 4px;
+    }
+
+    .picker-cat-tabs::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 2px;
     }
 
     .picker-cat-btn {
       background: #141822;
       border: 1px solid #232733;
       color: #94a3b8;
-      font-size: 10.5px;
-      font-weight: 700;
-      padding: 3px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 10px;
       border-radius: 999px;
       cursor: pointer;
       white-space: nowrap;
       flex-shrink: 0;
-      transition: all 0.12s;
+      transition: all 0.15s ease;
     }
 
     .picker-cat-btn:hover {
@@ -2230,9 +2237,39 @@
     }
 
     .picker-cat-btn.active {
-      background: #2962ff;
-      border-color: #2962ff;
-      color: #ffffff;
+      background: #2962ff !important;
+      border-color: #2962ff !important;
+      color: #ffffff !important;
+    }
+
+    /* Sticky All pill - guaranteed 100% visible even when scrolled */
+    .picker-cat-btn[data-pcat="all"] {
+      position: sticky;
+      left: 0;
+      z-index: 5;
+      background: #1e2433;
+      box-shadow: 3px 0 8px rgba(0, 0, 0, 0.7);
+    }
+    .picker-cat-btn[data-pcat="all"].active {
+      background: #2962ff !important;
+      border-color: #2962ff !important;
+      color: #ffffff !important;
+    }
+
+    /* Sticky All pill for Home Search Modal */
+    .home-sr-cat-btn:first-child,
+    .home-sr-cat-btn[data-cat="all"] {
+      position: sticky;
+      left: 0;
+      z-index: 5;
+      background: #1e2433;
+      box-shadow: 3px 0 8px rgba(0, 0, 0, 0.7);
+    }
+    .home-sr-cat-btn:first-child.active,
+    .home-sr-cat-btn[data-cat="all"].active {
+      background: #2962ff !important;
+      border-color: #2962ff !important;
+      color: #ffffff !important;
     }
 
     .search-section-hdr {
@@ -3072,7 +3109,7 @@
       border: 1px solid #2a2e39;
       border-radius: 12px;
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.9);
-      max-height: 410px;
+      max-height: 480px;
       overflow-y: auto;
       padding: 6px;
       z-index: 90;
@@ -3086,12 +3123,13 @@
     .home-sr-cats {
       display: flex;
       align-items: center;
-      gap: 4px;
-      padding: 2px 2px 8px;
-      margin-bottom: 4px;
+      gap: 5px;
+      padding: 3px 2px 8px;
+      margin-bottom: 6px;
       border-bottom: 1px solid #1e222d;
       overflow-x: auto;
-      scrollbar-width: none;
+      scrollbar-width: thin;
+      scrollbar-color: #334155 transparent;
       position: sticky;
       top: -6px;
       background: #131722;
@@ -3099,7 +3137,12 @@
     }
 
     .home-sr-cats::-webkit-scrollbar {
-      display: none;
+      height: 4px;
+    }
+
+    .home-sr-cats::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 2px;
     }
 
     .home-sr-cat-btn {
@@ -6409,7 +6452,288 @@
         min-height: 180px !important;
       }
     }
-  </style>
+  
+    /* =========================================================
+       SUITES 3, 4, 5 PRO FEATURES CSS
+       ========================================================= */
+    /* 1. Fear & Greed Topbar Pill */
+    .top-fg-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #131722;
+      border: 1px solid #2a2e39;
+      color: #e2e8f0;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      user-select: none;
+    }
+    .top-fg-pill:hover {
+      background: #1e222d;
+      border-color: #3b82f6;
+    }
+    .fg-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #eab308;
+      display: inline-block;
+      box-shadow: 0 0 6px currentColor;
+    }
+    .fg-score-bold {
+      font-family: var(--font-mono);
+      font-weight: 800;
+    }
+
+    /* 2. Pro Calculator Modal Box */
+    .calc-modal-box {
+      width: 480px;
+      max-width: 95vw;
+      background: #0f131c;
+      border: 1px solid #232733;
+      border-radius: 12px;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.9);
+      overflow: hidden;
+    }
+    .calc-tabs {
+      display: flex;
+      background: #131722;
+      border-bottom: 1px solid #232733;
+    }
+    .calc-tab-btn {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: #94a3b8;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 10px;
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: all 0.15s;
+    }
+    .calc-tab-btn.active {
+      color: #38bdf8;
+      border-bottom-color: #38bdf8;
+      background: rgba(56, 189, 248, 0.05);
+    }
+    .calc-body {
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .calc-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .calc-field label {
+      display: block;
+      font-size: 10.5px;
+      color: #94a3b8;
+      font-weight: 600;
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .calc-field input, .calc-field select {
+      width: 100%;
+      background: #171b26;
+      border: 1px solid #262c3d;
+      border-radius: 6px;
+      padding: 7px 10px;
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      outline: none;
+    }
+    .calc-field input:focus {
+      border-color: #38bdf8;
+    }
+    .calc-result-box {
+      background: #141824;
+      border: 1px solid #202738;
+      border-radius: 8px;
+      padding: 12px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 4px;
+    }
+    .calc-res-item {
+      display: flex;
+      flex-direction: column;
+    }
+    .calc-res-lbl {
+      font-size: 10px;
+      color: #868996;
+      text-transform: uppercase;
+    }
+    .calc-res-val {
+      font-size: 14px;
+      font-weight: 700;
+      font-family: var(--font-mono);
+      color: #ffffff;
+    }
+    .calc-res-val.profit { color: #089981; }
+    .calc-res-val.loss { color: #f23645; }
+
+    /* 3. Sentiment & Fear/Greed Speedometer Modal */
+    .sentiment-modal-box {
+      width: 440px;
+      max-width: 95vw;
+      background: #0f131c;
+      border: 1px solid #232733;
+      border-radius: 12px;
+      padding: 20px;
+      color: #fff;
+    }
+    .fg-meter-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px 0;
+    }
+    .fg-arc-svg {
+      width: 220px;
+      height: 120px;
+    }
+    .fg-gauge-num {
+      font-size: 38px;
+      font-weight: 900;
+      font-family: var(--font-mono);
+      margin-top: -30px;
+    }
+    .fg-gauge-text {
+      font-size: 14px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-top: 4px;
+    }
+    .sentiment-stats-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 14px;
+      border-top: 1px solid #1e2433;
+      padding-top: 14px;
+    }
+
+    /* 4. HD Chart Snapshot Modal */
+    .snapshot-modal-box {
+      width: 620px;
+      max-width: 95vw;
+      background: #0f131c;
+      border: 1px solid #232733;
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .snapshot-preview-img {
+      width: 100%;
+      height: auto;
+      max-height: 380px;
+      object-fit: contain;
+      background: #000;
+      display: block;
+      border-bottom: 1px solid #232733;
+    }
+    .snapshot-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      padding: 14px 18px;
+      background: #131722;
+    }
+
+    /* 5. Trade Journal Modal */
+    .journal-modal-box {
+      width: 760px;
+      max-width: 95vw;
+      background: #0f131c;
+      border: 1px solid #232733;
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      max-height: 85vh;
+    }
+    .journal-stats-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      padding: 12px 18px;
+      background: #141824;
+      border-bottom: 1px solid #232733;
+    }
+    .journal-stat-card {
+      display: flex;
+      flex-direction: column;
+    }
+    .journal-table-wrap {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 18px;
+    }
+    .journal-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11.5px;
+    }
+    .journal-table th {
+      text-align: left;
+      color: #64748b;
+      font-size: 10px;
+      text-transform: uppercase;
+      padding: 6px 8px;
+      border-bottom: 1px solid #1e2433;
+    }
+    .journal-table td {
+      padding: 8px;
+      border-bottom: 1px solid #161b26;
+      color: #e2e8f0;
+      font-family: var(--font-mono);
+    }
+
+    /* Watchlist Color Tag Badges */
+    .wl-tag-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      cursor: pointer;
+      display: inline-block;
+      margin-right: 5px;
+      flex-shrink: 0;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+    .wl-tag-filter-bar {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px 8px;
+      border-bottom: 1px solid #1e222d;
+    }
+    .wl-tag-btn {
+      background: #141824;
+      border: 1px solid #232733;
+      color: #94a3b8;
+      border-radius: 4px;
+      font-size: 10px;
+      padding: 2px 6px;
+      cursor: pointer;
+    }
+    .wl-tag-btn.active {
+      background: #2563eb;
+      color: #fff;
+      border-color: #2563eb;
+    }
+
+</style>
 </head>
 
 <body class="page-mode-home">
@@ -6422,10 +6746,10 @@
       <div class="home-sidebar-inner">
         <div class="home-sidebar-heading">Markets</div>
 
-        <!-- 0: Overview (Markets Overview) -->
-        <div class="home-side-item active" id="sideItemOverview" data-home-cat="overview" title="Markets Overview">
+        <!-- 0: Overview / All -->
+        <div class="home-side-item active" id="sideItemOverview" data-home-cat="overview" title="Markets Overview (All)">
           <div class="home-side-item-left">
-            <span class="home-side-label">Overview</span>
+            <span class="home-side-label">All / Overview</span>
           </div>
         </div>
 
@@ -6436,64 +6760,64 @@
           </div>
         </div>
 
-        <!-- 2: Stocks (Unified: Single-Country Flag Switcher) -->
-        <div class="home-side-item" id="sideItemStocks" data-home-cat="stocks" title="Stocks">
+        <!-- 2: Stocks -->
+        <div class="home-side-item" id="sideItemStocks" data-home-cat="stocks" title="Stocks (NSE India, US, World)">
           <div class="home-side-item-left">
             <span class="home-side-label">Stocks</span>
           </div>
         </div>
 
-        <!-- 5: ETFs -->
+        <!-- 3: ETFs -->
         <div class="home-side-item" id="sideItemEtfs" data-home-cat="etfs" title="ETFs &amp; Index Funds">
           <div class="home-side-item-left">
             <span class="home-side-label">ETFs</span>
           </div>
         </div>
 
-        <!-- 6: Crypto -->
+        <!-- 4: Crypto -->
         <div class="home-side-item" id="sideItemCrypto" data-home-cat="crypto" title="Crypto (Binance 2,200+)">
           <div class="home-side-item-left">
             <span class="home-side-label">Crypto</span>
           </div>
         </div>
 
-        <!-- 7: Forex -->
+        <!-- 5: Forex -->
         <div class="home-side-item" id="sideItemForex" data-home-cat="forex" title="Forex &amp; Currencies">
           <div class="home-side-item-left">
             <span class="home-side-label">Forex</span>
           </div>
         </div>
 
-        <!-- 8: Commodities -->
+        <!-- 6: Commodities -->
         <div class="home-side-item" id="sideItemCommodities" data-home-cat="commodities" title="Commodities">
           <div class="home-side-item-left">
             <span class="home-side-label">Commodities</span>
           </div>
         </div>
 
-        <!-- 9: Futures -->
+        <!-- 7: Futures -->
         <div class="home-side-item" id="sideItemFutures" data-home-cat="futures" title="Futures">
           <div class="home-side-item-left">
             <span class="home-side-label">Futures</span>
           </div>
         </div>
 
-        <!-- 10: Bonds & Yields -->
+        <!-- 8: Bonds & Yields -->
         <div class="home-side-item" id="sideItemBonds" data-home-cat="bonds" title="Bonds &amp; Yields">
           <div class="home-side-item-left">
             <span class="home-side-label">Bonds &amp; Yields</span>
           </div>
         </div>
 
-        <!-- 11: Market Heatmap -->
+        <!-- 9: Heatmap -->
         <div class="home-side-item" id="sideItemHeatmap" data-home-cat="heatmap"
-          title="Market Heatmap (Crypto, US Tech, Nifty 50)">
+          title="Market Heatmap (Crypto, US Tech, Nifty 50, Global)">
           <div class="home-side-item-left">
             <span class="home-side-label">Heatmap</span>
           </div>
         </div>
 
-        <!-- 12: Live Screener -->
+        <!-- 10: Screener -->
         <div class="home-side-item" id="sideItemScreener" data-home-cat="screener"
           title="Live Multi-Asset Screener (Technicals &amp; RSI)">
           <div class="home-side-item-left">
@@ -6656,17 +6980,17 @@
 
         <!-- TradingView Market Category Navigation Bar (Removed per user request - Left Sidebar is primary navigation) -->
         <nav class="tv-cat-bar" id="tvHomeCatNav" aria-label="Market Categories" style="display: none !important;">
-          <button type="button" class="tv-cat-btn active" data-home-cat="all">All Markets</button>
+          <button type="button" class="tv-cat-btn active" data-home-cat="all">Overview</button>
           <button type="button" class="tv-cat-btn" data-home-cat="indices">Indices</button>
-          <button type="button" class="tv-cat-btn" data-home-cat="india">Indian Stocks</button>
-          <button type="button" class="tv-cat-btn" data-home-cat="us">US Stocks</button>
-          <button type="button" class="tv-cat-btn" data-home-cat="world">World Stocks</button>
+          <button type="button" class="tv-cat-btn" data-home-cat="stocks">Stocks</button>
           <button type="button" class="tv-cat-btn" data-home-cat="etfs">ETFs</button>
           <button type="button" class="tv-cat-btn" data-home-cat="crypto">Crypto</button>
           <button type="button" class="tv-cat-btn" data-home-cat="forex">Forex</button>
           <button type="button" class="tv-cat-btn" data-home-cat="commodities">Commodities</button>
           <button type="button" class="tv-cat-btn" data-home-cat="futures">Futures</button>
           <button type="button" class="tv-cat-btn" data-home-cat="bonds">Bonds &amp; Yields</button>
+          <button type="button" class="tv-cat-btn" data-home-cat="heatmap">Heatmap</button>
+          <button type="button" class="tv-cat-btn" data-home-cat="screener">Screener</button>
         </nav>
 
         <!-- Screenshot 2: Market summary › (Interactive Featured Area Chart + Major indices) -->
@@ -7347,8 +7671,7 @@
               <h2 class="tv-sec-title" data-open-search="forex">Forex majors &amp; INR crosses <span>›</span></h2>
             </div>
             <div class="tv-sub-grid2" id="tvForexGrid"></div>
-            <button type="button" class="tv-more-link" data-open-search="forex" style="margin-top:8px;">See all 39
-              forex pairs ›</button>
+            <button type="button" class="tv-more-link" data-open-search="forex" style="margin-top:8px;">See all 192 forex &amp; currency pairs ›</button>
           </div>
           <div>
             <div class="tv-sec-head">
@@ -7357,9 +7680,7 @@
               </h2>
             </div>
             <div class="tv-sub-grid2" id="tvCommoditiesGrid"></div>
-            <button type="button" class="tv-more-link" data-open-search="commodities" style="margin-top:8px;">See
-              all
-              26 commodities ›</button>
+            <button type="button" class="tv-more-link" data-open-search="commodities" style="margin-top:8px;">See all 32 commodities &amp; strategic assets ›</button>
           </div>
         </section>
 
@@ -7708,8 +8029,57 @@
                 INDEX</span>
             </div>
             <div class="mover-list" id="forexEmList"></div>
-            <button type="button" class="tv-more-link" data-open-search="forex">See all commodity currencies
-              ›</button>
+            <button type="button" class="tv-more-link" data-open-search="forex">See all commodity currencies ›</button>
+          </div>
+        </section>
+
+        <!-- ALL FOREX & MONEY MARKETS TABLE (All 192 Currency Pairs) -->
+        <section class="bn-explorer-section" id="tvForexAllMarketsSection" data-tv-cats="forex" style="margin-top: 14px;">
+          <div class="bn-explorer-card">
+            <div class="bn-header-row">
+              <div class="bn-title-group">
+                <span class="bn-logo-pill" style="background:#0284c7;color:#fff;">FOREX</span>
+                <span class="bn-title-text">All Global Currency &amp; Money Pairs Explorer</span>
+                <span class="bn-total-pill" id="fxTotalMarketsBadge">192 LIVE CURRENCY PAIRS</span>
+              </div>
+              <div class="bn-search-wrap">
+                <span class="bn-search-ico">🔍</span>
+                <input type="text" id="fxMarketSearchInput" class="bn-search-input"
+                  placeholder="Filter 192 currency pairs (EUR/USD, USD/INR, USD/PKR, GBP/JPY...)" autocomplete="off" />
+              </div>
+            </div>
+
+            <!-- Forex Sub-Region Filter Pills -->
+            <div class="bn-filters-row" id="fxRegionFilters">
+              <div class="bn-filter-pills" id="fxSubPills">
+                <button type="button" class="bn-fpill active" data-fx-filter="all">All Pairs (192)</button>
+                <button type="button" class="bn-fpill" data-fx-filter="majors">Majors &amp; USD</button>
+                <button type="button" class="bn-fpill" data-fx-filter="inr">INR Crosses (21)</button>
+                <button type="button" class="bn-fpill" data-fx-filter="europe">EUR &amp; GBP Crosses</button>
+                <button type="button" class="bn-fpill" data-fx-filter="asia">Asia-Pacific</button>
+                <button type="button" class="bn-fpill" data-fx-filter="mena">Middle East &amp; Africa</button>
+                <button type="button" class="bn-fpill" data-fx-filter="americas">Latin America</button>
+                <button type="button" class="bn-fpill" data-fx-filter="crosses">Other Crosses</button>
+              </div>
+            </div>
+
+            <!-- Table of all 192 Forex Pairs -->
+            <div class="bn-table-wrap" style="max-height: 600px; overflow-y: auto;">
+              <table class="bn-table">
+                <thead>
+                  <tr>
+                    <th style="width: 28%;">Currency Pair</th>
+                    <th style="width: 24%;">Name</th>
+                    <th style="width: 16%; text-align: right;">Live Rate</th>
+                    <th style="width: 16%; text-align: right;">24h Change</th>
+                    <th style="width: 16%; text-align: right;">Region / Category</th>
+                  </tr>
+                </thead>
+                <tbody id="fxAllMarketsTbody">
+                  <!-- Populated dynamically by renderForexAllMarketsTable() -->
+                </tbody>
+              </table>
+            </div>
           </div>
         </section>
 
@@ -7890,9 +8260,12 @@
           <div class="tv-sec-head">
             <h2 class="tv-sec-title">Market Heatmap <span>›</span></h2>
             <div class="tv-heatmap-tabs" id="tvHeatmapTabs">
-              <button type="button" class="tv-heatmap-tab active" data-hm-group="crypto">Crypto Top 30</button>
-              <button type="button" class="tv-heatmap-tab" data-hm-group="us">US Big Tech &amp; Mega-Caps</button>
+              <button type="button" class="tv-heatmap-tab active" data-hm-group="crypto">Crypto Top 20</button>
+              <button type="button" class="tv-heatmap-tab" data-hm-group="us">US Big Tech</button>
               <button type="button" class="tv-heatmap-tab" data-hm-group="india">Indian Nifty 50</button>
+              <button type="button" class="tv-heatmap-tab" data-hm-group="global">Global World Indices</button>
+              <button type="button" class="tv-heatmap-tab" data-hm-group="forex">Forex &amp; INR Crosses</button>
+              <button type="button" class="tv-heatmap-tab" data-hm-group="commodities">Commodities &amp; Energy</button>
             </div>
           </div>
           <div class="tv-heatmap-grid" id="tvHeatmapGrid"></div>
@@ -7999,16 +8372,16 @@
             </div>
             <div class="picker-cat-tabs" id="pickerCatTabs">
               <button type="button" class="picker-cat-btn active" data-pcat="all">All</button>
-              <button type="button" class="picker-cat-btn" data-pcat="crypto">Crypto</button>
-              <button type="button" class="picker-cat-btn" data-pcat="india">India</button>
-              <button type="button" class="picker-cat-btn" data-pcat="us">US</button>
-              <button type="button" class="picker-cat-btn" data-pcat="world">World</button>
-              <button type="button" class="picker-cat-btn" data-pcat="etfs">ETFs</button>
               <button type="button" class="picker-cat-btn" data-pcat="indices">Indices</button>
+              <button type="button" class="picker-cat-btn" data-pcat="stocks">Stocks</button>
+              <button type="button" class="picker-cat-btn" data-pcat="etfs">ETFs</button>
+              <button type="button" class="picker-cat-btn" data-pcat="crypto">Crypto</button>
               <button type="button" class="picker-cat-btn" data-pcat="forex">Forex</button>
               <button type="button" class="picker-cat-btn" data-pcat="commodities">Commodities</button>
               <button type="button" class="picker-cat-btn" data-pcat="futures">Futures</button>
-              <button type="button" class="picker-cat-btn" data-pcat="bonds">Bonds</button>
+              <button type="button" class="picker-cat-btn" data-pcat="bonds">Bonds &amp; Yields</button>
+              <button type="button" class="picker-cat-btn" data-pcat="heatmap">Heatmap</button>
+              <button type="button" class="picker-cat-btn" data-pcat="screener">Screener</button>
             </div>
             <div class="crypto-list" id="cryptoList"></div>
           </div>
@@ -8207,6 +8580,46 @@
           <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
           <polyline points="7 10 12 15 17 10"></polyline>
           <line x1="12" y1="15" x2="12" y2="3"></line>
+        </svg>
+      </button>
+
+      <!-- Suite 4: Fear & Greed Sentiment Live Pill -->
+      <button type="button" class="top-fg-pill" id="fgTopbarPill" title="Live Market Sentiment &amp; Fear/Greed Index">
+        <span class="fg-dot" id="fgTopbarDot" style="background: #10b981;"></span>
+        <span class="fg-score-bold" id="fgTopbarScore">--</span>
+        <span id="fgTopbarText" style="color: #94a3b8; font-size: 10px;">Sentiment</span>
+      </button>
+
+      <!-- Suite 3: Position Size & Risk/Lot Calculator -->
+      <button class="tv-btn top-icon-btn" id="btnOpenCalc" title="Risk Management &amp; Position / Lot Calculator">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <rect x="4" y="2" width="16" height="20" rx="2"></rect>
+          <line x1="8" y1="6" x2="16" y2="6"></line>
+          <line x1="16" y1="14" x2="16" y2="18"></line>
+          <path d="M16 10h.01"></path>
+          <path d="M12 10h.01"></path>
+          <path d="M8 10h.01"></path>
+          <path d="M12 14h.01"></path>
+          <path d="M8 14h.01"></path>
+          <path d="M12 18h.01"></path>
+          <path d="M8 18h.01"></path>
+        </svg>
+      </button>
+
+      <!-- Suite 5: Trade Journal Trigger -->
+      <button class="tv-btn top-icon-btn" id="btnOpenJournal" title="Trading Journal &amp; Performance Stats">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+          <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+        </svg>
+      </button>
+
+      <!-- Suite 5: Multi-Monitor Pop-Out Window Trigger -->
+      <button class="tv-btn top-icon-btn" id="btnPopoutChart" title="Detach Chart to Independent Pop-out Window (Multi-Monitor)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+          <polyline points="15 3 21 3 21 9"></polyline>
+          <line x1="10" y1="14" x2="21" y2="3"></line>
         </svg>
       </button>
     </div>
@@ -9627,16 +10040,14 @@
       </div>
       <div class="wl-tabs" id="watchlistTabs">
         <button type="button" class="wl-tab active" data-cat="all">All</button>
-        <button type="button" class="wl-tab" data-cat="crypto">Crypto</button>
-        <button type="button" class="wl-tab" data-cat="india">India</button>
-        <button type="button" class="wl-tab" data-cat="us">US</button>
-        <button type="button" class="wl-tab" data-cat="world">World</button>
-        <button type="button" class="wl-tab" data-cat="etfs">ETFs</button>
         <button type="button" class="wl-tab" data-cat="indices">Indices</button>
+        <button type="button" class="wl-tab" data-cat="stocks">Stocks</button>
+        <button type="button" class="wl-tab" data-cat="etfs">ETFs</button>
+        <button type="button" class="wl-tab" data-cat="crypto">Crypto</button>
         <button type="button" class="wl-tab" data-cat="forex">Forex</button>
         <button type="button" class="wl-tab" data-cat="commodities">Commodities</button>
         <button type="button" class="wl-tab" data-cat="futures">Futures</button>
-        <button type="button" class="wl-tab" data-cat="bonds">Bonds</button>
+        <button type="button" class="wl-tab" data-cat="bonds">Bonds &amp; Yields</button>
         <button type="button" class="wl-tab" data-cat="csv">CSV</button>
       </div>
       <div class="wl-search-wrap">
@@ -10068,6 +10479,242 @@ sell = crossunder(ema9, ema21);
           <button type="submit" class="tv-btn primary">Place Note</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  
+  <!-- ========================================== -->
+  <!-- SUITE 3: POSITION & RISK CALCULATOR MODAL -->
+  <!-- ========================================== -->
+  <div class="modal-backdrop" id="posCalcModal">
+    <div class="modal-box calc-modal-box">
+      <div class="modal-head">
+        <span style="display:flex;align-items:center;gap:6px;">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2"></rect><line x1="8" y1="6" x2="16" y2="6"></line></svg>
+          Risk Management &amp; Position Calculator
+        </span>
+        <button class="tv-btn" id="btnCloseCalc">✕</button>
+      </div>
+      <div class="calc-tabs">
+        <button type="button" class="calc-tab-btn active" data-ctab="risk">Position Sizer (Capital %)</button>
+        <button type="button" class="calc-tab-btn" data-ctab="lot">Forex / Crypto Lot Calculator</button>
+      </div>
+      <div class="calc-body" id="calcBodyRisk">
+        <div class="calc-row">
+          <div class="calc-field">
+            <label>Account Balance ($/₹)</label>
+            <input type="number" id="calcAccountSize" value="10000" step="100" />
+          </div>
+          <div class="calc-field">
+            <label>Risk Per Trade (%)</label>
+            <input type="number" id="calcRiskPct" value="1" step="0.25" />
+          </div>
+        </div>
+        <div class="calc-row">
+          <div class="calc-field">
+            <label>Entry Price</label>
+            <input type="number" id="calcEntryPrice" value="0" step="any" />
+          </div>
+          <div class="calc-field">
+            <label>Stop Loss Price</label>
+            <input type="number" id="calcStopPrice" value="0" step="any" />
+          </div>
+        </div>
+        <div class="calc-field">
+          <label>Target Price (Take Profit)</label>
+          <input type="number" id="calcTargetPrice" value="0" step="any" />
+        </div>
+        <div class="calc-result-box">
+          <div class="calc-res-item">
+            <span class="calc-res-lbl">Exact Quantity / Size</span>
+            <span class="calc-res-val" id="calcResultQty">--</span>
+          </div>
+          <div class="calc-res-item">
+            <span class="calc-res-lbl">Max Risk ($/₹)</span>
+            <span class="calc-res-val loss" id="calcResultRisk">--</span>
+          </div>
+          <div class="calc-res-item">
+            <span class="calc-res-lbl">Expected Profit ($/₹)</span>
+            <span class="calc-res-val profit" id="calcResultProfit">--</span>
+          </div>
+          <div class="calc-res-item">
+            <span class="calc-res-lbl">Risk : Reward Ratio</span>
+            <span class="calc-res-val" id="calcResultRR" style="color: #38bdf8;">--</span>
+          </div>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-top:6px;">
+          <button type="button" class="tv-btn" id="btnSyncCalcFromChart" style="font-size:11px;">↺ Sync from Active Chart</button>
+          <button type="button" class="tv-btn primary" id="btnLogToJournalFromCalc" style="font-size:11px;">+ Log to Trade Journal</button>
+        </div>
+      </div>
+      <div class="calc-body" id="calcBodyLot" style="display: none;">
+        <div class="calc-row">
+          <div class="calc-field">
+            <label>Standard Lots / Contracts</label>
+            <input type="number" id="calcLotUnits" value="1" step="0.01" />
+          </div>
+          <div class="calc-field">
+            <label>Leverage (1x - 100x)</label>
+            <select id="calcLeverage">
+              <option value="1">1x (Spot / Cash)</option>
+              <option value="5">5x Leverage</option>
+              <option value="10" selected>10x Leverage</option>
+              <option value="20">20x Leverage</option>
+              <option value="50">50x Leverage</option>
+              <option value="100">100x Leverage</option>
+            </select>
+          </div>
+        </div>
+        <div class="calc-row">
+          <div class="calc-field">
+            <label>Pip / Point Move</label>
+            <input type="number" id="calcPipMove" value="50" step="1" />
+          </div>
+          <div class="calc-field">
+            <label>Contract Asset Type</label>
+            <select id="calcAssetType">
+              <option value="forex">Forex (100,000 units/lot)</option>
+              <option value="crypto">Crypto (1 Coin/lot)</option>
+              <option value="index">Index Futures (50 multiplier)</option>
+            </select>
+          </div>
+        </div>
+        <div class="calc-result-box">
+          <div class="calc-res-item">
+            <span class="calc-res-lbl">Est. P&amp;L Per Pip</span>
+            <span class="calc-res-val" id="calcPipVal">--</span>
+          </div>
+          <div class="calc-res-item">
+            <span class="calc-res-lbl">Required Margin</span>
+            <span class="calc-res-val" id="calcReqMargin">--</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- SUITE 4: MARKET SENTIMENT & FEAR/GREED MODAL -->
+  <!-- ========================================== -->
+  <div class="modal-backdrop" id="sentimentModal">
+    <div class="modal-box sentiment-modal-box">
+      <div class="modal-head">
+        <span style="display:flex;align-items:center;gap:6px;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#eab308" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg>
+          Market Sentiment &amp; Fear/Greed Gauge
+        </span>
+        <button class="tv-btn" id="btnCloseSentiment">✕</button>
+      </div>
+      <div class="fg-meter-wrap">
+        <svg class="fg-arc-svg" viewBox="0 0 200 110">
+          <!-- Background Arc -->
+          <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="#1e2433" stroke-width="18" stroke-linecap="round"></path>
+          <!-- Colored Arc (Gradient Effect) -->
+          <path id="fgGaugePath" d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="#10b981" stroke-width="18" stroke-linecap="round" stroke-dasharray="251.2" stroke-dashoffset="125"></path>
+        </svg>
+        <div class="fg-gauge-num" id="fgModalScore">--</div>
+        <div class="fg-gauge-text" id="fgModalClassification">Neutral</div>
+      </div>
+      <div class="sentiment-stats-grid">
+        <div>
+          <span style="font-size:10px;color:#868996;display:block;">CRYPTO SENTIMENT</span>
+          <span id="fgCryptoSummary" style="font-size:12.5px;font-weight:700;color:#38bdf8;">Extreme Fear (10)</span>
+        </div>
+        <div>
+          <span style="font-size:10px;color:#868996;display:block;">INDIA VIX STATUS</span>
+          <span id="fgIndiaVixStatus" style="font-size:12.5px;font-weight:700;color:#10b981;">13.40 (Low Volatility)</span>
+        </div>
+        <div>
+          <span style="font-size:10px;color:#868996;display:block;">US CBOE VIX</span>
+          <span id="fgUsVixStatus" style="font-size:12.5px;font-weight:700;color:#10b981;">15.20 (Stable Bullish)</span>
+        </div>
+        <div>
+          <span style="font-size:10px;color:#868996;display:block;">FII/DII NET FLOW</span>
+          <span id="fgFiiDiiSummary" style="font-size:12.5px;font-weight:700;color:#089981;">+₹2,450 Cr Net Buy</span>
+        </div>
+      </div>
+      <div style="margin-top:14px;display:flex;justify-content:flex-end;">
+        <button type="button" class="tv-btn" id="btnRefreshSentiment" style="font-size:11px;">↻ Refresh Sentiment Data</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- SUITE 5: HD CHART SNAPSHOT MODAL -->
+  <!-- ========================================== -->
+  <div class="modal-backdrop" id="snapshotModal">
+    <div class="modal-box snapshot-modal-box">
+      <div class="modal-head">
+        <span style="display:flex;align-items:center;gap:6px;">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
+          HD Chart Snapshot
+        </span>
+        <button class="tv-btn" id="btnCloseSnapshot">✕</button>
+      </div>
+      <div style="padding:10px;background:#06080d;display:flex;justify-content:center;">
+        <img id="snapshotPreviewImg" class="snapshot-preview-img" alt="Chart Snapshot Preview" />
+      </div>
+      <div class="snapshot-actions">
+        <button type="button" class="tv-btn" id="btnSnapshotOpenTab">🔗 Open in New Tab</button>
+        <button type="button" class="tv-btn" id="btnSnapshotCopyClipboard">📋 Copy Image to Clipboard</button>
+        <button type="button" class="tv-btn primary" id="btnSnapshotDownload">⬇ Download HD PNG</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- SUITE 5: INTERACTIVE TRADE JOURNAL MODAL -->
+  <!-- ========================================== -->
+  <div class="modal-backdrop" id="journalModal">
+    <div class="modal-box journal-modal-box">
+      <div class="modal-head">
+        <span style="display:flex;align-items:center;gap:6px;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+          Trading Journal &amp; Performance Analytics
+        </span>
+        <button class="tv-btn" id="btnCloseJournal">✕</button>
+      </div>
+      <div class="journal-stats-strip">
+        <div class="journal-stat-card">
+          <span style="font-size:10px;color:#868996;">TOTAL TRADES</span>
+          <span style="font-size:16px;font-weight:800;color:#fff;" id="jStatTotal">0</span>
+        </div>
+        <div class="journal-stat-card">
+          <span style="font-size:10px;color:#868996;">WIN RATE</span>
+          <span style="font-size:16px;font-weight:800;color:#10b981;" id="jStatWinRate">0%</span>
+        </div>
+        <div class="journal-stat-card">
+          <span style="font-size:10px;color:#868996;">TOTAL NET P&amp;L</span>
+          <span style="font-size:16px;font-weight:800;color:#fff;" id="jStatNetPnl">$0.00</span>
+        </div>
+        <div class="journal-stat-card">
+          <span style="font-size:10px;color:#868996;">PROFIT FACTOR</span>
+          <span style="font-size:16px;font-weight:800;color:#38bdf8;" id="jStatProfitFactor">0.00</span>
+        </div>
+      </div>
+      <div class="journal-table-wrap">
+        <table class="journal-table">
+          <thead>
+            <tr>
+              <th>Date / Time</th>
+              <th>Symbol</th>
+              <th>Side</th>
+              <th>Entry Price</th>
+              <th>Exit Price</th>
+              <th>Net P&amp;L</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="journalTableBody">
+            <tr><td colspan="8" style="text-align:center;padding:24px;color:#64748b;">No trades recorded in journal yet. Use "+ Log Trade" below or log from the Risk Calculator!</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div style="padding:10px 18px;background:#131722;border-top:1px solid #232733;display:flex;justify-content:space-between;align-items:center;">
+        <button type="button" class="tv-btn danger" id="btnClearJournal" style="font-size:11px;">Clear Journal History</button>
+        <button type="button" class="tv-btn primary" id="btnAddNewJournalTrade">+ Log New Trade</button>
+      </div>
     </div>
   </div>
 
@@ -14555,7 +15202,31 @@ sell = crossunder(ema9, ema21);
       { symbol: 'CRVUSDT', name: 'Curve DAO', icon: 'C', color: '#dc2626', category: 'DeFi' },
       { symbol: 'RENDERUSDT', name: 'Render', icon: 'R', color: '#e11d48', category: 'AI & Layer 2' },
       { symbol: 'FETUSDT', name: 'Artificial Superintelligence', icon: 'AI', color: '#4f46e5', category: 'AI & Layer 2' },
-      { symbol: 'TIAUSDT', name: 'Celestia', icon: 'T', color: '#7c3aed', category: 'Layer 1' }
+      { symbol: 'TIAUSDT', name: 'Celestia', icon: 'T', color: '#7c3aed', category: 'Layer 1' },
+      { symbol: 'KASUSDT', name: 'Kaspa', icon: 'K', color: '#70c7ba', category: 'Layer 1' },
+      { symbol: 'ICPUSDT', name: 'Internet Computer', icon: '∞', color: '#29abe2', category: 'Layer 1' },
+      { symbol: 'STXUSDT', name: 'Stacks', icon: 'STX', color: '#fc6432', category: 'Layer 2' },
+      { symbol: 'SEIUSDT', name: 'Sei', icon: 'SEI', color: '#9b1c1c', category: 'Layer 1' },
+      { symbol: 'TAOUSDT', name: 'Bittensor', icon: 'τ', color: '#2b2b2b', category: 'AI & Layer 2' },
+      { symbol: 'JUPUSDT', name: 'Jupiter', icon: 'JUP', color: '#10b981', category: 'DeFi' },
+      { symbol: 'RUNEUSDT', name: 'THORChain', icon: 'ᚱ', color: '#33ff99', category: 'DeFi' },
+      { symbol: 'ETHBTC', display: 'ETH/BTC', name: 'Ethereum / Bitcoin', icon: 'Ξ₿', color: '#627eea', category: 'Crypto Cross' },
+      { symbol: 'SOLBTC', display: 'SOL/BTC', name: 'Solana / Bitcoin', icon: '◎₿', color: '#14f195', category: 'Crypto Cross' },
+      { symbol: 'BNBBTC', display: 'BNB/BTC', name: 'BNB / Bitcoin', icon: 'B₿', color: '#f3ba2f', category: 'Crypto Cross' },
+      { symbol: 'XRPBTC', display: 'XRP/BTC', name: 'XRP / Bitcoin', icon: '✕₿', color: '#23292f', category: 'Crypto Cross' },
+      { symbol: 'DOGEBTC', display: 'DOGE/BTC', name: 'Dogecoin / Bitcoin', icon: 'Ð₿', color: '#c2a633', category: 'Crypto Cross' },
+      { symbol: 'LTCBTC', display: 'LTC/BTC', name: 'Litecoin / Bitcoin', icon: 'Ł₿', color: '#345d9d', category: 'Crypto Cross' },
+      { symbol: 'SOLETH', display: 'SOL/ETH', name: 'Solana / Ethereum', icon: '◎Ξ', color: '#14f195', category: 'Crypto Cross' },
+      { symbol: 'ADAETH', display: 'ADA/ETH', name: 'Cardano / Ethereum', icon: '₳Ξ', color: '#0033ad', category: 'Crypto Cross' },
+      { symbol: 'LINKBTC', display: 'LINK/BTC', name: 'Chainlink / Bitcoin', icon: '⬡₿', color: '#375bd2', category: 'Crypto Cross' },
+      { symbol: 'BTCEUR', display: 'BTC/EUR', name: 'Bitcoin / Euro', icon: '₿€', color: '#f7931a', category: 'Crypto Fiat' },
+      { symbol: 'BTCGBP', display: 'BTC/GBP', name: 'Bitcoin / British Pound', icon: '₿£', color: '#f7931a', category: 'Crypto Fiat' },
+      { symbol: 'ETHEUR', display: 'ETH/EUR', name: 'Ethereum / Euro', icon: 'Ξ€', color: '#627eea', category: 'Crypto Fiat' },
+      { symbol: 'ETHGBP', display: 'ETH/GBP', name: 'Ethereum / British Pound', icon: 'Ξ£', color: '#627eea', category: 'Crypto Fiat' },
+      { symbol: 'BTCFDUSD', display: 'BTC/FDUSD', name: 'Bitcoin / First Digital USD', icon: '₿$', color: '#f7931a', category: 'Stablecoin' },
+      { symbol: 'ETHFDUSD', display: 'ETH/FDUSD', name: 'Ethereum / First Digital USD', icon: 'Ξ$', color: '#627eea', category: 'Stablecoin' },
+      { symbol: 'USDCUSDT', display: 'USDC/USDT', name: 'USD Coin / Tether', icon: '$$', color: '#2775ca', category: 'Stablecoin' },
+      { symbol: 'EURUSDT', display: 'EUR/USDT', name: 'Euro / Tether', icon: '€$', color: '#0052b4', category: 'Crypto Fiat' }
     ];
 
     // Major, Cross, INR & EM Forex Pairs (Pure Currency Pairs; legacy Commodity fallback stays filtered out in Forex views)
@@ -14603,7 +15274,170 @@ sell = crossunder(ema9, ema21);
       { symbol: 'SI=F', display: 'XAG/USD', name: 'Silver Futures', icon: 'Ag', color: '#94a3b8', category: 'Commodity' },
       { symbol: 'CL=F', display: 'USOIL', name: 'Light Crude Oil Futures', icon: 'CL', color: '#1e293b', category: 'Commodity' },
       { symbol: 'NG=F', display: 'NATGAS', name: 'Natural Gas Futures', icon: 'NG', color: '#0284c7', category: 'Commodity' },
-      { symbol: 'HG=F', display: 'COPPER', name: 'Copper Futures', icon: 'Cu', color: '#b45309', category: 'Commodity' }
+      { symbol: 'HG=F', display: 'COPPER', name: 'Copper Futures', icon: 'Cu', color: '#b45309', category: 'Commodity' },
+      { symbol: 'EURTRY=X', display: 'EUR/TRY', name: 'Euro / Turkish Lira', icon: 'E₺', color: '#dc2626', category: 'Exotics' },
+      { symbol: 'EURZAR=X', display: 'EUR/ZAR', name: 'Euro / South African Rand', icon: 'EZ', color: '#ca8a04', category: 'Exotics' },
+      { symbol: 'EURPLN=X', display: 'EUR/PLN', name: 'Euro / Polish Zloty', icon: 'EP', color: '#be123c', category: 'Exotics' },
+      { symbol: 'USDTHB=X', display: 'USD/THB', name: 'US Dollar / Thai Baht', icon: '฿', color: '#15803d', category: 'Exotics' },
+      { symbol: 'USDIDR=X', display: 'USD/IDR', name: 'US Dollar / Indonesian Rupiah', icon: 'Rp', color: '#b91c1c', category: 'Exotics' },
+      { symbol: 'USDMYR=X', display: 'USD/MYR', name: 'US Dollar / Malaysian Ringgit', icon: 'RM', color: '#d97706', category: 'Exotics' },
+      { symbol: 'USDPHP=X', display: 'USD/PHP', name: 'US Dollar / Philippine Peso', icon: '₱', color: '#0284c7', category: 'Exotics' },
+      { symbol: 'USDSEK=X', display: 'USD/SEK', name: 'US Dollar / Swedish Krona', icon: 'SK', color: '#0369a1', category: 'Exotics' },
+      { symbol: 'USDNOK=X', display: 'USD/NOK', name: 'US Dollar / Norwegian Krone', icon: 'NK', color: '#2563eb', category: 'Exotics' },
+      { symbol: 'USDDKK=X', display: 'USD/DKK', name: 'US Dollar / Danish Krone', icon: 'DK', color: '#dc2626', category: 'Exotics' },
+      { symbol: 'USDPLN=X', display: 'USD/PLN', name: 'US Dollar / Polish Zloty', icon: 'zł', color: '#be123c', category: 'Exotics' },
+      { symbol: 'USDCZK=X', display: 'USD/CZK', name: 'US Dollar / Czech Koruna', icon: 'Kč', color: '#089981', category: 'Exotics' },
+      { symbol: 'USDHUF=X', display: 'USD/HUF', name: 'US Dollar / Hungarian Forint', icon: 'Ft', color: '#16a34a', category: 'Exotics' },
+      { symbol: 'USDILS=X', display: 'USD/ILS', name: 'US Dollar / Israeli Shekel', icon: '₪', color: '#0284c7', category: 'Exotics' },
+      { symbol: 'SARINR=X', display: 'SAR/INR', name: 'Saudi Riyal / Indian Rupee', icon: 'SR', color: '#15803d', category: 'INR Cross' },
+      { symbol: 'SGDINR=X', display: 'SGD/INR', name: 'Singapore Dollar / Indian Rupee', icon: 'S₹', color: '#4f46e5', category: 'INR Cross' },
+      { symbol: 'CADINR=X', display: 'CAD/INR', name: 'Canadian Dollar / Indian Rupee', icon: 'C₹', color: '#d90429', category: 'INR Cross' },
+      { symbol: 'AUDINR=X', display: 'AUD/INR', name: 'Australian Dollar / Indian Rupee', icon: 'A₹', color: '#00843d', category: 'INR Cross' },
+      { symbol: 'USDAED=X', display: 'USD/AED', name: 'US Dollar / UAE Dirham', icon: 'AED', color: '#089981', category: 'Exotics' },
+      { symbol: 'USDSAR=X', display: 'USD/SAR', name: 'US Dollar / Saudi Riyal', icon: 'SAR', color: '#15803d', category: 'Exotics' },
+      { symbol: 'USDQAR=X', display: 'USD/QAR', name: 'US Dollar / Qatari Riyal', icon: 'QAR', color: '#831843', category: 'Exotics' },
+      { symbol: 'USDKWD=X', display: 'USD/KWD', name: 'US Dollar / Kuwaiti Dinar', icon: 'KWD', color: '#0284c7', category: 'Exotics' },
+      { symbol: 'USDBHD=X', display: 'USD/BHD', name: 'US Dollar / Bahraini Dinar', icon: 'BHD', color: '#dc2626', category: 'Exotics' },
+      { symbol: 'USDOMR=X', display: 'USD/OMR', name: 'US Dollar / Omani Rial', icon: 'OMR', color: '#ca8a04', category: 'Exotics' },
+      { symbol: 'USDCLP=X', display: 'USD/CLP', name: 'US Dollar / Chilean Peso', icon: 'CLP', color: '#dc2626', category: 'Exotics' },
+      { symbol: 'USDCOP=X', display: 'USD/COP', name: 'US Dollar / Colombian Peso', icon: 'COP', color: '#ea580c', category: 'Exotics' },
+      { symbol: 'USDPEN=X', display: 'USD/PEN', name: 'US Dollar / Peruvian Sol', icon: 'PEN', color: '#b91c1c', category: 'Exotics' },
+      { symbol: 'USDARS=X', display: 'USD/ARS', name: 'US Dollar / Argentine Peso', icon: 'ARS', color: '#0284c7', category: 'Exotics' },
+      { symbol: 'USDVND=X', display: 'USD/VND', name: 'US Dollar / Vietnamese Dong', icon: '₫', color: '#dc2626', category: 'Exotics' },
+      { symbol: 'USDTWD=X', display: 'USD/TWD', name: 'US Dollar / Taiwan Dollar', icon: 'NT$', color: '#2563eb', category: 'Exotics' },
+      { symbol: 'SGDJPY=X', display: 'SGD/JPY', name: 'Singapore Dollar / Japanese Yen', icon: 'SJ', color: '#4f46e5', category: 'Minor Cross' },
+      { symbol: 'HKDJPY=X', display: 'HKD/JPY', name: 'Hong Kong Dollar / Japanese Yen', icon: 'HJ', color: '#6d28d9', category: 'Minor Cross' },
+      { symbol: 'AUDSGD=X', display: 'AUD/SGD', name: 'Australian Dollar / Singapore Dollar', icon: 'AS', color: '#00843d', category: 'Minor Cross' },
+      { symbol: 'EURCZK=X', display: 'EUR/CZK', name: 'Euro / Czech Koruna', icon: 'EKč', color: '#089981', category: 'Exotics' },
+      { symbol: 'EURHUF=X', display: 'EUR/HUF', name: 'Euro / Hungarian Forint', icon: 'EFt', color: '#16a34a', category: 'Exotics' },
+      { symbol: 'EURNOK=X', display: 'EUR/NOK', name: 'Euro / Norwegian Krone', icon: 'ENK', color: '#2563eb', category: 'Minor Cross' },
+      { symbol: 'EURSEK=X', display: 'EUR/SEK', name: 'Euro / Swedish Krona', icon: 'ESK', color: '#0369a1', category: 'Minor Cross' },
+      { symbol: 'EURDKK=X', display: 'EUR/DKK', name: 'Euro / Danish Krone', icon: 'EDK', color: '#dc2626', category: 'Minor Cross' },
+      { symbol: 'GBPSEK=X', display: 'GBP/SEK', name: 'British Pound / Swedish Krona', icon: 'GSK', color: '#991b1b', category: 'Minor Cross' },
+      { symbol: 'GBPNOK=X', display: 'GBP/NOK', name: 'British Pound / Norwegian Krone', icon: 'GNK', color: '#b91c1c', category: 'Minor Cross' },
+      { symbol: 'NZDCHF=X', display: 'NZD/CHF', name: 'New Zealand Dollar / Swiss Franc', icon: 'NCF', color: '#0f766e', category: 'Minor Cross' },
+      { symbol: 'CADCHF=X', display: 'CAD/CHF', name: 'Canadian Dollar / Swiss Franc', icon: 'CCF', color: '#d90429', category: 'Minor Cross' },
+      { symbol: 'CHFHUF=X', display: 'CHF/HUF', name: 'Swiss Franc / Hungarian Forint', icon: 'FHF', color: '#16a34a', category: 'Exotics' },
+      { symbol: 'QARINR=X', display: 'QAR/INR', name: 'Qatari Riyal / Indian Rupee', icon: 'Q₹', color: '#831843', category: 'INR Cross' },
+      { symbol: 'KWDINR=X', display: 'KWD/INR', name: 'Kuwaiti Dinar / Indian Rupee', icon: 'K₹', color: '#0284c7', category: 'INR Cross' },
+      { symbol: 'CNYINR=X', display: 'CNY/INR', name: 'Chinese Yuan / Indian Rupee', icon: '¥₹', color: '#b91c1c', category: 'INR Cross' },
+      { symbol: 'MYRINR=X', display: 'MYR/INR', name: 'Malaysian Ringgit / Indian Rupee', icon: 'M₹', color: '#d97706', category: 'INR Cross' },
+      { symbol: 'THBINR=X', display: 'THB/INR', name: 'Thai Baht / Indian Rupee', icon: '฿₹', color: '#15803d', category: 'INR Cross' },
+      { symbol: 'NZDINR=X', display: 'NZD/INR', name: 'New Zealand Dollar / Indian Rupee', icon: 'N₹', color: '#00247d', category: 'INR Cross' },
+      { symbol: 'CHFINR=X', display: 'CHF/INR', name: 'Swiss Franc / Indian Rupee', icon: '₣₹', color: '#d52b1e', category: 'INR Cross' },
+      // European Major & Minor Crosses
+      { symbol: 'EURSGD=X', display: 'EUR/SGD', name: 'Euro / Singapore Dollar', icon: 'ES$', color: '#0052b4', category: 'Minor Cross' },
+      { symbol: 'EURHKD=X', display: 'EUR/HKD', name: 'Euro / Hong Kong Dollar', icon: 'EHK', color: '#0052b4', category: 'Minor Cross' },
+      { symbol: 'EURCNH=X', display: 'EUR/CNH', name: 'Euro / Offshore Yuan', icon: 'E¥', color: '#b91c1c', category: 'Minor Cross' },
+      { symbol: 'EURMXN=X', display: 'EUR/MXN', name: 'Euro / Mexican Peso', icon: 'EMX', color: '#16a34a', category: 'Minor Cross' },
+      { symbol: 'EURBRL=X', display: 'EUR/BRL', name: 'Euro / Brazilian Real', icon: 'ER$', color: '#15803d', category: 'Minor Cross' },
+      { symbol: 'EURILS=X', display: 'EUR/ILS', name: 'Euro / Israeli Shekel', icon: 'E₪', color: '#0284c7', category: 'Minor Cross' },
+      { symbol: 'EURRON=X', display: 'EUR/RON', name: 'Euro / Romanian Leu', icon: 'ERO', color: '#0052b4', category: 'Exotics' },
+      { symbol: 'EURBGN=X', display: 'EUR/BGN', name: 'Euro / Bulgarian Lev', icon: 'EBG', color: '#1d4ed8', category: 'Exotics' },
+      { symbol: 'EURRUB=X', display: 'EUR/RUB', name: 'Euro / Russian Ruble', icon: 'E₽', color: '#dc2626', category: 'Exotics' },
+      // GBP Crosses
+      { symbol: 'GBPDKK=X', display: 'GBP/DKK', name: 'British Pound / Danish Krone', icon: 'GDK', color: '#c8102e', category: 'Minor Cross' },
+      { symbol: 'GBPPLN=X', display: 'GBP/PLN', name: 'British Pound / Polish Zloty', icon: 'Gzł', color: '#be123c', category: 'Minor Cross' },
+      { symbol: 'GBPCZK=X', display: 'GBP/CZK', name: 'British Pound / Czech Koruna', icon: 'GKč', color: '#089981', category: 'Minor Cross' },
+      { symbol: 'GBPHUF=X', display: 'GBP/HUF', name: 'British Pound / Hungarian Forint', icon: 'GFt', color: '#16a34a', category: 'Minor Cross' },
+      { symbol: 'GBPSGD=X', display: 'GBP/SGD', name: 'British Pound / Singapore Dollar', icon: 'GS$', color: '#4f46e5', category: 'Minor Cross' },
+      { symbol: 'GBPHKD=X', display: 'GBP/HKD', name: 'British Pound / Hong Kong Dollar', icon: 'GHK', color: '#6d28d9', category: 'Minor Cross' },
+      { symbol: 'GBPZAR=X', display: 'GBP/ZAR', name: 'British Pound / South African Rand', icon: 'GZA', color: '#ca8a04', category: 'Minor Cross' },
+      { symbol: 'GBPMXN=X', display: 'GBP/MXN', name: 'British Pound / Mexican Peso', icon: 'GMX', color: '#16a34a', category: 'Minor Cross' },
+      { symbol: 'GBPTRY=X', display: 'GBP/TRY', name: 'British Pound / Turkish Lira', icon: 'G₺', color: '#dc2626', category: 'Minor Cross' },
+      // AUD & NZD Crosses
+      { symbol: 'AUDHKD=X', display: 'AUD/HKD', name: 'Australian Dollar / Hong Kong Dollar', icon: 'AHK', color: '#00843d', category: 'Minor Cross' },
+      { symbol: 'AUDZAR=X', display: 'AUD/ZAR', name: 'Australian Dollar / South African Rand', icon: 'AZA', color: '#ca8a04', category: 'Minor Cross' },
+      { symbol: 'AUDSEK=X', display: 'AUD/SEK', name: 'Australian Dollar / Swedish Krona', icon: 'ASK', color: '#0369a1', category: 'Minor Cross' },
+      { symbol: 'AUDNOK=X', display: 'AUD/NOK', name: 'Australian Dollar / Norwegian Krone', icon: 'ANK', color: '#2563eb', category: 'Minor Cross' },
+      { symbol: 'AUDPLN=X', display: 'AUD/PLN', name: 'Australian Dollar / Polish Zloty', icon: 'Azł', color: '#be123c', category: 'Minor Cross' },
+      { symbol: 'NZDSGD=X', display: 'NZD/SGD', name: 'New Zealand Dollar / Singapore Dollar', icon: 'NS$', color: '#00247d', category: 'Minor Cross' },
+      // CAD Crosses
+      { symbol: 'CADSGD=X', display: 'CAD/SGD', name: 'Canadian Dollar / Singapore Dollar', icon: 'CS$', color: '#d90429', category: 'Minor Cross' },
+      { symbol: 'CADHKD=X', display: 'CAD/HKD', name: 'Canadian Dollar / Hong Kong Dollar', icon: 'CHK', color: '#d90429', category: 'Minor Cross' },
+      { symbol: 'CADNOK=X', display: 'CAD/NOK', name: 'Canadian Dollar / Norwegian Krone', icon: 'CNK', color: '#2563eb', category: 'Minor Cross' },
+      { symbol: 'CADSEK=X', display: 'CAD/SEK', name: 'Canadian Dollar / Swedish Krona', icon: 'CSK', color: '#0369a1', category: 'Minor Cross' },
+      { symbol: 'CADMXN=X', display: 'CAD/MXN', name: 'Canadian Dollar / Mexican Peso', icon: 'CMX', color: '#16a34a', category: 'Minor Cross' },
+      // CHF Crosses
+      { symbol: 'CHFPLN=X', display: 'CHF/PLN', name: 'Swiss Franc / Polish Zloty', icon: 'Fzł', color: '#be123c', category: 'Minor Cross' },
+      { symbol: 'CHFCZK=X', display: 'CHF/CZK', name: 'Swiss Franc / Czech Koruna', icon: 'FKč', color: '#089981', category: 'Minor Cross' },
+      { symbol: 'CHFSEK=X', display: 'CHF/SEK', name: 'Swiss Franc / Swedish Krona', icon: 'FSK', color: '#0369a1', category: 'Minor Cross' },
+      { symbol: 'CHFNOK=X', display: 'CHF/NOK', name: 'Swiss Franc / Norwegian Krone', icon: 'FNK', color: '#2563eb', category: 'Minor Cross' },
+      { symbol: 'CHFSGD=X', display: 'CHF/SGD', name: 'Swiss Franc / Singapore Dollar', icon: 'FS$', color: '#4f46e5', category: 'Minor Cross' },
+      { symbol: 'CHFZAR=X', display: 'CHF/ZAR', name: 'Swiss Franc / South African Rand', icon: 'FZA', color: '#ca8a04', category: 'Minor Cross' },
+      // JPY Crosses
+      { symbol: 'CNHJPY=X', display: 'CNH/JPY', name: 'Offshore Yuan / Japanese Yen', icon: '¥J', color: '#b91c1c', category: 'Minor Cross' },
+      { symbol: 'ZARJPY=X', display: 'ZAR/JPY', name: 'South African Rand / Japanese Yen', icon: 'ZJ', color: '#ca8a04', category: 'Minor Cross' },
+      { symbol: 'MXNJPY=X', display: 'MXN/JPY', name: 'Mexican Peso / Japanese Yen', icon: 'MJ', color: '#16a34a', category: 'Minor Cross' },
+      { symbol: 'TRYJPY=X', display: 'TRY/JPY', name: 'Turkish Lira / Japanese Yen', icon: 'TJ', color: '#dc2626', category: 'Minor Cross' },
+      { symbol: 'PLNJPY=X', display: 'PLN/JPY', name: 'Polish Zloty / Japanese Yen', icon: 'PJ', color: '#be123c', category: 'Minor Cross' },
+      { symbol: 'NOKJPY=X', display: 'NOK/JPY', name: 'Norwegian Krone / Japanese Yen', icon: 'NJ', color: '#2563eb', category: 'Minor Cross' },
+      { symbol: 'SEKJPY=X', display: 'SEK/JPY', name: 'Swedish Krona / Japanese Yen', icon: 'SJ', color: '#0369a1', category: 'Minor Cross' },
+      // Scandinavian & European Inter-currency
+      { symbol: 'NOKSEK=X', display: 'NOK/SEK', name: 'Norwegian Krone / Swedish Krona', icon: 'NS', color: '#2563eb', category: 'Minor Cross' },
+      { symbol: 'SEKNOK=X', display: 'SEK/NOK', name: 'Swedish Krona / Norwegian Krone', icon: 'SN', color: '#0369a1', category: 'Minor Cross' },
+      { symbol: 'DKKNOK=X', display: 'DKK/NOK', name: 'Danish Krone / Norwegian Krone', icon: 'DN', color: '#dc2626', category: 'Minor Cross' },
+      { symbol: 'DKKSEK=X', display: 'DKK/SEK', name: 'Danish Krone / Swedish Krona', icon: 'DS', color: '#dc2626', category: 'Minor Cross' },
+      { symbol: 'PLNCZK=X', display: 'PLN/CZK', name: 'Polish Zloty / Czech Koruna', icon: 'PzK', color: '#be123c', category: 'Minor Cross' },
+      { symbol: 'CZKHUF=X', display: 'CZK/HUF', name: 'Czech Koruna / Hungarian Forint', icon: 'KcF', color: '#089981', category: 'Minor Cross' },
+      // Asian Crosses
+      { symbol: 'SGDMYR=X', display: 'SGD/MYR', name: 'Singapore Dollar / Malaysian Ringgit', icon: 'SM', color: '#4f46e5', category: 'Minor Cross' },
+      { symbol: 'SGDTHB=X', display: 'SGD/THB', name: 'Singapore Dollar / Thai Baht', icon: 'ST', color: '#15803d', category: 'Minor Cross' },
+      { symbol: 'SGDIDR=X', display: 'SGD/IDR', name: 'Singapore Dollar / Indonesian Rupiah', icon: 'SI', color: '#b91c1c', category: 'Minor Cross' },
+      { symbol: 'SGDPHP=X', display: 'SGD/PHP', name: 'Singapore Dollar / Philippine Peso', icon: 'SP', color: '#0284c7', category: 'Minor Cross' },
+      // South Asia / SAARC Money Pairs
+      { symbol: 'USDPKR=X', display: 'USD/PKR', name: 'US Dollar / Pakistani Rupee', icon: '₨', color: '#00401a', category: 'Exotics' },
+      { symbol: 'USDBDT=X', display: 'USD/BDT', name: 'US Dollar / Bangladeshi Taka', icon: '৳', color: '#006a4e', category: 'Exotics' },
+      { symbol: 'USDLKR=X', display: 'USD/LKR', name: 'US Dollar / Sri Lankan Rupee', icon: 'Rs', color: '#8d153a', category: 'Exotics' },
+      { symbol: 'USDNPR=X', display: 'USD/NPR', name: 'US Dollar / Nepalese Rupee', icon: 'रु', color: '#dc143c', category: 'Exotics' },
+      { symbol: 'PKRINR=X', display: 'PKR/INR', name: 'Pakistani Rupee / Indian Rupee', icon: 'P₹', color: '#00401a', category: 'INR Cross' },
+      // Middle East & North Africa (MENA)
+      { symbol: 'USDJOD=X', display: 'USD/JOD', name: 'US Dollar / Jordanian Dinar', icon: 'JD', color: '#007a3d', category: 'Exotics' },
+      { symbol: 'USDEGP=X', display: 'USD/EGP', name: 'US Dollar / Egyptian Pound', icon: 'E£', color: '#c09300', category: 'Exotics' },
+      { symbol: 'USDMAD=X', display: 'USD/MAD', name: 'US Dollar / Moroccan Dirham', icon: 'DH', color: '#c1272d', category: 'Exotics' },
+      { symbol: 'USDLBP=X', display: 'USD/LBP', name: 'US Dollar / Lebanese Pound', icon: 'L£', color: '#ed1c24', category: 'Exotics' },
+      { symbol: 'OMRINR=X', display: 'OMR/INR', name: 'Omani Rial / Indian Rupee', icon: 'O₹', color: '#ca8a04', category: 'INR Cross' },
+      // Sub-Saharan Africa
+      { symbol: 'USDNGN=X', display: 'USD/NGN', name: 'US Dollar / Nigerian Naira', icon: '₦', color: '#008751', category: 'Exotics' },
+      { symbol: 'USDKES=X', display: 'USD/KES', name: 'US Dollar / Kenyan Shilling', icon: 'Ksh', color: '#990000', category: 'Exotics' },
+      { symbol: 'USDGHS=X', display: 'USD/GHS', name: 'US Dollar / Ghanaian Cedi', icon: 'GH₵', color: '#006b3f', category: 'Exotics' },
+      { symbol: 'USDTZS=X', display: 'USD/TZS', name: 'US Dollar / Tanzanian Shilling', icon: 'TSh', color: '#1eb53a', category: 'Exotics' },
+      { symbol: 'USDUGX=X', display: 'USD/UGX', name: 'US Dollar / Ugandan Shilling', icon: 'USh', color: '#ffcc00', category: 'Exotics' },
+      { symbol: 'USDRWF=X', display: 'USD/RWF', name: 'US Dollar / Rwandan Franc', icon: 'RF', color: '#00a1de', category: 'Exotics' },
+      { symbol: 'USDZMW=X', display: 'USD/ZMW', name: 'US Dollar / Zambian Kwacha', icon: 'ZK', color: '#198a00', category: 'Exotics' },
+      { symbol: 'USDBWP=X', display: 'USD/BWP', name: 'US Dollar / Botswana Pula', icon: 'P', color: '#00cbff', category: 'Exotics' },
+      { symbol: 'USDNAD=X', display: 'USD/NAD', name: 'US Dollar / Namibian Dollar', icon: 'N$', color: '#003580', category: 'Exotics' },
+      { symbol: 'USDMUR=X', display: 'USD/MUR', name: 'US Dollar / Mauritian Rupee', icon: 'Re', color: '#ea2839', category: 'Exotics' },
+      // Eastern Europe & Central Asia
+      { symbol: 'USDRON=X', display: 'USD/RON', name: 'US Dollar / Romanian Leu', icon: 'lei', color: '#002b7f', category: 'Exotics' },
+      { symbol: 'USDKZT=X', display: 'USD/KZT', name: 'US Dollar / Kazakhstani Tenge', icon: '₸', color: '#00afca', category: 'Exotics' },
+      { symbol: 'USDRUB=X', display: 'USD/RUB', name: 'US Dollar / Russian Ruble', icon: '₽', color: '#d52b1e', category: 'Exotics' },
+      { symbol: 'USDGEL=X', display: 'USD/GEL', name: 'US Dollar / Georgian Lari', icon: '₾', color: '#ff0000', category: 'Exotics' },
+      { symbol: 'USDAMD=X', display: 'USD/AMD', name: 'US Dollar / Armenian Dram', icon: '֏', color: '#d90012', category: 'Exotics' },
+      { symbol: 'USDUAH=X', display: 'USD/UAH', name: 'US Dollar / Ukrainian Hryvnia', icon: '₴', color: '#ffd700', category: 'Exotics' },
+      // Latin America & Caribbean
+      { symbol: 'USDCRC=X', display: 'USD/CRC', name: 'US Dollar / Costa Rican Colon', icon: '₡', color: '#002b7f', category: 'Exotics' },
+      { symbol: 'USDUYU=X', display: 'USD/UYU', name: 'US Dollar / Uruguayan Peso', icon: '$U', color: '#0038a8', category: 'Exotics' },
+      { symbol: 'USDDOP=X', display: 'USD/DOP', name: 'US Dollar / Dominican Peso', icon: 'RD$', color: '#ce1126', category: 'Exotics' },
+      { symbol: 'USDBOB=X', display: 'USD/BOB', name: 'US Dollar / Bolivian Boliviano', icon: 'Bs', color: '#007934', category: 'Exotics' },
+      { symbol: 'USDGTQ=X', display: 'USD/GTQ', name: 'US Dollar / Guatemalan Quetzal', icon: 'Q', color: '#4997d0', category: 'Exotics' },
+      { symbol: 'USDHNL=X', display: 'USD/HNL', name: 'US Dollar / Honduran Lempira', icon: 'L', color: '#0073cf', category: 'Exotics' },
+      { symbol: 'USDNIO=X', display: 'USD/NIO', name: 'US Dollar / Nicaraguan Cordoba', icon: 'C$', color: '#1e40af', category: 'Exotics' },
+      { symbol: 'USDPAB=X', display: 'USD/PAB', name: 'US Dollar / Panamanian Balboa', icon: 'B/.', color: '#da121a', category: 'Exotics' },
+      { symbol: 'USDBBD=X', display: 'USD/BBD', name: 'US Dollar / Barbadian Dollar', icon: 'Bds$', color: '#00267f', category: 'Exotics' },
+      { symbol: 'USDJMD=X', display: 'USD/JMD', name: 'US Dollar / Jamaican Dollar', icon: 'J$', color: '#007749', category: 'Exotics' },
+      { symbol: 'USDTTD=X', display: 'USD/TTD', name: 'US Dollar / Trinidad & Tobago Dollar', icon: 'TT$', color: '#ce1126', category: 'Exotics' },
+      { symbol: 'USDBZD=X', display: 'USD/BZD', name: 'US Dollar / Belize Dollar', icon: 'BZ$', color: '#003f87', category: 'Exotics' },
+      // East & Southeast Asia
+      { symbol: 'USDKHR=X', display: 'USD/KHR', name: 'US Dollar / Cambodian Riel', icon: '៛', color: '#032ea1', category: 'Exotics' },
+      { symbol: 'USDLAK=X', display: 'USD/LAK', name: 'US Dollar / Lao Kip', icon: '₭', color: '#ce1126', category: 'Exotics' },
+      { symbol: 'USDMNT=X', display: 'USD/MNT', name: 'US Dollar / Mongolian Tugrik', icon: '₮', color: '#0066b2', category: 'Exotics' },
+      { symbol: 'USDMMK=X', display: 'USD/MMK', name: 'US Dollar / Myanmar Kyat', icon: 'K', color: '#fecb00', category: 'Exotics' },
+      // Additional Global INR Crosses
+      { symbol: 'HKDINR=X', display: 'HKD/INR', name: 'Hong Kong Dollar / Indian Rupee', icon: 'HK₹', color: '#6d28d9', category: 'INR Cross' },
+      { symbol: 'KRWINR=X', display: 'KRW/INR', name: 'South Korean Won / Indian Rupee', icon: '₩₹', color: '#2563eb', category: 'INR Cross' },
+      { symbol: 'ZARINR=X', display: 'ZAR/INR', name: 'South African Rand / Indian Rupee', icon: 'Z₹', color: '#ca8a04', category: 'INR Cross' },
+      { symbol: 'BRLINR=X', display: 'BRL/INR', name: 'Brazilian Real / Indian Rupee', icon: 'R₹', color: '#15803d', category: 'INR Cross' },
     ];
 
     // Indian NSE Large/Mid-Cap Equities (82 Verified Live Stocks; legacy Index fallback stays separated into Indices view)
@@ -14706,7 +15540,56 @@ sell = crossunder(ema9, ema21);
       { symbol: '^CNXAUTO', display: 'NIFTY AUTO', name: 'Nifty Auto Sector Index', icon: 'AUT', color: '#ea580c', category: 'Index' },
       { symbol: '^CNXPHARMA', display: 'NIFTY PHARMA', name: 'Nifty Pharma Sector Index', icon: 'PHM', color: '#16a34a', category: 'Index' },
       { symbol: '^CNXFMCG', display: 'NIFTY FMCG', name: 'Nifty FMCG Sector Index', icon: 'FMC', color: '#9333ea', category: 'Index' },
-      { symbol: '^NSEMDCP50', display: 'MIDCAP 50', name: 'Nifty Midcap 50 Index', icon: 'MID', color: '#0d9488', category: 'Index' }
+      { symbol: '^NSEMDCP50', display: 'MIDCAP 50', name: 'Nifty Midcap 50 Index', icon: 'MID', color: '#0d9488', category: 'Index' },
+      { symbol: 'ZOMATO.NS', display: 'ZOMATO', name: 'Zomato Limited', icon: 'ZOM', color: '#cb202d', category: 'NSE', sector: 'Telecom & New Age' },
+      { symbol: 'JIOFIN.NS', display: 'JIOFIN', name: 'Jio Financial Services Ltd', icon: 'JIO', color: '#0f3c85', category: 'NSE', sector: 'Banking' },
+      { symbol: 'FEDERALBNK.NS', display: 'FEDERALBNK', name: 'Federal Bank Ltd', icon: 'FED', color: '#004c8f', category: 'NSE', sector: 'Banking' },
+      { symbol: 'IDFCFIRSTB.NS', display: 'IDFCFIRSTB', name: 'IDFC FIRST Bank Ltd', icon: 'IDF', color: '#9d1d27', category: 'NSE', sector: 'Banking' },
+      { symbol: 'GODREJPROP.NS', display: 'GODREJPROP', name: 'Godrej Properties Ltd', icon: 'GPL', color: '#16a34a', category: 'NSE', sector: 'Metals & Cement' },
+      { symbol: 'IREDA.NS', display: 'IREDA', name: 'Indian Renewable Energy Dev', icon: 'IRE', color: '#0284c7', category: 'NSE', sector: 'Energy & Power' },
+      { symbol: 'SHRIRAMFIN.NS', display: 'SHRIRAMFIN', name: 'Shriram Finance Ltd', icon: 'SHR', color: '#ea580c', category: 'NSE', sector: 'Banking' },
+      { symbol: 'LTTS.NS', display: 'LTTS', name: 'L&T Technology Services', icon: 'LTS', color: '#2563eb', category: 'NSE', sector: 'IT & Tech' },
+      { symbol: 'UNITDSPR.NS', display: 'MCDOWELL-N', name: 'United Spirits Ltd', icon: 'USL', color: '#b91c1c', category: 'NSE', sector: 'FMCG & Consumer' },
+      { symbol: 'INDHOTEL.NS', display: 'INDHOTEL', name: 'The Indian Hotels Co Ltd', icon: 'IHC', color: '#ca8a04', category: 'NSE', sector: 'FMCG & Consumer' },
+      { symbol: 'ASHOKLEY.NS', display: 'ASHOKLEY', name: 'Ashok Leyland Ltd', icon: 'AL', color: '#2563eb', category: 'NSE', sector: 'Auto' },
+      { symbol: 'EXIDEIND.NS', display: 'EXIDEIND', name: 'Exide Industries Ltd', icon: 'EXI', color: '#dc2626', category: 'NSE', sector: 'Auto' },
+      { symbol: 'BALKRISIND.NS', display: 'BALKRISIND', name: 'Balkrishna Industries Ltd', icon: 'BKT', color: '#475569', category: 'NSE', sector: 'Auto' },
+      { symbol: 'MRF.NS', display: 'MRF', name: 'MRF Limited', icon: 'MRF', color: '#dc2626', category: 'NSE', sector: 'Auto' },
+      { symbol: 'LICI.NS', display: 'LICI', name: 'Life Insurance Corp of India', icon: 'LIC', color: '#0369a1', category: 'NSE', sector: 'Banking' },
+      { symbol: 'SBILIFE.NS', display: 'SBILIFE', name: 'SBI Life Insurance Co Ltd', icon: 'SLI', color: '#16a34a', category: 'NSE', sector: 'Banking' },
+      { symbol: 'HDFCLIFE.NS', display: 'HDFCLIFE', name: 'HDFC Life Insurance Co Ltd', icon: 'HLI', color: '#dc2626', category: 'NSE', sector: 'Banking' },
+      { symbol: 'ICICIPRULI.NS', display: 'ICICIPRULI', name: 'ICICI Prudential Life Ins', icon: 'IPR', color: '#ea580c', category: 'NSE', sector: 'Banking' },
+      { symbol: 'ICICIGI.NS', display: 'ICICIGI', name: 'ICICI Lombard General Ins', icon: 'IGI', color: '#c2410c', category: 'NSE', sector: 'Banking' },
+      { symbol: 'MCX.NS', display: 'MCX', name: 'Multi Commodity Exchange of India', icon: 'MCX', color: '#be123c', category: 'NSE', sector: 'Banking' },
+      { symbol: 'BSE.NS', display: 'BSE', name: 'BSE Limited', icon: 'BSE', color: '#2563eb', category: 'NSE', sector: 'Banking' },
+      { symbol: 'CDSL.NS', display: 'CDSL', name: 'Central Depository Services', icon: 'CDS', color: '#0284c7', category: 'NSE', sector: 'Banking' },
+      { symbol: 'CAMS.NS', display: 'CAMS', name: 'Computer Age Management Svcs', icon: 'CAM', color: '#089981', category: 'NSE', sector: 'Banking' },
+      { symbol: 'NHPC.NS', display: 'NHPC', name: 'NHPC Limited', icon: 'NHP', color: '#0d9488', category: 'NSE', sector: 'Energy & Power' },
+      { symbol: 'SJVN.NS', display: 'SJVN', name: 'SJVN Limited', icon: 'SJV', color: '#10b981', category: 'NSE', sector: 'Energy & Power' },
+      { symbol: 'IOB.NS', display: 'IOB', name: 'Indian Overseas Bank', icon: 'IOB', color: '#1e40af', category: 'NSE', sector: 'Banking' },
+      { symbol: 'UCOBANK.NS', display: 'UCOBANK', name: 'UCO Bank', icon: 'UCO', color: '#0369a1', category: 'NSE', sector: 'Banking' },
+      { symbol: 'MAHABANK.NS', display: 'MAHABANK', name: 'Bank of Maharashtra', icon: 'BOM', color: '#15803d', category: 'NSE', sector: 'Banking' },
+      { symbol: 'CENTRALBK.NS', display: 'CENTRALBK', name: 'Central Bank of India', icon: 'CBO', color: '#b45309', category: 'NSE', sector: 'Banking' },
+      { symbol: 'INDIANB.NS', display: 'INDIANB', name: 'Indian Bank', icon: 'INB', color: '#1d4ed8', category: 'NSE', sector: 'Banking' },
+      { symbol: 'UNIONBANK.NS', display: 'UNIONBANK', name: 'Union Bank of India', icon: 'UBI', color: '#b91c1c', category: 'NSE', sector: 'Banking' },
+      { symbol: 'HINDZINC.NS', display: 'HINDZINC', name: 'Hindustan Zinc Limited', icon: 'HZL', color: '#475569', category: 'NSE', sector: 'Metals & Cement' },
+      { symbol: 'LUPIN.NS', display: 'LUPIN', name: 'Lupin Limited', icon: 'LUP', color: '#ca8a04', category: 'NSE', sector: 'Pharma & Health' },
+      { symbol: 'AUROPHARMA.NS', display: 'AUROPHARMA', name: 'Aurobindo Pharma Ltd', icon: 'APL', color: '#ea580c', category: 'NSE', sector: 'Pharma & Health' },
+      { symbol: 'BIOCON.NS', display: 'BIOCON', name: 'Biocon Limited', icon: 'BIO', color: '#0284c7', category: 'NSE', sector: 'Pharma & Health' },
+      { symbol: 'ALKEM.NS', display: 'ALKEM', name: 'Alkem Laboratories Ltd', icon: 'ALK', color: '#2563eb', category: 'NSE', sector: 'Pharma & Health' },
+      { symbol: 'TORNTPHARM.NS', display: 'TORNTPHARM', name: 'Torrent Pharmaceuticals Ltd', icon: 'TOR', color: '#089981', category: 'NSE', sector: 'Pharma & Health' },
+      { symbol: 'MANAPPURAM.NS', display: 'MANAPPURAM', name: 'Manappuram Finance Ltd', icon: 'MAN', color: '#eab308', category: 'NSE', sector: 'Banking' },
+      { symbol: 'POONAWALLA.NS', display: 'POONAWALLA', name: 'Poonawalla Fincorp Ltd', icon: 'PFL', color: '#1d4ed8', category: 'NSE', sector: 'Banking' },
+      { symbol: 'ABCAPITAL.NS', display: 'ABCAPITAL', name: 'Aditya Birla Capital Ltd', icon: 'ABC', color: '#dc2626', category: 'NSE', sector: 'Banking' },
+      { symbol: 'MFSL.NS', display: 'MFSL', name: 'Max Financial Services Ltd', icon: 'MFS', color: '#c2410c', category: 'NSE', sector: 'Banking' },
+      { symbol: 'GRSE.NS', display: 'GRSE', name: 'Garden Reach Shipbuilders', icon: 'GRS', color: '#0369a1', category: 'NSE', sector: 'Defence & Infra' },
+      { symbol: 'BOSCHLTD.NS', display: 'BOSCHLTD', name: 'Bosch Limited', icon: 'BOS', color: '#dc2626', category: 'NSE', sector: 'Auto' },
+      { symbol: 'CUMMINSIND.NS', display: 'CUMMINSIND', name: 'Cummins India Limited', icon: 'CMI', color: '#b91c1c', category: 'NSE', sector: 'Defence & Infra' },
+      { symbol: 'TATACOMM.NS', display: 'TATACOMM', name: 'Tata Communications Ltd', icon: 'TCL', color: '#2563eb', category: 'NSE', sector: 'Telecom & New Age' },
+      { symbol: 'VOLTAS.NS', display: 'VOLTAS', name: 'Voltas Limited', icon: 'VOL', color: '#0284c7', category: 'NSE', sector: 'FMCG & Consumer' },
+      { symbol: 'BLUEDART.NS', display: 'BLUEDART', name: 'Blue Dart Express Ltd', icon: 'BDE', color: '#d97706', category: 'NSE', sector: 'Defence & Infra' },
+      { symbol: 'DELHIVERY.NS', display: 'DELHIVERY', name: 'Delhivery Limited', icon: 'DLV', color: '#dc2626', category: 'NSE', sector: 'Defence & Infra' },
+      { symbol: 'NYKAA.NS', display: 'NYKAA', name: 'FSN E-Commerce (Nykaa)', icon: 'NYK', color: '#ec4899', category: 'NSE', sector: 'Telecom & New Age' },
     ];
 
     // US Stocks Only (74 Pure NASDAQ / NYSE Equities — Zero ETFs)
@@ -14784,7 +15667,44 @@ sell = crossunder(ema9, ema21);
       { symbol: 'HOOD', display: 'HOOD', name: 'Robinhood Markets Inc.', icon: 'HD', color: '#00c805', category: 'NASDAQ', sector: 'EV, Crypto & High-Beta' },
       { symbol: 'RIVN', display: 'RIVN', name: 'Rivian Automotive Inc.', icon: 'RIV', color: '#eab308', category: 'NASDAQ', sector: 'EV, Crypto & High-Beta' },
       { symbol: 'MARA', display: 'MARA', name: 'MARA Holdings Inc.', icon: 'MAR', color: '#d97706', category: 'NASDAQ', sector: 'EV, Crypto & High-Beta' },
-      { symbol: 'RIOT', display: 'RIOT', name: 'Riot Platforms Inc.', icon: 'RIO', color: '#dc2626', category: 'NASDAQ', sector: 'EV, Crypto & High-Beta' }
+            { symbol: 'RIOT', display: 'RIOT', name: 'Riot Platforms Inc.', icon: 'RIO', color: '#dc2626', category: 'NASDAQ', sector: 'EV, Crypto & High-Beta' },
+      { symbol: 'NET', display: 'NET', name: 'Cloudflare Inc.', icon: 'NET', color: '#f38020', category: 'NYSE', sector: 'Enterprise Software' },
+      { symbol: 'ROKU', display: 'ROKU', name: 'Roku Inc.', icon: 'RK', color: '#662d91', category: 'NASDAQ', sector: 'Big Tech & Cloud' },
+      { symbol: 'RBLX', display: 'RBLX', name: 'Roblox Corporation', icon: 'RB', color: '#e2231a', category: 'NYSE', sector: 'Big Tech & Cloud' },
+      { symbol: 'SOFI', display: 'SOFI', name: 'SoFi Technologies Inc.', icon: 'SF', color: '#00a3e0', category: 'NASDAQ', sector: 'Finance & Fintech' },
+      { symbol: 'CLSK', display: 'CLSK', name: 'CleanSpark Inc.', icon: 'CS', color: '#00875a', category: 'NASDAQ', sector: 'EV, Crypto & High-Beta' },
+      { symbol: 'DELL', display: 'DELL', name: 'Dell Technologies Inc.', icon: 'DEL', color: '#007db8', category: 'NYSE', sector: 'Big Tech & Cloud' },
+      { symbol: 'HPQ', display: 'HPQ', name: 'HP Inc.', icon: 'HP', color: '#0096d6', category: 'NYSE', sector: 'Big Tech & Cloud' },
+      { symbol: 'WDAY', display: 'WDAY', name: 'Workday Inc.', icon: 'WD', color: '#e28225', category: 'NASDAQ', sector: 'Enterprise Software' },
+      { symbol: 'TEAM', display: 'TEAM', name: 'Atlassian Corporation', icon: 'TM', color: '#0052cc', category: 'NASDAQ', sector: 'Enterprise Software' },
+      { symbol: 'DDOG', display: 'DDOG', name: 'Datadog Inc.', icon: 'DD', color: '#632ca6', category: 'NASDAQ', sector: 'Enterprise Software' },
+      { symbol: 'ZS', display: 'ZS', name: 'Zscaler Inc.', icon: 'ZS', color: '#0077b6', category: 'NASDAQ', sector: 'Enterprise Software' },
+      { symbol: 'MDB', display: 'MDB', name: 'MongoDB Inc.', icon: 'MD', color: '#00ed64', category: 'NASDAQ', sector: 'Enterprise Software' },
+      { symbol: 'TTD', display: 'TTD', name: 'The Trade Desk Inc.', icon: 'TD', color: '#00843d', category: 'NASDAQ', sector: 'Enterprise Software' },
+      { symbol: 'APP', display: 'APP', name: 'AppLovin Corporation', icon: 'APP', color: '#e11d48', category: 'NASDAQ', sector: 'Enterprise Software' },
+      { symbol: 'AFRM', display: 'AFRM', name: 'Affirm Holdings Inc.', icon: 'AF', color: '#0052ff', category: 'NASDAQ', sector: 'Finance & Fintech' },
+      { symbol: 'UPST', display: 'UPST', name: 'Upstart Holdings Inc.', icon: 'UP', color: '#00b4d8', category: 'NASDAQ', sector: 'Finance & Fintech' },
+      { symbol: 'DKNG', display: 'DKNG', name: 'DraftKings Inc.', icon: 'DK', color: '#53a635', category: 'NASDAQ', sector: 'Consumer & Retail' },
+      { symbol: 'PENN', display: 'PENN', name: 'PENN Entertainment Inc.', icon: 'PN', color: '#1e3a8a', category: 'NASDAQ', sector: 'Consumer & Retail' },
+      { symbol: 'NCLH', display: 'NCLH', name: 'Norwegian Cruise Line', icon: 'NC', color: '#0284c7', category: 'NYSE', sector: 'Consumer & Retail' },
+      { symbol: 'RCL', display: 'RCL', name: 'Royal Caribbean Cruises', icon: 'RC', color: '#002f6c', category: 'NYSE', sector: 'Consumer & Retail' },
+      { symbol: 'CCL', display: 'CCL', name: 'Carnival Corporation', icon: 'CC', color: '#c8102e', category: 'NYSE', sector: 'Consumer & Retail' },
+      { symbol: 'UAL', display: 'UAL', name: 'United Airlines Holdings', icon: 'UA', color: '#002244', category: 'NASDAQ', sector: 'Energy & Industrials' },
+      { symbol: 'DAL', display: 'DAL', name: 'Delta Air Lines Inc.', icon: 'DL', color: '#e01933', category: 'NYSE', sector: 'Energy & Industrials' },
+      { symbol: 'AAL', display: 'AAL', name: 'American Airlines Group', icon: 'AA', color: '#0078d2', category: 'NASDAQ', sector: 'Energy & Industrials' },
+      { symbol: 'LUV', display: 'LUV', name: 'Southwest Airlines Co.', icon: 'SW', color: '#304ba2', category: 'NYSE', sector: 'Energy & Industrials' },
+      { symbol: 'FDX', display: 'FDX', name: 'FedEx Corporation', icon: 'FDX', color: '#4d148c', category: 'NYSE', sector: 'Energy & Industrials' },
+      { symbol: 'UPS', display: 'UPS', name: 'United Parcel Service', icon: 'UPS', color: '#351c15', category: 'NYSE', sector: 'Energy & Industrials' },
+      { symbol: 'HON', display: 'HON', name: 'Honeywell International', icon: 'HON', color: '#de1a1a', category: 'NASDAQ', sector: 'Energy & Industrials' },
+      { symbol: 'NOC', display: 'NOC', name: 'Northrop Grumman Corp.', icon: 'NOC', color: '#002d62', category: 'NYSE', sector: 'Energy & Industrials' },
+      { symbol: 'GD', display: 'GD', name: 'General Dynamics Corp.', icon: 'GD', color: '#1d4ed8', category: 'NYSE', sector: 'Energy & Industrials' },
+      { symbol: 'VLO', display: 'VLO', name: 'Valero Energy Corp.', icon: 'VLO', color: '#007833', category: 'NYSE', sector: 'Energy & Industrials' },
+      { symbol: 'MPC', display: 'MPC', name: 'Marathon Petroleum Corp.', icon: 'MPC', color: '#003366', category: 'NYSE', sector: 'Energy & Industrials' },
+      { symbol: 'PSX', display: 'PSX', name: 'Phillips 66', icon: 'PSX', color: '#be123c', category: 'NYSE', sector: 'Energy & Industrials' },
+      { symbol: 'OXY', display: 'OXY', name: 'Occidental Petroleum Corp.', icon: 'OXY', color: '#ca8a04', category: 'NYSE', sector: 'Energy & Industrials' },
+      { symbol: 'SLB', display: 'SLB', name: 'SLB (Schlumberger N.V.)', icon: 'SLB', color: '#001489', category: 'NYSE', sector: 'Energy & Industrials' },
+      { symbol: 'BKR', display: 'BKR', name: 'Baker Hughes Company', icon: 'BKR', color: '#0284c7', category: 'NASDAQ', sector: 'Energy & Industrials' },
+      { symbol: 'KMI', display: 'KMI', name: 'Kinder Morgan Inc.', icon: 'KMI', color: '#16a34a', category: 'NYSE', sector: 'Energy & Industrials' }
     ];
 
     // World Stocks (34 Global Blue-Chips: Europe, UK, Japan, HK/TW/KR, Australia, Canada)
@@ -14869,7 +15789,23 @@ sell = crossunder(ema9, ema21);
       { symbol: 'ITBEES.NS', display: 'ITBEES', name: 'Nippon India ETF Nifty IT', icon: 'ITB', color: '#6366f1', category: 'India ETF', sector: 'India BEES ETFs' },
       { symbol: 'GOLDBEES.NS', display: 'GOLDBEES', name: 'Nippon India ETF Gold BeES', icon: 'GB', color: '#eab308', category: 'India ETF', sector: 'India BEES ETFs' },
       { symbol: 'SILVERBEES.NS', display: 'SILVERBEES', name: 'Nippon India Silver ETF', icon: 'SB', color: '#64748b', category: 'India ETF', sector: 'India BEES ETFs' },
-      { symbol: 'CPSEETF.NS', display: 'CPSEETF', name: 'CPSE ETF (India PSU)', icon: 'CPS', color: '#0369a1', category: 'India ETF', sector: 'India BEES ETFs' }
+      { symbol: 'CPSEETF.NS', display: 'CPSEETF', name: 'CPSE ETF (India PSU)', icon: 'CPS', color: '#0369a1', category: 'India ETF', sector: 'India BEES ETFs' },
+      { symbol: 'SMH', display: 'SMH', name: 'VanEck Semiconductor ETF', icon: 'SMH', color: '#76b900', category: 'US ETF', sector: 'US Thematic & Sector' },
+      { symbol: 'XLK', display: 'XLK', name: 'Technology Select Sector SPDR', icon: 'XLK', color: '#0284c7', category: 'US ETF', sector: 'US Thematic & Sector' },
+      { symbol: 'XLF', display: 'XLF', name: 'Financial Select Sector SPDR', icon: 'XLF', color: '#1e3a8a', category: 'US ETF', sector: 'US Thematic & Sector' },
+      { symbol: 'XLE', display: 'XLE', name: 'Energy Select Sector SPDR', icon: 'XLE', color: '#dc2626', category: 'US ETF', sector: 'US Thematic & Sector' },
+      { symbol: 'XLV', display: 'XLV', name: 'Health Care Select Sector SPDR', icon: 'XLV', color: '#0d9488', category: 'US ETF', sector: 'US Thematic & Sector' },
+      { symbol: 'XLI', display: 'XLI', name: 'Industrial Select Sector SPDR', icon: 'XLI', color: '#d97706', category: 'US ETF', sector: 'US Thematic & Sector' },
+      { symbol: 'XLC', display: 'XLC', name: 'Communication Services SPDR', icon: 'XLC', color: '#8b5cf6', category: 'US ETF', sector: 'US Thematic & Sector' },
+      { symbol: 'XLP', display: 'XLP', name: 'Consumer Staples Select SPDR', icon: 'XLP', color: '#16a34a', category: 'US ETF', sector: 'US Thematic & Sector' },
+      { symbol: 'XLY', display: 'XLY', name: 'Consumer Discretionary SPDR', icon: 'XLY', color: '#f59e0b', category: 'US ETF', sector: 'US Thematic & Sector' },
+      { symbol: 'TQQQ', display: 'TQQQ', name: 'ProShares UltraPro QQQ (3x Bull)', icon: 'TQQ', color: '#089981', category: 'US ETF', sector: 'US Index & Leveraged' },
+      { symbol: 'SQQQ', display: 'SQQQ', name: 'ProShares UltraPro Short QQQ (3x Bear)', icon: 'SQQ', color: '#f23645', category: 'US ETF', sector: 'US Index & Leveraged' },
+      { symbol: 'NIFTYBEES.NS', display: 'NIFTYBEES', name: 'Nippon India ETF Nifty 50 BeES', icon: 'NB', color: '#1e2a78', category: 'India ETF', sector: 'India BEES ETFs' },
+      { symbol: 'BANKBEES.NS', display: 'BANKBEES', name: 'Nippon India ETF Bank BeES', icon: 'BB', color: '#089981', category: 'India ETF', sector: 'India BEES ETFs' },
+      { symbol: 'ITBEES.NS', display: 'ITBEES', name: 'Nippon India ETF Nifty IT', icon: 'IB', color: '#6366f1', category: 'India ETF', sector: 'India BEES ETFs' },
+      { symbol: 'JUNIORBEES.NS', display: 'JUNIORBEES', name: 'Nippon India ETF Nifty Next 50', icon: 'JB', color: '#2563eb', category: 'India ETF', sector: 'India BEES ETFs' },
+      { symbol: 'MON100.NS', display: 'MON100', name: 'Motilal Oswal Nasdaq 100 ETF', icon: 'M100', color: '#0284c7', category: 'India ETF', sector: 'India BEES ETFs' },
     ];
 
     // World Indices, India Sector Indices & Volatility (39 Verified Live Indices)
@@ -14912,7 +15848,31 @@ sell = crossunder(ema9, ema21);
       { symbol: '^TWII', display: 'TAIEX', name: 'Taiwan Weighted Index', icon: 'TWI', color: '#dc2626', category: 'Asia Index', sector: 'Asia-Pacific' },
       { symbol: '^STI', display: 'STI', name: 'Singapore Straits Times Index', icon: 'STI', color: '#0284c7', category: 'Asia Index', sector: 'Asia-Pacific' },
       { symbol: '^JKSE', display: 'IDX COMP', name: 'Jakarta Composite Index', icon: 'JKS', color: '#991b1b', category: 'Asia Index', sector: 'Asia-Pacific' },
-      { symbol: '^NZ50', display: 'NZX 50', name: 'New Zealand NZX 50 Index', icon: 'NZ5', color: '#1e293b', category: 'Asia Index', sector: 'Asia-Pacific' }
+      { symbol: '^NZ50', display: 'NZX 50', name: 'New Zealand NZX 50 Index', icon: 'NZ5', color: '#1e293b', category: 'Asia Index', sector: 'Asia-Pacific' },
+      { symbol: '^CNXIT', display: 'NIFTY IT', name: 'Nifty IT Sector Index', icon: 'NIT', color: '#6366f1', category: 'India Index', sector: 'India & Sector Indices' },
+      { symbol: '^CNXAUTO', display: 'NIFTY AUTO', name: 'Nifty Auto Sector Index', icon: 'AUT', color: '#ea580c', category: 'India Index', sector: 'India & Sector Indices' },
+      { symbol: '^CNXPHARMA', display: 'NIFTY PHARMA', name: 'Nifty Pharma Sector Index', icon: 'PHM', color: '#16a34a', category: 'India Index', sector: 'India & Sector Indices' },
+      { symbol: '^CNXFMCG', display: 'NIFTY FMCG', name: 'Nifty FMCG Sector Index', icon: 'FMC', color: '#9333ea', category: 'India Index', sector: 'India & Sector Indices' },
+      { symbol: '^CNXINFRA', display: 'NIFTY INFRA', name: 'Nifty Infrastructure Index', icon: 'INF', color: '#0284c7', category: 'India Index', sector: 'India & Sector Indices' },
+      { symbol: '^NSMIDCP', display: 'NIFTY NEXT 50', name: 'Nifty Next 50 Index', icon: 'NN50', color: '#2563eb', category: 'India Index', sector: 'India & Sector Indices' },
+      { symbol: 'BSE-BANK.BO', display: 'BANKEX', name: 'BSE BANKEX Index', icon: 'BKX', color: '#0052b4', category: 'India Index', sector: 'India & Sector Indices' },
+      { symbol: '^MDAXI', display: 'MDAX 50', name: 'Germany Mid-Cap MDAX Index', icon: 'MDA', color: '#eab308', category: 'Europe Index', sector: 'Europe' },
+      { symbol: '^TECDAX', display: 'TECDAX', name: 'Germany TecDAX Tech Index', icon: 'TEC', color: '#0284c7', category: 'Europe Index', sector: 'Europe' },
+      { symbol: '^TA125.TA', display: 'TA-125', name: 'Tel Aviv 125 Index (Israel)', icon: 'TA', color: '#00247d', category: 'Asia Index', sector: 'Asia-Pacific' },
+      { symbol: '^TASI.SR', display: 'TADAWUL', name: 'Tadawul All Share (Saudi Arabia)', icon: 'TAS', color: '#16a34a', category: 'Asia Index', sector: 'Asia-Pacific' },
+      { symbol: '^SET.BK', display: 'SET', name: 'Thailand SET Index', icon: 'SET', color: '#0284c7', category: 'Asia Index', sector: 'Asia-Pacific' },
+      { symbol: '^DFMGI', display: 'DFMGI', name: 'Dubai Financial Market General Index', icon: 'DFM', color: '#089981', category: 'Asia Index', sector: 'Asia-Pacific' },
+      { symbol: '^ADI', display: 'ADX', name: 'Abu Dhabi Securities Exchange General Index', icon: 'ADX', color: '#15803d', category: 'Asia Index', sector: 'Asia-Pacific' },
+      { symbol: '^MERV', display: 'MERVAL', name: 'Argentina S&P Merval Index', icon: 'MRV', color: '#2563eb', category: 'Americas Index', sector: 'Americas' },
+      { symbol: '^MXX', display: 'IPC MEXICO', name: 'Mexico S&P/BMV IPC Index', icon: 'IPC', color: '#16a34a', category: 'Americas Index', sector: 'Americas' },
+      { symbol: '^BVSP', display: 'IBOVESPA', name: 'Brazil Ibovespa Index', icon: 'IBOV', color: '#15803d', category: 'Americas Index', sector: 'Americas' },
+      { symbol: '^GSPTSE', display: 'TSX', name: 'Canada S&P/TSX Composite Index', icon: 'TSX', color: '#dc2626', category: 'Americas Index', sector: 'Americas' },
+      { symbol: '^CNXCONSUM', display: 'NIFTY CONSUMPTION', name: 'Nifty India Consumption Index', icon: 'CSM', color: '#f59e0b', category: 'India Index', sector: 'India & Sector Indices' },
+      { symbol: '^CNXMEDIA', display: 'NIFTY MEDIA', name: 'Nifty Media Index', icon: 'MED', color: '#ec4899', category: 'India Index', sector: 'India & Sector Indices' },
+      { symbol: '^CNXMETAL', display: 'NIFTY METAL', name: 'Nifty Metal Index', icon: 'MTL', color: '#64748b', category: 'India Index', sector: 'India & Sector Indices' },
+      { symbol: '^CNXREALTY', display: 'NIFTY REALTY', name: 'Nifty Realty Index', icon: 'RLT', color: '#8b5cf6', category: 'India Index', sector: 'India & Sector Indices' },
+      { symbol: '^CNXENERGY', display: 'NIFTY ENERGY', name: 'Nifty Energy Index', icon: 'NRG', color: '#10b981', category: 'India Index', sector: 'India & Sector Indices' },
+      { symbol: '^CNXCOMMOD', display: 'NIFTY COMMODITIES', name: 'Nifty Commodities Index', icon: 'CMD', color: '#d97706', category: 'India Index', sector: 'India & Sector Indices' },
     ];
 
     // Commodities (26 Physical Markets: Precious/Base Metals, Energy, Grains, Softs, Livestock)
@@ -14942,7 +15902,17 @@ sell = crossunder(ema9, ema21);
       { symbol: 'OJ=F', display: 'ORANGE JUICE', name: 'ICE FCOJ-A Futures', icon: 'OJ', color: '#f97316', category: 'Softs', sector: 'Softs & Livestock' },
       { symbol: 'LBR=F', display: 'LUMBER (LBR)', name: 'CME Random Length Lumber', icon: 'LBR', color: '#854d0e', category: 'Softs', sector: 'Softs & Livestock' },
       { symbol: 'LE=F', display: 'LIVE CATTLE', name: 'CME Live Cattle Futures', icon: 'CTL', color: '#b91c1c', category: 'Livestock', sector: 'Softs & Livestock' },
-      { symbol: 'HE=F', display: 'LEAN HOGS', name: 'CME Lean Hogs Futures', icon: 'HOG', color: '#be123c', category: 'Livestock', sector: 'Softs & Livestock' }
+      { symbol: 'HE=F', display: 'LEAN HOGS', name: 'CME Lean Hogs Futures', icon: 'HOG', color: '#be123c', category: 'Livestock', sector: 'Softs & Livestock' },
+      { symbol: 'ZNC=F', display: 'ZINC (ZNC)', name: 'LME Zinc Futures', icon: 'Zn', color: '#64748b', category: 'Metals', sector: 'Precious & Base Metals' },
+      { symbol: 'NKL=F', display: 'NICKEL (NKL)', name: 'LME Nickel Futures', icon: 'Ni', color: '#475569', category: 'Metals', sector: 'Precious & Base Metals' },
+      { symbol: 'GF=F', display: 'FEEDER CATTLE', name: 'CME Feeder Cattle Futures', icon: 'FCT', color: '#ca8a04', category: 'Livestock', sector: 'Softs & Livestock' },
+      { symbol: 'B0=F', display: 'GAS OIL', name: 'ICE Gas Oil Futures', icon: 'GO', color: '#1e293b', category: 'Energy', sector: 'Energy' },
+      { symbol: 'URA', display: 'URANIUM (URA)', name: 'Global X Uranium Benchmark ETF', icon: 'U', color: '#10b981', category: 'Energy', sector: 'Energy' },
+      { symbol: 'LIT', display: 'LITHIUM (LIT)', name: 'Global X Lithium & Battery Tech', icon: 'Li', color: '#06b6d4', category: 'Metals', sector: 'Precious & Base Metals' },
+      { symbol: 'KRBN', display: 'CARBON (KRBN)', name: 'KraneShares Global Carbon Strategy', icon: 'CO2', color: '#059669', category: 'Energy', sector: 'Energy' },
+      { symbol: 'REMX', display: 'RARE EARTH (REMX)', name: 'VanEck Rare Earth & Strategic Metals', icon: 'RE', color: '#7c3aed', category: 'Metals', sector: 'Precious & Base Metals' },
+      { symbol: 'GOLDBEES.NS', display: 'GOLDBEES (MCX Gold)', name: 'Nippon India ETF Gold BeES (INR)', icon: 'Au₹', color: '#eab308', category: 'Metals', sector: 'Precious & Base Metals' },
+      { symbol: 'SILVERBEES.NS', display: 'SILVERBEES (MCX Silver)', name: 'Nippon India Silver BeES (INR)', icon: 'Ag₹', color: '#94a3b8', category: 'Metals', sector: 'Precious & Base Metals' },
     ];
 
     // Financial Futures (10 Pure Equity Index E-Mini, FX & CME Crypto Contracts)
@@ -14956,7 +15926,21 @@ sell = crossunder(ema9, ema21);
       { symbol: '6B=F', display: '6B1! (GBP Fut)', name: 'CME British Pound Futures', icon: '6B', color: '#c8102e', category: 'FX Futures', sector: 'FX & Crypto Futures' },
       { symbol: '6J=F', display: '6J1! (JPY Fut)', name: 'CME Japanese Yen Futures', icon: '6J', color: '#bc002d', category: 'FX Futures', sector: 'FX & Crypto Futures' },
       { symbol: 'BTC=F', display: 'BTC1! (CME)', name: 'CME Bitcoin Futures', icon: 'BTF', color: '#f7931a', category: 'Crypto Futures', sector: 'FX & Crypto Futures' },
-      { symbol: 'ETH=F', display: 'ETH1! (CME)', name: 'CME Ether Futures', icon: 'ETF', color: '#627eea', category: 'Crypto Futures', sector: 'FX & Crypto Futures' }
+      { symbol: 'ETH=F', display: 'ETH1! (CME)', name: 'CME Ether Futures', icon: 'ETF', color: '#627eea', category: 'Crypto Futures', sector: 'FX & Crypto Futures' },
+      { symbol: 'FDAX=F', display: 'FDAX1! (DAX)', name: 'Eurex DAX Futures', icon: 'DAX', color: '#eab308', category: 'Index Futures', sector: 'Equity Index Futures' },
+      { symbol: 'FESX=F', display: 'FESX1! (SX5E)', name: 'Euro Stoxx 50 Futures', icon: 'SX5', color: '#1d4ed8', category: 'Index Futures', sector: 'Equity Index Futures' },
+      { symbol: '6A=F', display: '6A1! (AUD Fut)', name: 'CME Australian Dollar Futures', icon: '6A', color: '#00843d', category: 'FX Futures', sector: 'FX & Crypto Futures' },
+      { symbol: '6C=F', display: '6C1! (CAD Fut)', name: 'CME Canadian Dollar Futures', icon: '6C', color: '#dc2626', category: 'FX Futures', sector: 'FX & Crypto Futures' },
+      { symbol: '6S=F', display: '6S1! (CHF Fut)', name: 'CME Swiss Franc Futures', icon: '6S', color: '#d52b1e', category: 'FX Futures', sector: 'FX & Crypto Futures' },
+      { symbol: 'MES=F', display: 'MES1! (Micro S&P)', name: 'Micro E-Mini S&P 500 Futures', icon: 'MES', color: '#dc2626', category: 'Index Futures', sector: 'Equity Index Futures' },
+      { symbol: 'MNQ=F', display: 'MNQ1! (Micro NDX)', name: 'Micro E-Mini Nasdaq-100 Futures', icon: 'MNQ', color: '#0284c7', category: 'Index Futures', sector: 'Equity Index Futures' },
+      { symbol: 'MYM=F', display: 'MYM1! (Micro DOW)', name: 'Micro E-Mini Dow Jones Futures', icon: 'MYM', color: '#1d4ed8', category: 'Index Futures', sector: 'Equity Index Futures' },
+      { symbol: 'M2K=F', display: 'M2K1! (Micro RUT)', name: 'Micro E-Mini Russell 2000 Futures', icon: 'M2K', color: '#0d9488', category: 'Index Futures', sector: 'Equity Index Futures' },
+      { symbol: 'MGC=F', display: 'MGC1! (Micro Gold)', name: 'Micro Gold COMEX Futures', icon: 'MGC', color: '#eab308', category: 'Commodity Futures', sector: 'Precious & Base Metals' },
+      { symbol: 'MCL=F', display: 'MCL1! (Micro Crude)', name: 'Micro WTI Crude Oil Futures', icon: 'MCL', color: '#1e293b', category: 'Commodity Futures', sector: 'Energy' },
+      { symbol: 'MBT=F', display: 'MBT1! (Micro BTC)', name: 'Micro Bitcoin CME Futures', icon: 'MBT', color: '#f7931a', category: 'Crypto Futures', sector: 'FX & Crypto Futures' },
+      { symbol: 'MET=F', display: 'MET1! (Micro ETH)', name: 'Micro Ether CME Futures', icon: 'MET', color: '#627eea', category: 'Crypto Futures', sector: 'FX & Crypto Futures' },
+      { symbol: 'VX=F', display: 'VX1! (VIX Fut)', name: 'CBOE VIX Volatility Futures', icon: 'VX', color: '#dc2626', category: 'Volatility Futures', sector: 'Equity Index Futures' },
     ];
 
     // Bonds & Treasury Yields (8 Pure Government Bond Futures & Yields — Bond ETFs live in ETFS_LIST)
@@ -14968,7 +15952,9 @@ sell = crossunder(ema9, ema21);
       { symbol: '^TNX', display: 'US10Y', name: 'US 10-Year Treasury Yield', icon: '10%', color: '#089981', category: 'Yield', sector: 'Benchmark Yields' },
       { symbol: '^FVX', display: 'US05Y', name: 'US 5-Year Treasury Yield', icon: '5%', color: '#14b8a6', category: 'Yield', sector: 'Benchmark Yields' },
       { symbol: '^TYX', display: 'US30Y', name: 'US 30-Year Treasury Yield', icon: '30%', color: '#0369a1', category: 'Yield', sector: 'Benchmark Yields' },
-      { symbol: '^IRX', display: 'US13W', name: 'US 13-Week T-Bill Yield', icon: '3M%', color: '#6366f1', category: 'Yield', sector: 'Benchmark Yields' }
+      { symbol: '^IRX', display: 'US13W', name: 'US 13-Week T-Bill Yield', icon: '3M%', color: '#6366f1', category: 'Yield', sector: 'Benchmark Yields' },
+      { symbol: 'FGBL=F', display: 'BUND1! (10Y Bund)', name: 'Euro-Bund 10Y German Futures', icon: 'BD', color: '#eab308', category: 'Bond Futures', sector: 'European Bonds' },
+      { symbol: 'FLG=F', display: 'GILT1! (10Y Gilt)', name: 'Long Gilt 10Y UK Futures', icon: 'GT', color: '#c8102e', category: 'Bond Futures', sector: 'European Bonds' },
     ];
 
     // Dynamic Registries (Populated at Runtime via /api/binance/tickers & /api/yahoo/search)
@@ -14977,7 +15963,7 @@ sell = crossunder(ema9, ema21);
     const dynamicMarketMeta = {};
     const yahooSearchCache = new Map();
 
-    const COMMODITY_FUTURES_RE = /^(GC|SI|PL|PA|HG|ALI|CL|BZ|NG|RB|HO|ZC|ZW|ZS|ZL|ZM|ZO|ZR|KC|SB|CC|CT|OJ|LBR|LE|HE)=F$/;
+    const COMMODITY_FUTURES_RE = /^(GC|SI|PL|PA|HG|ALI|CL|BZ|NG|RB|HO|ZC|ZW|ZS|ZL|ZM|ZO|ZR|KC|SB|CC|CT|OJ|LBR|LE|HE|MGC|MCL|ZNC|NKL|GF|B0)=F$/;
     const WORLD_EXCHANGE_RE = /\.(AS|PA|DE|SW|CO|L|T|HK|TW|KS|AX|TO|MI|BR|MC|ST|HE|OL)$/;
 
     function inferDynamicGroupFromSymbol(sym, qType = '') {
@@ -15090,8 +16076,8 @@ sell = crossunder(ema9, ema21);
       if (!sym) return null;
       const raw = String(sym).trim().toUpperCase();
       const noSlash = raw.replace(/\//g, '');
-      const c = BINANCE_CRYPTO_LIST.find(x => x.symbol === raw || x.symbol === noSlash || x.symbol.replace('USDT', '/USDT') === raw);
-      if (c) return { ...c, display: c.symbol.replace('USDT', '/USDT'), group: 'crypto' };
+      const c = BINANCE_CRYPTO_LIST.find(x => x.symbol === raw || x.symbol === noSlash || (x.display && x.display.toUpperCase() === raw) || x.symbol.replace('USDT', '/USDT') === raw);
+      if (c) return { ...c, display: c.display || c.symbol.replace('USDT', '/USDT'), group: 'crypto' };
       if (typeof ETFS_LIST !== 'undefined') {
         const e = ETFS_LIST.find(x => x.symbol.toUpperCase() === raw || x.display.toUpperCase() === raw);
         if (e) return { ...e, group: 'etfs' };
@@ -16114,7 +17100,7 @@ sell = crossunder(ema9, ema21);
         seen.add(c.symbol);
         out.push({
           ...c,
-          display: c.symbol.replace('USDT', '/USDT'),
+          display: c.display || c.symbol.replace('USDT', '/USDT'),
           group: 'crypto'
         });
       });
@@ -16592,6 +17578,36 @@ sell = crossunder(ema9, ema21);
     let activePickerCat = 'all';
     let pickerCatTabsBound = false;
 
+    function getCategoryBalancedSlice(grpKey, pool) {
+      if (!pool || !pool.length) return [];
+      if (grpKey === 'indices') {
+        const ind = pool.filter(x => x.group === 'indices' && (x.subGroup === 'india_idx' || String(x.symbol || '').endsWith('.NS') || String(x.symbol || '').endsWith('.BO') || String(x.symbol || '').startsWith('^NSE') || String(x.symbol || '').startsWith('^BS') || x.symbol === '^CNXIT')).slice(0, 5);
+        const glob = pool.filter(x => x.group === 'indices' && !(x.subGroup === 'india_idx' || String(x.symbol || '').endsWith('.NS') || String(x.symbol || '').endsWith('.BO') || String(x.symbol || '').startsWith('^NSE') || String(x.symbol || '').startsWith('^BS') || x.symbol === '^CNXIT')).slice(0, 5);
+        return [...ind, ...glob];
+      }
+      if (grpKey === 'stocks') {
+        const ind = pool.filter(x => (x.group === 'stocks' || x.group === 'india') && (x.subGroup === 'india' || x.category === 'NSE' || String(x.symbol || '').endsWith('.NS'))).slice(0, 5);
+        const us = pool.filter(x => (x.group === 'stocks' || x.group === 'us') && (x.subGroup === 'us' || x.category === 'US' || x.category === 'US Stock' || (!String(x.symbol || '').includes('.') && !String(x.symbol || '').startsWith('^')))).slice(0, 5);
+        const world = pool.filter(x => (x.group === 'stocks' || x.group === 'world') && (x.subGroup === 'world' || x.category === 'World')).slice(0, 4);
+        return [...ind, ...us, ...world];
+      }
+      if (grpKey === 'crypto') {
+        const majors = pool.filter(x => x.group === 'crypto' && ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT'].includes(String(x.symbol || '').toUpperCase())).slice(0, 5);
+        const alts = pool.filter(x => x.group === 'crypto' && ['DOGEUSDT', 'PEPEUSDT', 'SHIBUSDT', 'NEARUSDT', 'SUIUSDT', 'MATICUSDT', 'ADAUSDT', 'AVAXUSDT'].includes(String(x.symbol || '').toUpperCase())).slice(0, 5);
+        const rest = pool.filter(x => x.group === 'crypto' && !majors.some(m => m.symbol === x.symbol) && !alts.some(a => a.symbol === x.symbol));
+        const combined = [...majors, ...alts];
+        if (combined.length < 10) combined.push(...rest.slice(0, 10 - combined.length));
+        return combined;
+      }
+      if (grpKey === 'heatmap') {
+        return pool.filter(x => x.group === 'heatmap').slice(0, 4);
+      }
+      if (grpKey === 'screener') {
+        return pool.filter(x => x.group === 'screener').slice(0, 2);
+      }
+      return pool.filter(x => x.group === grpKey).slice(0, 6);
+    }
+
     function populateCryptoDropdown() {
       renderFlyoutCryptos();
       renderFlyoutForex();
@@ -16628,25 +17644,42 @@ sell = crossunder(ema9, ema21);
 
       const seen = new Set();
       const allAssets = [];
-      const pushAsset = (item, tag, grp) => {
+      const pushAsset = (item, tag, grp, sub) => {
         const key = String(item.symbol || '').toUpperCase();
         if (!key || seen.has(key)) return;
         seen.add(key);
-        allAssets.push({ ...item, tag: tag || item.category || 'Market', group: grp });
+        allAssets.push({ ...item, tag: tag || item.category || 'Market', group: grp, subGroup: sub || grp });
       };
 
-      GLOBAL_INDICES_LIST.forEach(s => pushAsset(s, s.category || 'Index', 'indices'));
-      INDIA_STOCKS_LIST.filter(s => s.category === 'NSE').forEach(s => pushAsset(s, s.category || 'NSE', 'india'));
-      US_STOCKS_LIST.forEach(s => pushAsset(s, s.category || 'US Stock', 'us'));
-      WORLD_STOCKS_LIST.forEach(s => pushAsset(s, s.category || 'World', 'world'));
-      ETFS_LIST.forEach(e => pushAsset(e, e.category || 'ETF', 'etfs'));
-      getMergedBinanceCatalog().forEach(c => pushAsset(c, c.category || 'Crypto', 'crypto'));
-      FOREX_LIST.filter(f => f.category !== 'Commodity').forEach(f => pushAsset(f, f.category || 'Forex', 'forex'));
-      COMMODITIES_LIST.forEach(c => pushAsset(c, c.category || 'Commodity', 'commodities'));
-      FUTURES_LIST.forEach(f => pushAsset(f, f.category || 'Futures', 'futures'));
-      BONDS_LIST.forEach(b => pushAsset(b, b.category || 'Bonds', 'bonds'));
+      GLOBAL_INDICES_LIST.forEach(s => {
+        const isIndia = String(s.symbol || '').endsWith('.NS') || String(s.symbol || '').endsWith('.BO') || String(s.symbol || '').startsWith('^NSE') || String(s.symbol || '').startsWith('^BS') || s.symbol === '^CNXIT';
+        pushAsset(s, s.category || 'Index', 'indices', isIndia ? 'india_idx' : 'world_idx');
+      });
+      INDIA_STOCKS_LIST.filter(s => s.category === 'NSE').forEach(s => pushAsset(s, s.category || 'NSE', 'stocks', 'india'));
+      US_STOCKS_LIST.forEach(s => pushAsset(s, s.category || 'US Stock', 'stocks', 'us'));
+      WORLD_STOCKS_LIST.forEach(s => pushAsset(s, s.category || 'World', 'stocks', 'world'));
+      ETFS_LIST.forEach(e => pushAsset(e, e.category || 'ETF', 'etfs', 'etfs'));
+      getMergedBinanceCatalog().forEach(c => pushAsset(c, c.category || 'Crypto', 'crypto', 'crypto'));
+      FOREX_LIST.filter(f => f.category !== 'Commodity').forEach(f => pushAsset(f, f.category || 'Forex', 'forex', 'forex'));
+      COMMODITIES_LIST.forEach(c => pushAsset(c, c.category || 'Commodity', 'commodities', 'commodities'));
+      FUTURES_LIST.forEach(f => pushAsset(f, f.category || 'Futures', 'futures', 'futures'));
+      BONDS_LIST.forEach(b => pushAsset(b, b.category || 'Bonds', 'bonds', 'bonds'));
 
-      const catPool = activePickerCat === 'all' ? allAssets : allAssets.filter(x => x.group === activePickerCat);
+      const TOOL_ITEMS = [
+        { symbol: 'HEATMAP_CRYPTO', display: 'Crypto Heatmap', name: 'Binance & Altcoin Performance Treemap', category: 'Tool', group: 'heatmap', icon: 'HTM', color: '#f59e0b', action: 'heatmap' },
+        { symbol: 'HEATMAP_US', display: 'US Tech Heatmap', name: 'S&P 500 & Nasdaq 100 Treemap', category: 'Tool', group: 'heatmap', icon: 'HTM', color: '#3b82f6', action: 'heatmap' },
+        { symbol: 'HEATMAP_NIFTY', display: 'Nifty 50 Heatmap', name: 'NSE Indian Equities Sector Treemap', category: 'Tool', group: 'heatmap', icon: 'HTM', color: '#10b981', action: 'heatmap' },
+        { symbol: 'HEATMAP_GLOBAL', display: 'Global Heatmap', name: 'World Equities & Indexes Treemap', category: 'Tool', group: 'heatmap', icon: 'HTM', color: '#06b6d4', action: 'heatmap' },
+        { symbol: 'SCREENER_LIVE', display: 'Live Technical Screener', name: 'Multi-Asset Technicals, RSI & Moving Averages', category: 'Tool', group: 'screener', icon: 'SCR', color: '#8b5cf6', action: 'screener' },
+        { symbol: 'SCREENER_MOVERS', display: 'Top Gainers & Losers', name: 'Real-time Volume & Price Breakout Screener', category: 'Tool', group: 'screener', icon: 'SCR', color: '#ec4899', action: 'screener' }
+      ];
+      TOOL_ITEMS.forEach(t => pushAsset(t, t.category, t.group, t.group));
+
+      const catPool = activePickerCat === 'all'
+        ? allAssets
+        : (activePickerCat === 'stocks'
+          ? allAssets.filter(x => x.group === 'stocks' || x.group === 'india' || x.group === 'us' || x.group === 'world')
+          : allAssets.filter(x => x.group === activePickerCat));
       const filtered = query
         ? catPool.filter(item =>
           item.symbol.toUpperCase().includes(query) ||
@@ -16684,6 +17717,18 @@ sell = crossunder(ema9, ema21);
           <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">${rightHtml}</div>
         `;
         item.addEventListener('click', () => {
+          if (c.action === 'heatmap' || c.group === 'heatmap') {
+            document.getElementById('cryptoDropdown').classList.remove('open');
+            if (typeof setMode === 'function') setMode('home');
+            selectHomeCategory('heatmap');
+            return;
+          }
+          if (c.action === 'screener' || c.group === 'screener') {
+            document.getElementById('cryptoDropdown').classList.remove('open');
+            if (typeof setMode === 'function') setMode('home');
+            selectHomeCategory('screener');
+            return;
+          }
           registerDynamicMarketAsset(c);
           document.getElementById('cryptoDropdown').classList.remove('open');
           app.binanceCrypto = c.symbol;
@@ -16703,18 +17748,18 @@ sell = crossunder(ema9, ema21);
       if (activePickerCat === 'all' && !query) {
         const catMeta = [
           ['indices', 'Indices'],
-          ['india', 'Indian Stocks'],
-          ['us', 'US Stocks'],
-          ['world', 'World Stocks'],
+          ['stocks', 'Stocks'],
           ['etfs', 'ETFs'],
           ['crypto', 'Crypto'],
           ['forex', 'Forex'],
           ['commodities', 'Commodities'],
           ['futures', 'Futures'],
-          ['bonds', 'Bonds & Yields']
+          ['bonds', 'Bonds & Yields'],
+          ['heatmap', 'Heatmap'],
+          ['screener', 'Screener']
         ];
         catMeta.forEach(([grpKey, label]) => {
-          const slice = allAssets.filter(x => x.group === grpKey).slice(0, 5);
+          const slice = getCategoryBalancedSlice(grpKey, allAssets);
           if (slice.length > 0) {
             const hdr = document.createElement('div');
             hdr.className = 'search-section-hdr';
@@ -16723,12 +17768,90 @@ sell = crossunder(ema9, ema21);
             slice.forEach(c => { appendDropItem(c, false); localShown.push(c); });
           }
         });
+      } else if (activePickerCat === 'stocks' && !query) {
+        const indStocks = filtered.filter(x => (x.subGroup === 'india' || x.category === 'NSE' || String(x.symbol || '').endsWith('.NS')));
+        const usStocks = filtered.filter(x => (x.subGroup === 'us' || x.category === 'US' || x.category === 'US Stock' || (!String(x.symbol || '').includes('.') && !String(x.symbol || '').startsWith('^'))));
+        const worldStocks = filtered.filter(x => (x.subGroup === 'world' || x.category === 'World'));
+
+        if (indStocks.length > 0) {
+          const hdr = document.createElement('div');
+          hdr.className = 'search-section-hdr';
+          hdr.innerHTML = '<span>Indian Equities (NSE)</span><span style="font-size:9px;color:#94a3b8;font-weight:400;">' + indStocks.length + ' Stocks</span>';
+          listEl.appendChild(hdr);
+          indStocks.slice(0, 80).forEach(c => { appendDropItem(c, false); localShown.push(c); });
+        }
+        if (usStocks.length > 0) {
+          const hdr = document.createElement('div');
+          hdr.className = 'search-section-hdr';
+          hdr.innerHTML = '<span>US Equities (NASDAQ / NYSE)</span><span style="font-size:9px;color:#94a3b8;font-weight:400;">' + usStocks.length + ' Stocks</span>';
+          listEl.appendChild(hdr);
+          usStocks.slice(0, 80).forEach(c => { appendDropItem(c, false); localShown.push(c); });
+        }
+        if (worldStocks.length > 0) {
+          const hdr = document.createElement('div');
+          hdr.className = 'search-section-hdr';
+          hdr.innerHTML = '<span>Global World Equities</span><span style="font-size:9px;color:#94a3b8;font-weight:400;">' + worldStocks.length + ' Stocks</span>';
+          listEl.appendChild(hdr);
+          worldStocks.slice(0, 80).forEach(c => { appendDropItem(c, false); localShown.push(c); });
+        }
+      } else if (activePickerCat === 'indices' && !query) {
+        const indIdx = filtered.filter(x => (x.subGroup === 'india_idx' || String(x.symbol || '').endsWith('.NS') || String(x.symbol || '').endsWith('.BO') || String(x.symbol || '').startsWith('^NSE') || String(x.symbol || '').startsWith('^BS') || x.symbol === '^CNXIT'));
+        const globalIdx = filtered.filter(x => !(x.subGroup === 'india_idx' || String(x.symbol || '').endsWith('.NS') || String(x.symbol || '').endsWith('.BO') || String(x.symbol || '').startsWith('^NSE') || String(x.symbol || '').startsWith('^BS') || x.symbol === '^CNXIT'));
+
+        if (indIdx.length > 0) {
+          const hdr = document.createElement('div');
+          hdr.className = 'search-section-hdr';
+          hdr.innerHTML = '<span>Indian Benchmark Indices</span><span style="font-size:9px;color:#94a3b8;font-weight:400;">' + indIdx.length + ' Indices</span>';
+          listEl.appendChild(hdr);
+          indIdx.forEach(c => { appendDropItem(c, false); localShown.push(c); });
+        }
+        if (globalIdx.length > 0) {
+          const hdr = document.createElement('div');
+          hdr.className = 'search-section-hdr';
+          hdr.innerHTML = '<span>Global World Indices</span><span style="font-size:9px;color:#94a3b8;font-weight:400;">' + globalIdx.length + ' Indices</span>';
+          listEl.appendChild(hdr);
+          globalIdx.forEach(c => { appendDropItem(c, false); localShown.push(c); });
+        }
+      } else if (activePickerCat === 'forex' && !query) {
+        const inrFx = filtered.filter(x => x.category === 'INR Cross' || String(x.symbol || '').includes('INR'));
+        const majorFx = filtered.filter(x => x.category === 'Major' || (x.symbol.startsWith('USD') && ['EURUSD=X', 'GBPUSD=X', 'USDJPY=X', 'AUDUSD=X', 'USDCAD=X', 'USDCHF=X', 'NZDUSD=X'].includes(x.symbol)));
+        const euroGbpFx = filtered.filter(x => !inrFx.some(m => m.symbol === x.symbol) && !majorFx.some(m => m.symbol === x.symbol) && (x.symbol.startsWith('EUR') || x.symbol.startsWith('GBP') || x.symbol.startsWith('CHF') || x.category === 'Minor Cross'));
+        const exoticFx = filtered.filter(x => !inrFx.some(m => m.symbol === x.symbol) && !majorFx.some(m => m.symbol === x.symbol) && !euroGbpFx.some(m => m.symbol === x.symbol));
+
+        if (majorFx.length > 0) {
+          const hdr = document.createElement('div');
+          hdr.className = 'search-section-hdr';
+          hdr.innerHTML = '<span>Major USD Currency Pairs</span><span style="font-size:9px;color:#94a3b8;font-weight:400;">' + majorFx.length + ' Pairs</span>';
+          listEl.appendChild(hdr);
+          majorFx.forEach(c => { appendDropItem(c, false); localShown.push(c); });
+        }
+        if (inrFx.length > 0) {
+          const hdr = document.createElement('div');
+          hdr.className = 'search-section-hdr';
+          hdr.innerHTML = '<span>Indian Rupee (INR) Crosses</span><span style="font-size:9px;color:#94a3b8;font-weight:400;">' + inrFx.length + ' Pairs</span>';
+          listEl.appendChild(hdr);
+          inrFx.forEach(c => { appendDropItem(c, false); localShown.push(c); });
+        }
+        if (euroGbpFx.length > 0) {
+          const hdr = document.createElement('div');
+          hdr.className = 'search-section-hdr';
+          hdr.innerHTML = '<span>Euro, Sterling & Crosses</span><span style="font-size:9px;color:#94a3b8;font-weight:400;">' + euroGbpFx.length + ' Pairs</span>';
+          listEl.appendChild(hdr);
+          euroGbpFx.forEach(c => { appendDropItem(c, false); localShown.push(c); });
+        }
+        if (exoticFx.length > 0) {
+          const hdr = document.createElement('div');
+          hdr.className = 'search-section-hdr';
+          hdr.innerHTML = '<span>Global & Emerging Currencies (Asia, MENA, Africa, LatAm)</span><span style="font-size:9px;color:#94a3b8;font-weight:400;">' + exoticFx.length + ' Pairs</span>';
+          listEl.appendChild(hdr);
+          exoticFx.forEach(c => { appendDropItem(c, false); localShown.push(c); });
+        }
       } else {
-        localShown = filtered.slice(0, 80);
+        localShown = filtered;
         if (localShown.length > 0) {
           localShown.forEach(c => appendDropItem(c, false));
         } else if (query.length < 2) {
-          listEl.innerHTML = '<div style="padding: 10px; font-size: 11px; color: var(--tv-muted); text-align: center;">No market instruments found</div>';
+          listEl.innerHTML = '<div style="padding: 16px; font-size: 11px; color: var(--tv-muted); text-align: center;">No market instruments found</div>';
         }
       }
 
@@ -17251,6 +18374,8 @@ sell = crossunder(ema9, ema21);
         e.stopPropagation();
         cryptoDropdown.classList.toggle('open');
         if (cryptoDropdown.classList.contains('open')) {
+          const pTabs = document.getElementById('pickerCatTabs');
+          if (pTabs) pTabs.scrollLeft = 0;
           populateCryptoDropdown();
           setTimeout(() => { if (cryptoSearchInput) cryptoSearchInput.focus(); }, 50);
         }
@@ -18168,7 +19293,13 @@ sell = crossunder(ema9, ema21);
 
       const items = pool.filter(sym => {
         const itemCat = getAssetCategory(sym);
-        if (cat !== 'all' && itemCat !== cat) return false;
+        if (cat !== 'all') {
+          if (cat === 'stocks') {
+            if (itemCat !== 'stocks' && itemCat !== 'india' && itemCat !== 'us' && itemCat !== 'world') return false;
+          } else if (itemCat !== cat) {
+            return false;
+          }
+        }
         if (!q) return true;
         const meta = getMarketMeta(sym);
         const disp = formatDisplaySymbol(sym).toUpperCase();
@@ -18778,7 +19909,9 @@ sell = crossunder(ema9, ema21);
       const q = String(query || '').trim().toUpperCase();
       return (pool || []).filter(item => {
         if (cat && cat !== 'all') {
-          if (cat === 'futures') {
+          if (cat === 'stocks') {
+            if (item.group !== 'stocks' && item.group !== 'india' && item.group !== 'us' && item.group !== 'world') return false;
+          } else if (cat === 'futures') {
             if (item.group !== 'futures' && !(item.group === 'forex' && String(item.symbol || '').toUpperCase().endsWith('=F'))) return false;
           } else if (cat === 'indices') {
             if (item.group !== 'indices') {
@@ -18823,10 +19956,84 @@ sell = crossunder(ema9, ema21);
           });
         });
       }
+      if (typeof GLOBAL_INDICES_LIST !== 'undefined') {
+        GLOBAL_INDICES_LIST.forEach(s => {
+          const isIndia = String(s.symbol || '').endsWith('.NS') || String(s.symbol || '').endsWith('.BO') || String(s.symbol || '').startsWith('^NSE') || String(s.symbol || '').startsWith('^BS') || s.symbol === '^CNXIT';
+          addItem({
+            symbol: s.symbol,
+            display: s.display || s.symbol,
+            name: s.name,
+            category: s.category || 'Index',
+            sector: s.sector || '',
+            icon: s.icon,
+            color: s.color,
+            group: 'indices',
+            subGroup: isIndia ? 'india_idx' : 'world_idx'
+          });
+        });
+      }
+      INDIA_STOCKS_LIST.forEach(s => {
+        if ((s.category === 'Index' || s.category === 'Global Index') && typeof GLOBAL_INDICES_LIST !== 'undefined') return;
+        addItem({
+          symbol: s.symbol,
+          display: s.display || s.symbol,
+          name: s.name,
+          category: s.category || 'NSE',
+          sector: s.sector || '',
+          icon: s.icon,
+          color: s.color,
+          group: 'stocks',
+          subGroup: 'india'
+        });
+      });
+      if (typeof US_STOCKS_LIST !== 'undefined') {
+        US_STOCKS_LIST.forEach(s => {
+          addItem({
+            symbol: s.symbol,
+            display: s.display || s.symbol,
+            name: s.name,
+            category: s.category || 'US',
+            sector: s.sector || '',
+            icon: s.icon,
+            color: s.color,
+            group: 'stocks',
+            subGroup: 'us'
+          });
+        });
+      }
+      if (typeof WORLD_STOCKS_LIST !== 'undefined') {
+        WORLD_STOCKS_LIST.forEach(w => {
+          addItem({
+            symbol: w.symbol,
+            display: w.display || w.symbol,
+            name: w.name,
+            category: w.category || 'World',
+            sector: w.sector || '',
+            icon: w.icon,
+            color: w.color,
+            group: 'stocks',
+            subGroup: 'world'
+          });
+        });
+      }
+      if (typeof ETFS_LIST !== 'undefined') {
+        ETFS_LIST.forEach(e => {
+          addItem({
+            symbol: e.symbol,
+            display: e.display || e.symbol,
+            name: e.name,
+            category: e.category || 'ETF',
+            sector: e.sector || '',
+            icon: e.icon,
+            color: e.color,
+            group: 'etfs'
+          });
+        });
+      }
       BINANCE_CRYPTO_LIST.forEach(c => {
         addItem({
           symbol: c.symbol,
-          display: c.symbol.replace('USDT', '/USDT'),
+          display: c.display || c.symbol.replace('USDT', '/USDT'),
           name: c.name,
           category: c.category || 'Crypto',
           icon: c.icon,
@@ -18847,34 +20054,18 @@ sell = crossunder(ema9, ema21);
           });
         });
       }
-      if (typeof ETFS_LIST !== 'undefined') {
-        ETFS_LIST.forEach(e => {
-          addItem({
-            symbol: e.symbol,
-            display: e.display || e.symbol,
-            name: e.name,
-            category: e.category || 'ETF',
-            sector: e.sector || '',
-            icon: e.icon,
-            color: e.color,
-            group: 'etfs'
-          });
+      FOREX_LIST.forEach(f => {
+        if (f.category === 'Commodity' && typeof COMMODITIES_LIST !== 'undefined') return;
+        addItem({
+          symbol: f.symbol,
+          display: f.display || f.symbol,
+          name: f.name,
+          category: f.category || 'Forex',
+          icon: f.icon,
+          color: f.color,
+          group: 'forex'
         });
-      }
-      if (typeof BONDS_LIST !== 'undefined') {
-        BONDS_LIST.forEach(b => {
-          addItem({
-            symbol: b.symbol,
-            display: b.display || b.symbol,
-            name: b.name,
-            category: b.category || 'Bonds',
-            sector: b.sector || '',
-            icon: b.icon,
-            color: b.color,
-            group: 'bonds'
-          });
-        });
-      }
+      });
       if (typeof COMMODITIES_LIST !== 'undefined') {
         COMMODITIES_LIST.forEach(c => {
           addItem({
@@ -18903,73 +20094,29 @@ sell = crossunder(ema9, ema21);
           });
         });
       }
-      if (typeof GLOBAL_INDICES_LIST !== 'undefined') {
-        GLOBAL_INDICES_LIST.forEach(s => {
+      if (typeof BONDS_LIST !== 'undefined') {
+        BONDS_LIST.forEach(b => {
           addItem({
-            symbol: s.symbol,
-            display: s.display || s.symbol,
-            name: s.name,
-            category: s.category || 'Index',
-            sector: s.sector || '',
-            icon: s.icon,
-            color: s.color,
-            group: 'indices'
+            symbol: b.symbol,
+            display: b.display || b.symbol,
+            name: b.name,
+            category: b.category || 'Bonds',
+            sector: b.sector || '',
+            icon: b.icon,
+            color: b.color,
+            group: 'bonds'
           });
         });
       }
-      if (typeof WORLD_STOCKS_LIST !== 'undefined') {
-        WORLD_STOCKS_LIST.forEach(w => {
-          addItem({
-            symbol: w.symbol,
-            display: w.display || w.symbol,
-            name: w.name,
-            category: w.category || 'World',
-            sector: w.sector || '',
-            icon: w.icon,
-            color: w.color,
-            group: 'world'
-          });
-        });
-      }
-      if (typeof US_STOCKS_LIST !== 'undefined') {
-        US_STOCKS_LIST.forEach(s => {
-          addItem({
-            symbol: s.symbol,
-            display: s.display || s.symbol,
-            name: s.name,
-            category: s.category || 'US',
-            sector: s.sector || '',
-            icon: s.icon,
-            color: s.color,
-            group: 'us'
-          });
-        });
-      }
-      FOREX_LIST.forEach(f => {
-        if (f.category === 'Commodity' && typeof COMMODITIES_LIST !== 'undefined') return;
-        addItem({
-          symbol: f.symbol,
-          display: f.display || f.symbol,
-          name: f.name,
-          category: f.category || 'Forex',
-          icon: f.icon,
-          color: f.color,
-          group: 'forex'
-        });
-      });
-      INDIA_STOCKS_LIST.forEach(s => {
-        if ((s.category === 'Index' || s.category === 'Global Index') && typeof GLOBAL_INDICES_LIST !== 'undefined') return;
-        addItem({
-          symbol: s.symbol,
-          display: s.display || s.symbol,
-          name: s.name,
-          category: s.category || 'NSE',
-          sector: s.sector || '',
-          icon: s.icon,
-          color: s.color,
-          group: s.category === 'Global Index' ? 'indices' : 'india'
-        });
-      });
+      const TOOL_ITEMS = [
+        { symbol: 'HEATMAP_CRYPTO', display: 'Crypto Heatmap', name: 'Binance & Altcoin Performance Treemap', category: 'Tool', group: 'heatmap', icon: 'HTM', color: '#f59e0b', action: 'heatmap' },
+        { symbol: 'HEATMAP_US', display: 'US Tech Heatmap', name: 'S&P 500 & Nasdaq 100 Treemap', category: 'Tool', group: 'heatmap', icon: 'HTM', color: '#3b82f6', action: 'heatmap' },
+        { symbol: 'HEATMAP_NIFTY', display: 'Nifty 50 Heatmap', name: 'NSE Indian Equities Sector Treemap', category: 'Tool', group: 'heatmap', icon: 'HTM', color: '#10b981', action: 'heatmap' },
+        { symbol: 'HEATMAP_GLOBAL', display: 'Global Heatmap', name: 'World Equities & Indexes Treemap', category: 'Tool', group: 'heatmap', icon: 'HTM', color: '#06b6d4', action: 'heatmap' },
+        { symbol: 'SCREENER_LIVE', display: 'Live Technical Screener', name: 'Multi-Asset Technicals, RSI & Moving Averages', category: 'Tool', group: 'screener', icon: 'SCR', color: '#8b5cf6', action: 'screener' },
+        { symbol: 'SCREENER_MOVERS', display: 'Top Gainers & Losers', name: 'Real-time Volume & Price Breakout Screener', category: 'Tool', group: 'screener', icon: 'SCR', color: '#ec4899', action: 'screener' }
+      ];
+      TOOL_ITEMS.forEach(t => addItem(t));
       return pool;
     }
 
@@ -19021,7 +20168,7 @@ sell = crossunder(ema9, ema21);
 
       const q = inputEl.value || '';
       const qTrim = q.trim();
-      const filtered = filterHomeSearchPool(getHomeSearchPool(), q, homeActiveCategory).slice(0, 18);
+      const filtered = filterHomeSearchPool(getHomeSearchPool(), q, homeActiveCategory);
       resultsEl.innerHTML = '';
 
       // Inline category filter pills inside #homeSearchResults
@@ -19030,15 +20177,15 @@ sell = crossunder(ema9, ema21);
       [
         ['all', 'All'],
         ['indices', 'Indices'],
-        ['india', 'Indian'],
-        ['us', 'US'],
-        ['world', 'World'],
+        ['stocks', 'Stocks'],
         ['etfs', 'ETFs'],
         ['crypto', 'Crypto'],
         ['forex', 'Forex'],
         ['commodities', 'Commodities'],
         ['futures', 'Futures'],
-        ['bonds', 'Bonds'],
+        ['bonds', 'Bonds & Yields'],
+        ['heatmap', 'Heatmap'],
+        ['screener', 'Screener'],
         ['csv', 'CSV']
       ].forEach(([key, label]) => {
         const b = document.createElement('button');
@@ -19094,13 +20241,108 @@ sell = crossunder(ema9, ema21);
         `;
         row.addEventListener('click', (e) => {
           e.stopPropagation();
+          if (item.action === 'heatmap' || item.group === 'heatmap') {
+            selectHomeCategory('heatmap');
+            resultsEl.classList.remove('open');
+            return;
+          }
+          if (item.action === 'screener' || item.group === 'screener') {
+            selectHomeCategory('screener');
+            resultsEl.classList.remove('open');
+            return;
+          }
           if (typeof registerDynamicMarketAsset === 'function') registerDynamicMarketAsset(item);
           launchHomeAsset(item.symbol, item.group === 'csv');
         });
         resultsEl.appendChild(row);
       };
 
-      if (filtered.length > 0) {
+      if (homeActiveCategory === 'all' && !qTrim) {
+        const catMeta = [
+          ['indices', 'Indices'],
+          ['stocks', 'Stocks'],
+          ['etfs', 'ETFs'],
+          ['crypto', 'Crypto'],
+          ['forex', 'Forex'],
+          ['commodities', 'Commodities'],
+          ['futures', 'Futures'],
+          ['bonds', 'Bonds & Yields'],
+          ['heatmap', 'Heatmap'],
+          ['screener', 'Screener']
+        ];
+        let runningIdx = 0;
+        const allPool = getHomeSearchPool();
+        catMeta.forEach(([grpKey, label]) => {
+          const slice = getCategoryBalancedSlice(grpKey, allPool);
+          if (slice.length > 0) {
+            const hdr = document.createElement('div');
+            hdr.className = 'search-section-hdr';
+            hdr.style.cssText = 'padding:6px 12px 3px;font-size:10px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:0.06em;background:#131722;position:sticky;top:28px;z-index:1;';
+            hdr.textContent = label;
+            resultsEl.appendChild(hdr);
+            slice.forEach(item => {
+              appendHomeSrRow(item, runningIdx++, false);
+            });
+          }
+        });
+      } else if (homeActiveCategory === 'stocks' && !qTrim) {
+        let runningIdx = 0;
+        const ind = filtered.filter(x => (x.subGroup === 'india' || x.category === 'NSE' || String(x.symbol || '').endsWith('.NS')));
+        const us = filtered.filter(x => (x.subGroup === 'us' || x.category === 'US' || x.category === 'US Stock' || (!String(x.symbol || '').includes('.') && !String(x.symbol || '').startsWith('^'))));
+        const world = filtered.filter(x => (x.subGroup === 'world' || x.category === 'World'));
+        [
+          ['Indian Equities (NSE)', ind],
+          ['US Equities (NASDAQ / NYSE)', us],
+          ['Global World Equities', world]
+        ].forEach(([subTitle, items]) => {
+          if (items.length > 0) {
+            const hdr = document.createElement('div');
+            hdr.className = 'search-section-hdr';
+            hdr.style.cssText = 'padding:6px 12px 3px;font-size:10px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:0.06em;background:#131722;position:sticky;top:28px;z-index:1;display:flex;justify-content:space-between;';
+            hdr.innerHTML = '<span>' + subTitle + '</span><span style="font-size:9px;color:#94a3b8;font-weight:400;">' + items.length + ' Stocks</span>';
+            resultsEl.appendChild(hdr);
+            items.slice(0, 80).forEach(item => appendHomeSrRow(item, runningIdx++, false));
+          }
+        });
+      } else if (homeActiveCategory === 'indices' && !qTrim) {
+        let runningIdx = 0;
+        const ind = filtered.filter(x => (x.subGroup === 'india_idx' || String(x.symbol || '').endsWith('.NS') || String(x.symbol || '').endsWith('.BO') || String(x.symbol || '').startsWith('^NSE') || String(x.symbol || '').startsWith('^BS') || x.symbol === '^CNXIT'));
+        const glob = filtered.filter(x => !(x.subGroup === 'india_idx' || String(x.symbol || '').endsWith('.NS') || String(x.symbol || '').endsWith('.BO') || String(x.symbol || '').startsWith('^NSE') || String(x.symbol || '').startsWith('^BS') || x.symbol === '^CNXIT'));
+        [
+          ['Indian Benchmark Indices', ind],
+          ['Global Benchmark Indices', glob]
+        ].forEach(([subTitle, items]) => {
+          if (items.length > 0) {
+            const hdr = document.createElement('div');
+            hdr.className = 'search-section-hdr';
+            hdr.style.cssText = 'padding:6px 12px 3px;font-size:10px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:0.06em;background:#131722;position:sticky;top:28px;z-index:1;display:flex;justify-content:space-between;';
+            hdr.innerHTML = '<span>' + subTitle + '</span><span style="font-size:9px;color:#94a3b8;font-weight:400;">' + items.length + ' Indices</span>';
+            resultsEl.appendChild(hdr);
+            items.forEach(item => appendHomeSrRow(item, runningIdx++, false));
+          }
+        });
+      } else if (homeActiveCategory === 'forex' && !qTrim) {
+        let runningIdx = 0;
+        const inr = filtered.filter(x => x.category === 'INR Cross' || String(x.symbol || '').includes('INR'));
+        const majors = filtered.filter(x => x.category === 'Major' || (x.symbol.startsWith('USD') && ['EURUSD=X', 'GBPUSD=X', 'USDJPY=X', 'AUDUSD=X', 'USDCAD=X', 'USDCHF=X', 'NZDUSD=X'].includes(x.symbol)));
+        const europe = filtered.filter(x => !inr.some(m => m.symbol === x.symbol) && !majors.some(m => m.symbol === x.symbol) && (x.symbol.startsWith('EUR') || x.symbol.startsWith('GBP') || x.symbol.startsWith('CHF') || x.category === 'Minor Cross'));
+        const exotics = filtered.filter(x => !inr.some(m => m.symbol === x.symbol) && !majors.some(m => m.symbol === x.symbol) && !europe.some(m => m.symbol === x.symbol));
+        [
+          ['Major Currency Pairs', majors],
+          ['Indian Rupee (INR) Crosses', inr],
+          ['Euro, Sterling & Crosses', europe],
+          ['Global & Emerging Currencies (Asia, MENA, Africa, LatAm)', exotics]
+        ].forEach(([subTitle, items]) => {
+          if (items && items.length > 0) {
+            const hdr = document.createElement('div');
+            hdr.className = 'search-section-hdr';
+            hdr.style.cssText = 'padding:6px 12px 3px;font-size:10px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:0.06em;background:#131722;position:sticky;top:28px;z-index:1;display:flex;justify-content:space-between;';
+            hdr.innerHTML = '<span>' + subTitle + '</span><span style="font-size:9px;color:#94a3b8;font-weight:400;">' + items.length + ' Pairs</span>';
+            resultsEl.appendChild(hdr);
+            items.forEach(item => appendHomeSrRow(item, runningIdx++, false));
+          }
+        });
+      } else if (filtered.length > 0) {
         if (homeSearchFocusIdx >= filtered.length) homeSearchFocusIdx = 0;
         filtered.forEach((item, idx) => appendHomeSrRow(item, idx, false));
       } else {
@@ -20393,6 +21635,117 @@ sell = crossunder(ema9, ema21);
       } finally {
         binanceAllMarketsState.loading = false;
       }
+    }
+
+    // ====== ALL FOREX MARKETS EXPLORER (192 CURRENCY PAIRS) ======
+    let fxActiveFilter = 'all';
+    let fxSearchQuery = '';
+    let fxExplorerWired = false;
+
+    function renderForexAllMarketsTable() {
+      const tbody = document.getElementById('fxAllMarketsTbody');
+      if (!tbody) return;
+
+      const q = fxSearchQuery.trim().toUpperCase();
+      let list = FOREX_LIST.filter(f => f.category !== 'Commodity');
+
+      if (fxActiveFilter === 'majors') {
+        list = list.filter(f => f.category === 'Major' || (f.symbol.startsWith('USD') && ['EURUSD=X', 'GBPUSD=X', 'USDJPY=X', 'AUDUSD=X', 'USDCAD=X', 'USDCHF=X', 'NZDUSD=X'].includes(f.symbol)) || f.symbol.endsWith('USD=X'));
+      } else if (fxActiveFilter === 'inr') {
+        list = list.filter(f => f.category === 'INR Cross' || f.symbol.includes('INR'));
+      } else if (fxActiveFilter === 'europe') {
+        list = list.filter(f => f.symbol.startsWith('EUR') || f.symbol.startsWith('GBP') || f.symbol.startsWith('CHF') || f.category === 'Minor Cross');
+      } else if (fxActiveFilter === 'asia') {
+        list = list.filter(f => f.symbol.includes('SGD') || f.symbol.includes('HKD') || f.symbol.includes('JPY') || f.symbol.includes('CNH') || f.symbol.includes('KRW') || f.symbol.includes('TWD') || f.symbol.includes('THB') || f.symbol.includes('MYR') || f.symbol.includes('IDR') || f.symbol.includes('PHP') || f.symbol.includes('VND') || f.symbol.includes('PKR') || f.symbol.includes('BDT') || f.symbol.includes('LKR') || f.symbol.includes('NPR') || f.symbol.includes('KHR') || f.symbol.includes('LAK') || f.symbol.includes('MNT') || f.symbol.includes('MMK'));
+      } else if (fxActiveFilter === 'mena') {
+        list = list.filter(f => f.symbol.includes('AED') || f.symbol.includes('SAR') || f.symbol.includes('QAR') || f.symbol.includes('KWD') || f.symbol.includes('BHD') || f.symbol.includes('OMR') || f.symbol.includes('JOD') || f.symbol.includes('EGP') || f.symbol.includes('MAD') || f.symbol.includes('LBP') || f.symbol.includes('ILS') || f.symbol.includes('TRY') || f.symbol.includes('NGN') || f.symbol.includes('KES') || f.symbol.includes('GHS') || f.symbol.includes('TZS') || f.symbol.includes('UGX') || f.symbol.includes('RWF') || f.symbol.includes('ZMW') || f.symbol.includes('BWP') || f.symbol.includes('NAD') || f.symbol.includes('MUR') || f.symbol.includes('ZAR'));
+      } else if (fxActiveFilter === 'americas') {
+        list = list.filter(f => f.symbol.includes('BRL') || f.symbol.includes('MXN') || f.symbol.includes('CLP') || f.symbol.includes('COP') || f.symbol.includes('PEN') || f.symbol.includes('ARS') || f.symbol.includes('CRC') || f.symbol.includes('UYU') || f.symbol.includes('DOP') || f.symbol.includes('BOB') || f.symbol.includes('GTQ') || f.symbol.includes('HNL') || f.symbol.includes('NIO') || f.symbol.includes('PAB') || f.symbol.includes('BBD') || f.symbol.includes('JMD') || f.symbol.includes('TTD') || f.symbol.includes('BZD'));
+      } else if (fxActiveFilter === 'crosses') {
+        list = list.filter(f => f.category === 'Minor Cross' || (!f.symbol.startsWith('USD') && !f.symbol.endsWith('USD=X') && !f.symbol.includes('INR')));
+      }
+
+      if (q) {
+        list = list.filter(f =>
+          f.symbol.toUpperCase().includes(q) ||
+          (f.display || '').toUpperCase().includes(q) ||
+          (f.name || '').toUpperCase().includes(q) ||
+          (f.category || '').toUpperCase().includes(q)
+        );
+      }
+
+      const badge = document.getElementById('fxTotalMarketsBadge');
+      if (badge) {
+        badge.textContent = `${list.length} / ${FOREX_LIST.filter(f => f.category !== 'Commodity').length} CURRENCY PAIRS`;
+      }
+
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:24px;color:#64748b;font-size:12px;">No matching currency pairs found</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = list.map(item => {
+        const qObj = (app.watchlistQuotes && app.watchlistQuotes[item.symbol]) || {};
+        const price = (typeof qObj.price === 'number') ? formatPrice(qObj.price, item.symbol) : '--';
+        const chg = (typeof qObj.changePct === 'number') ? qObj.changePct : 0;
+        const isUp = chg >= 0;
+        const chgTxt = (typeof qObj.changePct === 'number') ? `${isUp ? '+' : ''}${chg.toFixed(2)}%` : '--%';
+        const chgClass = (typeof qObj.changePct === 'number') ? (isUp ? 'up' : 'down') : '';
+        const iconTxt = String(item.icon || item.display.slice(0, 2));
+        const fs = iconTxt.length > 2 ? '8px' : (iconTxt.length > 1 ? '9px' : '10px');
+        const iconBg = item.color || '#0284c7';
+        const rawTicker = item.symbol.replace('=X', '');
+
+        return `
+          <tr class="bn-tr" data-sym="${escapeAlertHtml(item.symbol)}" style="cursor:pointer;">
+            <td>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span class="crypto-icon-badge" style="width:24px;height:24px;background:${iconBg};font-size:${fs};color:#fff;border-radius:4px;display:flex;align-items:center;justify-content:center;font-weight:700;">${escapeAlertHtml(iconTxt)}</span>
+                <div>
+                  <div style="font-weight:700;color:#f1f5f9;font-size:12.5px;">${escapeAlertHtml(item.display || item.symbol)}</div>
+                  <div style="font-size:10px;color:#64748b;">${escapeAlertHtml(rawTicker)}</div>
+                </div>
+              </div>
+            </td>
+            <td style="color:#94a3b8;font-size:11.5px;">${escapeAlertHtml(item.name || item.display)}</td>
+            <td style="text-align:right;font-weight:700;color:#f1f5f9;font-size:12px;">${escapeAlertHtml(price)}</td>
+            <td style="text-align:right;">
+              <span class="bm-chg ${chgClass}" style="font-size:11px;font-weight:700;padding:2px 6px;border-radius:4px;">${escapeAlertHtml(chgTxt)}</span>
+            </td>
+            <td style="text-align:right;">
+              <span class="bm-tag" style="font-size:10px;">${escapeAlertHtml(item.category || 'Forex')}</span>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      tbody.querySelectorAll('.bn-tr').forEach(tr => {
+        tr.addEventListener('click', () => {
+          const sym = tr.dataset.sym;
+          if (sym) launchHomeAsset(sym);
+        });
+      });
+    }
+
+    function wireForexExplorerEvents() {
+      if (fxExplorerWired) return;
+      fxExplorerWired = true;
+
+      const fxInp = document.getElementById('fxMarketSearchInput');
+      if (fxInp) {
+        fxInp.addEventListener('input', () => {
+          fxSearchQuery = fxInp.value || '';
+          renderForexAllMarketsTable();
+        });
+      }
+      document.querySelectorAll('#fxSubPills .bn-fpill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#fxSubPills .bn-fpill').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          fxActiveFilter = btn.dataset.fxFilter || 'all';
+          renderForexAllMarketsTable();
+        });
+      });
     }
 
     // ====== STOCKS COUNTRY SELECTOR ENGINE (SINGLE COUNTRY + CRISP SVG FLAGS) ======
@@ -22306,6 +23659,50 @@ sell = crossunder(ema9, ema21);
         { sym: 'TATAMOTORS.NS', name: 'Tata Motors', base: 785.0, chg: -1.4 },
         { sym: 'ITC.NS', name: 'ITC Ltd', base: 470.0, chg: 0.4 },
         { sym: 'LT.NS', name: 'Larsen & Toubro', base: 3580.0, chg: 1.6 }
+      ],
+      global: [
+        { sym: '^GSPC', name: 'S&P 500', base: 5980.0, chg: 0.8 },
+        { sym: '^IXIC', name: 'Nasdaq Composite', base: 19020.0, chg: 1.2 },
+        { sym: '^DJI', name: 'Dow Jones 30', base: 44850.0, chg: 0.4 },
+        { sym: '^RUT', name: 'Russell 2000', base: 2420.0, chg: 1.5 },
+        { sym: '^NSEI', name: 'NIFTY 50', base: 24150.0, chg: 0.7 },
+        { sym: '^NSEBANK', name: 'BANK NIFTY', base: 52100.0, chg: 1.1 },
+        { sym: '^BSESN', name: 'SENSEX', base: 79800.0, chg: 0.6 },
+        { sym: '^GDAXI', name: 'DAX 40 (Germany)', base: 19450.0, chg: 0.5 },
+        { sym: '^FTSE', name: 'FTSE 100 (UK)', base: 8290.0, chg: 0.2 },
+        { sym: '^FCHI', name: 'CAC 40 (France)', base: 7210.0, chg: -0.3 },
+        { sym: '^N225', name: 'Nikkei 225 (Japan)', base: 38800.0, chg: 1.4 },
+        { sym: '^HSI', name: 'Hang Seng (HK)', base: 19600.0, chg: -0.8 },
+        { sym: '^AXJO', name: 'ASX 200 (Australia)', base: 8400.0, chg: 0.4 },
+        { sym: '^KS11', name: 'KOSPI (Korea)', base: 2510.0, chg: -0.5 }
+      ],
+      forex: [
+        { sym: 'EURUSD=X', name: 'EUR / USD', base: 1.052, chg: 0.2 },
+        { sym: 'GBPUSD=X', name: 'GBP / USD', base: 1.261, chg: 0.3 },
+        { sym: 'USDJPY=X', name: 'USD / JPY', base: 153.8, chg: -0.6 },
+        { sym: 'USDINR=X', name: 'USD / INR', base: 84.45, chg: 0.1 },
+        { sym: 'AUDUSD=X', name: 'AUD / USD', base: 0.651, chg: 0.4 },
+        { sym: 'USDCAD=X', name: 'USD / CAD', base: 1.402, chg: -0.2 },
+        { sym: 'USDCHF=X', name: 'USD / CHF', base: 0.885, chg: -0.3 },
+        { sym: 'NZDUSD=X', name: 'NZD / USD', base: 0.588, chg: 0.5 },
+        { sym: 'EURGBP=X', name: 'EUR / GBP', base: 0.834, chg: -0.1 },
+        { sym: 'GBPJPY=X', name: 'GBP / JPY', base: 194.0, chg: -0.3 },
+        { sym: 'EURINR=X', name: 'EUR / INR', base: 88.85, chg: 0.3 },
+        { sym: 'GBPINR=X', name: 'GBP / INR', base: 106.50, chg: 0.4 }
+      ],
+      commodities: [
+        { sym: 'GC=F', name: 'Gold (XAU/USD)', base: 2650.0, chg: 1.4 },
+        { sym: 'SI=F', name: 'Silver (XAG/USD)', base: 31.2, chg: 2.1 },
+        { sym: 'CL=F', name: 'WTI Crude Oil', base: 69.5, chg: -1.2 },
+        { sym: 'BZ=F', name: 'Brent Crude Oil', base: 73.4, chg: -0.9 },
+        { sym: 'NG=F', name: 'Natural Gas', base: 3.15, chg: 4.8 },
+        { sym: 'HG=F', name: 'Copper Futures', base: 4.18, chg: 0.6 },
+        { sym: 'PL=F', name: 'Platinum', base: 945.0, chg: 1.1 },
+        { sym: 'ZC=F', name: 'Corn', base: 430.0, chg: -0.4 },
+        { sym: 'ZW=F', name: 'Wheat', base: 555.0, chg: 0.8 },
+        { sym: 'KC=F', name: 'Coffee', base: 310.0, chg: 3.2 },
+        { sym: 'SB=F', name: 'Sugar #11', base: 21.8, chg: -1.5 },
+        { sym: 'CC=F', name: 'Cocoa', base: 8900.0, chg: 2.6 }
       ]
     };
 
@@ -22918,6 +24315,10 @@ sell = crossunder(ema9, ema21);
             if (typeof renderBinanceAllMarketsTable === 'function') renderBinanceAllMarketsTable();
           }
         }
+        if (catKey === 'forex') {
+          if (typeof wireForexExplorerEvents === 'function') wireForexExplorerEvents();
+          if (typeof renderForexAllMarketsTable === 'function') renderForexAllMarketsTable();
+        }
 
         // 1. Update Left Sidebar navigation rail
         const isStockSub = (catKey === 'stocks' || catKey === 'india' || catKey === 'us' || catKey === 'world');
@@ -22925,7 +24326,7 @@ sell = crossunder(ema9, ema21);
           const itemCat = item.dataset.homeCat;
           let isMatch = false;
           if (catKey === 'all') isMatch = (itemCat === 'overview' || itemCat === 'all');
-          else if (isStockSub && itemCat === 'stocks') isMatch = true;
+          else if (catKey === 'stocks' && itemCat === 'india') isMatch = true;
           else isMatch = (itemCat === catKey);
           item.classList.toggle('active', isMatch);
         });
@@ -23001,6 +24402,12 @@ sell = crossunder(ema9, ema21);
           const cat = item.dataset.homeCat || 'overview';
           if (cat === 'stocks' && typeof window.selectStocksCountry === 'function') {
             window.selectStocksCountry(activeStocksCountryId || 'india');
+          } else if (cat === 'india' && typeof window.selectStocksCountry === 'function') {
+            window.selectStocksCountry('india');
+          } else if (cat === 'us' && typeof window.selectStocksCountry === 'function') {
+            window.selectStocksCountry('us');
+          } else if (cat === 'world' && typeof window.selectStocksCountry === 'function') {
+            window.selectStocksCountry('world');
           } else {
             selectHomeCategory(cat);
           }
@@ -23164,7 +24571,411 @@ sell = crossunder(ema9, ema21);
     window.renderMarketIconHtml = renderMarketIconHtml;
     window.getMarketLogoUrl = getMarketLogoUrl;
     window.updateMarketTopbar = updateMarketTopbar;
-  </script>
+  
+    // =========================================================
+    // SUITES 3, 4, 5 CONTROLLERS & LOGIC
+    // =========================================================
+
+    // --- 1. Fear & Greed / Sentiment Controller (Suite 4) ---
+    async function updateFearGreedSentiment() {
+      try {
+        const res = await fetch('/api/market/fng');
+        if (!res.ok) return;
+        const data = await res.json();
+        const val = parseInt(data.value, 10);
+        const classification = data.classification || 'Neutral';
+
+        // Update Topbar Pill
+        const pillScore = document.getElementById('fgTopbarScore');
+        const pillText = document.getElementById('fgTopbarText');
+        const pillDot = document.getElementById('fgTopbarDot');
+        if (pillScore) pillScore.textContent = val;
+        if (pillText) pillText.textContent = classification;
+
+        let col = '#eab308';
+        if (val <= 25) col = '#f23645'; // Extreme Fear (Red)
+        else if (val <= 45) col = '#f97316'; // Fear (Orange)
+        else if (val <= 55) col = '#eab308'; // Neutral (Yellow)
+        else if (val <= 75) col = '#10b981'; // Greed (Green)
+        else col = '#089981'; // Extreme Greed (Emerald)
+
+        if (pillDot) pillDot.style.background = col;
+
+        // Update Sentiment Modal
+        const mScore = document.getElementById('fgModalScore');
+        const mClass = document.getElementById('fgModalClassification');
+        const mPath = document.getElementById('fgGaugePath');
+        const mCrypto = document.getElementById('fgCryptoSummary');
+        if (mScore) mScore.textContent = val;
+        if (mClass) { mClass.textContent = classification; mClass.style.color = col; }
+        if (mCrypto) mCrypto.textContent = `${classification} (${val})`;
+        if (mPath) {
+          mPath.style.stroke = col;
+          // dasharray 251.2 corresponds to 180 degrees arc
+          const offset = 251.2 - (251.2 * (val / 100));
+          mPath.style.strokeDashoffset = offset;
+        }
+      } catch (err) {
+        console.warn('FNG fetch error:', err);
+      }
+    }
+
+    const fgPill = document.getElementById('fgTopbarPill');
+    const sentModal = document.getElementById('sentimentModal');
+    const btnCloseSent = document.getElementById('btnCloseSentiment');
+    if (fgPill && sentModal) {
+      fgPill.addEventListener('click', () => {
+        sentModal.classList.add('open');
+        updateFearGreedSentiment();
+      });
+    }
+    if (btnCloseSent && sentModal) {
+      btnCloseSent.addEventListener('click', () => sentModal.classList.remove('open'));
+    }
+    const btnRefSent = document.getElementById('btnRefreshSentiment');
+    if (btnRefSent) {
+      btnRefSent.addEventListener('click', () => updateFearGreedSentiment());
+    }
+
+    // --- 2. Risk Management & Position / Lot Calculator Controller (Suite 3) ---
+    const posModal = document.getElementById('posCalcModal');
+    const btnOpenCalc = document.getElementById('btnOpenCalc');
+    const btnCloseCalc = document.getElementById('btnCloseCalc');
+    if (btnOpenCalc && posModal) {
+      btnOpenCalc.addEventListener('click', () => {
+        syncCalculatorFromChart();
+        posModal.classList.add('open');
+      });
+    }
+    if (btnCloseCalc && posModal) {
+      btnCloseCalc.addEventListener('click', () => posModal.classList.remove('open'));
+    }
+
+    // Tabs inside Calculator
+    document.querySelectorAll('.calc-tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.calc-tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const tab = btn.dataset.ctab;
+        const bRisk = document.getElementById('calcBodyRisk');
+        const bLot = document.getElementById('calcBodyLot');
+        if (tab === 'risk') {
+          if (bRisk) bRisk.style.display = 'flex';
+          if (bLot) bLot.style.display = 'none';
+        } else {
+          if (bRisk) bRisk.style.display = 'none';
+          if (bLot) bLot.style.display = 'flex';
+        }
+      });
+    });
+
+    function recalculatePositionSizer() {
+      const cap = parseFloat(document.getElementById('calcAccountSize')?.value) || 10000;
+      const riskPct = parseFloat(document.getElementById('calcRiskPct')?.value) || 1;
+      const entry = parseFloat(document.getElementById('calcEntryPrice')?.value) || 0;
+      const stop = parseFloat(document.getElementById('calcStopPrice')?.value) || 0;
+      const target = parseFloat(document.getElementById('calcTargetPrice')?.value) || 0;
+
+      const riskAmt = cap * (riskPct / 100);
+      const riskPerUnit = Math.abs(entry - stop);
+      let qty = (riskPerUnit > 0) ? (riskAmt / riskPerUnit) : 0;
+      const rewardPerUnit = Math.abs(target - entry);
+      const profitAmt = qty * rewardPerUnit;
+      const rr = (riskPerUnit > 0) ? (rewardPerUnit / riskPerUnit).toFixed(2) : '0.00';
+
+      const elQty = document.getElementById('calcResultQty');
+      const elRisk = document.getElementById('calcResultRisk');
+      const elProf = document.getElementById('calcResultProfit');
+      const elRR = document.getElementById('calcResultRR');
+
+      if (elQty) elQty.textContent = (qty > 1000 ? Math.round(qty) : qty.toFixed(4)) + ' units';
+      if (elRisk) elRisk.textContent = '-$' + riskAmt.toFixed(2);
+      if (elProf) elProf.textContent = '+$' + profitAmt.toFixed(2);
+      if (elRR) elRR.textContent = '1 : ' + rr;
+
+      // Also update lot sizer
+      const lotUnits = parseFloat(document.getElementById('calcLotUnits')?.value) || 1;
+      const lev = parseFloat(document.getElementById('calcLeverage')?.value) || 10;
+      const pips = parseFloat(document.getElementById('calcPipMove')?.value) || 50;
+      const aType = document.getElementById('calcAssetType')?.value || 'forex';
+
+      let mult = (aType === 'forex') ? 10 : (aType === 'crypto' ? 1 : 50);
+      const pipVal = lotUnits * mult * 1;
+      const totalPipPnL = pipVal * pips;
+      const notional = (entry > 0 ? entry : 1000) * lotUnits * (aType === 'forex' ? 100000 : 1);
+      const reqMargin = notional / lev;
+
+      const elPipVal = document.getElementById('calcPipVal');
+      const elMargin = document.getElementById('calcReqMargin');
+      if (elPipVal) elPipVal.textContent = '$' + pipVal.toFixed(2) + ' / pip ($' + totalPipPnL.toFixed(2) + ')';
+      if (elMargin) elMargin.textContent = '$' + (reqMargin > 1000000 ? (reqMargin/1000000).toFixed(2)+'M' : Math.round(reqMargin));
+    }
+
+    ['calcAccountSize', 'calcRiskPct', 'calcEntryPrice', 'calcStopPrice', 'calcTargetPrice', 'calcLotUnits', 'calcLeverage', 'calcPipMove', 'calcAssetType'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('input', recalculatePositionSizer);
+    });
+
+    function syncCalculatorFromChart() {
+      const chart = app.charts[app.activeChartIndex] || app.charts[0];
+      if (!chart) return;
+      const candles = chart.getActiveCandles();
+      const last = (candles && candles.length > 0) ? candles[candles.length - 1] : null;
+      const curPrice = last ? last[4] : 100;
+
+      // Check if chart has an active long or short drawing
+      const dLong = (chart.drawings || []).find(d => d.type === 'long' || d.type === 'short');
+      if (dLong && dLong.start && dLong.end) {
+        document.getElementById('calcEntryPrice').value = dLong.start.price.toFixed(4);
+        document.getElementById('calcTargetPrice').value = dLong.end.price.toFixed(4);
+        const diff = Math.abs(dLong.end.price - dLong.start.price);
+        const sl = dLong.type === 'long' ? (dLong.start.price - diff / 2) : (dLong.start.price + diff / 2);
+        document.getElementById('calcStopPrice').value = sl.toFixed(4);
+      } else {
+        document.getElementById('calcEntryPrice').value = curPrice;
+        document.getElementById('calcStopPrice').value = (curPrice * 0.985).toFixed(4);
+        document.getElementById('calcTargetPrice').value = (curPrice * 1.035).toFixed(4);
+      }
+      recalculatePositionSizer();
+    }
+
+    const btnSyncCalc = document.getElementById('btnSyncCalcFromChart');
+    if (btnSyncCalc) btnSyncCalc.addEventListener('click', syncCalculatorFromChart);
+
+    // --- 3. HD Chart Snapshot Modal Controller (Suite 5) ---
+    const btnScreenshot = document.getElementById('btnScreenshot');
+    const snapModal = document.getElementById('snapshotModal');
+    const btnCloseSnap = document.getElementById('btnCloseSnapshot');
+    let currentSnapshotDataUrl = null;
+
+    if (btnScreenshot) {
+      btnScreenshot.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const chart = app.charts[app.activeChartIndex] || app.charts[0];
+        if (!chart || !chart.canvas) return;
+
+        // Generate clean HD watermark image
+        const offscreen = document.createElement('canvas');
+        offscreen.width = chart.canvas.width;
+        offscreen.height = chart.canvas.height;
+        const octx = offscreen.getContext('2d');
+        octx.drawImage(chart.canvas, 0, 0);
+
+        // Watermark badge
+        octx.font = 'bold 14px -apple-system, sans-serif';
+        const disp = (typeof formatDisplaySymbol === 'function') ? formatDisplaySymbol(chart.symbol) : chart.symbol;
+        const tf = chart.formatTFLabel ? chart.formatTFLabel() : '15m';
+        const dateStr = new Date().toLocaleDateString();
+        const wmText = `Candora • ${disp} • ${tf} • ${dateStr}`;
+        const tw = octx.measureText(wmText).width + 24;
+
+        octx.fillStyle = 'rgba(10, 14, 22, 0.85)';
+        octx.fillRect(16, offscreen.height - 40, tw, 26);
+        octx.strokeStyle = '#2962ff';
+        octx.lineWidth = 1;
+        octx.strokeRect(16, offscreen.height - 40, tw, 26);
+        octx.fillStyle = '#ffffff';
+        octx.fillText(wmText, 28, offscreen.height - 22);
+
+        currentSnapshotDataUrl = offscreen.toDataURL('image/png');
+        const imgEl = document.getElementById('snapshotPreviewImg');
+        if (imgEl) imgEl.src = currentSnapshotDataUrl;
+        if (snapModal) snapModal.classList.add('open');
+      });
+    }
+
+    if (btnCloseSnap && snapModal) {
+      btnCloseSnap.addEventListener('click', () => snapModal.classList.remove('open'));
+    }
+
+    const btnSnapCopy = document.getElementById('btnSnapshotCopyClipboard');
+    if (btnSnapCopy) {
+      btnSnapCopy.addEventListener('click', async () => {
+        if (!currentSnapshotDataUrl) return;
+        try {
+          const res = await fetch(currentSnapshotDataUrl);
+          const blob = await res.blob();
+          await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+          btnSnapCopy.textContent = '✓ Copied to Clipboard!';
+          setTimeout(() => { btnSnapCopy.textContent = '📋 Copy Image to Clipboard'; }, 2000);
+        } catch (err) {
+          alert('Could not copy directly. Please right click image and copy, or click Download.');
+        }
+      });
+    }
+
+    const btnSnapDownload = document.getElementById('btnSnapshotDownload');
+    if (btnSnapDownload) {
+      btnSnapDownload.addEventListener('click', () => {
+        if (!currentSnapshotDataUrl) return;
+        const chart = app.charts[app.activeChartIndex] || app.charts[0];
+        const link = document.createElement('a');
+        link.download = `${chart ? chart.symbol : 'candora'}_snapshot.png`;
+        link.href = currentSnapshotDataUrl;
+        link.click();
+      });
+    }
+
+    const btnSnapOpenTab = document.getElementById('btnSnapshotOpenTab');
+    if (btnSnapOpenTab) {
+      btnSnapOpenTab.addEventListener('click', () => {
+        if (!currentSnapshotDataUrl) return;
+        const win = window.open('');
+        if (win) {
+          win.document.write(`<body style="margin:0;background:#000;display:flex;align-items:center;justify-content:center;"><img src="${currentSnapshotDataUrl}" style="max-width:100%;max-height:100vh;"/></body>`);
+        }
+      });
+    }
+
+    // --- 4. Multi-Monitor Pop-Out Window Controller (Suite 5) ---
+    const btnPopout = document.getElementById('btnPopoutChart');
+    if (btnPopout) {
+      btnPopout.addEventListener('click', () => {
+        const chart = app.charts[app.activeChartIndex] || app.charts[0];
+        const sym = chart ? chart.symbol : (app.binanceCrypto || 'BTCUSDT');
+        const tf = chart && chart.timeframe ? chart.timeframe : 15;
+        const popUrl = window.location.pathname + `?symbol=${encodeURIComponent(sym)}&tf=${tf}&popout=1`;
+        window.open(popUrl, '_blank', 'width=1280,height=800,menubar=no,toolbar=no,location=no,status=no');
+      });
+    }
+
+    // --- 5. Interactive Trading Journal Controller (Suite 5) ---
+    let tradeJournalData = [];
+    try {
+      tradeJournalData = JSON.parse(localStorage.getItem('candora_trade_journal') || '[]');
+    } catch (e) { tradeJournalData = []; }
+
+    function saveJournal() {
+      localStorage.setItem('candora_trade_journal', JSON.stringify(tradeJournalData));
+      renderJournal();
+    }
+
+    function renderJournal() {
+      const tbody = document.getElementById('journalTableBody');
+      if (!tbody) return;
+
+      if (!tradeJournalData || tradeJournalData.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:24px;color:#64748b;">No trades recorded in journal yet. Use "+ Log New Trade" below or log from the Risk Calculator!</td></tr>';
+        document.getElementById('jStatTotal').textContent = '0';
+        document.getElementById('jStatWinRate').textContent = '0%';
+        document.getElementById('jStatNetPnl').textContent = '$0.00';
+        document.getElementById('jStatProfitFactor').textContent = '0.00';
+        return;
+      }
+
+      let wins = 0;
+      let totalPnl = 0;
+      let grossProfit = 0;
+      let grossLoss = 0;
+
+      tbody.innerHTML = '';
+      tradeJournalData.forEach((tr, idx) => {
+        const isWin = tr.pnl > 0;
+        if (isWin) { wins++; grossProfit += tr.pnl; }
+        else if (tr.pnl < 0) { grossLoss += Math.abs(tr.pnl); }
+        totalPnl += (tr.pnl || 0);
+
+        const row = document.createElement('tr');
+        row.innerHTML = `
+          <td>${escapeAlertHtml(tr.date || new Date().toLocaleDateString())}</td>
+          <td><strong style="color:#fff;">${escapeAlertHtml(tr.symbol || '--')}</strong></td>
+          <td><span style="color:${tr.side === 'Long' ? '#089981' : '#f23645'};font-weight:700;">${escapeAlertHtml(tr.side || 'Long')}</span></td>
+          <td>${escapeAlertHtml(String(tr.entry || '--'))}</td>
+          <td>${escapeAlertHtml(String(tr.exit || '--'))}</td>
+          <td style="color:${tr.pnl >= 0 ? '#089981' : '#f23645'};font-weight:700;">${tr.pnl >= 0 ? '+' : ''}$${tr.pnl.toFixed(2)}</td>
+          <td><span style="padding:2px 6px;border-radius:4px;font-size:10px;background:${tr.pnl >= 0 ? 'rgba(8,153,129,0.2)' : 'rgba(242,54,69,0.2)'};color:${tr.pnl >= 0 ? '#089981' : '#f23645'};">${tr.pnl >= 0 ? 'WIN' : 'LOSS'}</span></td>
+          <td><button type="button" class="tv-btn" onclick="deleteJournalTrade(${idx})" style="padding:2px 6px;font-size:10px;">✕</button></td>
+        `;
+        tbody.appendChild(row);
+      });
+
+      const total = tradeJournalData.length;
+      const winRate = total > 0 ? Math.round((wins / total) * 100) : 0;
+      const pf = grossLoss > 0 ? (grossProfit / grossLoss).toFixed(2) : (grossProfit > 0 ? '∞' : '0.00');
+
+      document.getElementById('jStatTotal').textContent = total;
+      document.getElementById('jStatWinRate').textContent = winRate + '%';
+      const netPnlEl = document.getElementById('jStatNetPnl');
+      netPnlEl.textContent = (totalPnl >= 0 ? '+' : '') + '$' + totalPnl.toFixed(2);
+      netPnlEl.style.color = totalPnl >= 0 ? '#089981' : '#f23645';
+      document.getElementById('jStatProfitFactor').textContent = pf;
+    }
+
+    window.deleteJournalTrade = function(idx) {
+      tradeJournalData.splice(idx, 1);
+      saveJournal();
+    };
+
+    const btnJournal = document.getElementById('btnOpenJournal');
+    const journalModal = document.getElementById('journalModal');
+    const btnCloseJournal = document.getElementById('btnCloseJournal');
+    if (btnJournal && journalModal) {
+      btnJournal.addEventListener('click', () => {
+        renderJournal();
+        journalModal.classList.add('open');
+      });
+    }
+    if (btnCloseJournal && journalModal) {
+      btnCloseJournal.addEventListener('click', () => journalModal.classList.remove('open'));
+    }
+
+    const btnClearJournal = document.getElementById('btnClearJournal');
+    if (btnClearJournal) {
+      btnClearJournal.addEventListener('click', () => {
+        if (confirm('Are you sure you want to clear your trade journal history?')) {
+          tradeJournalData = [];
+          saveJournal();
+        }
+      });
+    }
+
+    const btnAddNewTrade = document.getElementById('btnAddNewJournalTrade');
+    if (btnAddNewTrade) {
+      btnAddNewTrade.addEventListener('click', () => {
+        const chart = app.charts[app.activeChartIndex] || app.charts[0];
+        const sym = chart ? chart.symbol : 'BTCUSDT';
+        const side = prompt('Trade Side (Long or Short):', 'Long') || 'Long';
+        const entry = parseFloat(prompt('Entry Price:', '100')) || 100;
+        const exit = parseFloat(prompt('Exit Price:', '105')) || 105;
+        const pnl = parseFloat(prompt('Net P&L ($):', '50')) || 50;
+        tradeJournalData.unshift({
+          date: new Date().toLocaleDateString() + ' ' + new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}),
+          symbol: sym,
+          side: side,
+          entry: entry,
+          exit: exit,
+          pnl: pnl
+        });
+        saveJournal();
+      });
+    }
+
+    const btnLogFromCalc = document.getElementById('btnLogToJournalFromCalc');
+    if (btnLogFromCalc) {
+      btnLogFromCalc.addEventListener('click', () => {
+        const chart = app.charts[app.activeChartIndex] || app.charts[0];
+        const sym = chart ? chart.symbol : 'BTCUSDT';
+        const entry = parseFloat(document.getElementById('calcEntryPrice')?.value) || 0;
+        const target = parseFloat(document.getElementById('calcTargetPrice')?.value) || 0;
+        const profit = parseFloat(document.getElementById('calcResultProfit')?.textContent.replace(/[^0-9.-]/g, '')) || 0;
+        tradeJournalData.unshift({
+          date: new Date().toLocaleDateString() + ' ' + new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}),
+          symbol: sym,
+          side: (target >= entry) ? 'Long' : 'Short',
+          entry: entry,
+          exit: target,
+          pnl: profit
+        });
+        saveJournal();
+        alert('Trade plan successfully logged into Trading Journal!');
+      });
+    }
+
+    // Auto-fetch Fear & Greed on boot
+    setTimeout(updateFearGreedSentiment, 1000);
+    setInterval(updateFearGreedSentiment, 60000);
+
+</script>
 </body>
 
 </html>
