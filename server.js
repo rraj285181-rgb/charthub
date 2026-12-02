@@ -4,6 +4,10 @@ const fs = require('fs');
 const path = require('path');
 const url = require('url');
 const zlib = require('zlib');
+const crypto = require('crypto');
+
+const GOOGLE_CLIENT_ID = '899570983144-h2609thm9rc25hp7jfhil3skm75lra0a.apps.googleusercontent.com';
+const USERS_DB_FILE = path.join(__dirname, 'chartphisher_users.json');
 
 const PORT = process.env.PORT || 3000;
 process.on('uncaughtException', (err) => {
@@ -1190,10 +1194,352 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  // ==========================================
+  // AUTH & FREE/PRO ACCOUNT APIs (Google OAuth + Cloud Sync)
+  // ==========================================
+  function loadUsersStore() {
+    try {
+      if (fs.existsSync(USERS_DB_FILE)) {
+        return JSON.parse(fs.readFileSync(USERS_DB_FILE, 'utf8') || '{}');
+      }
+    } catch (e) {}
+    return { users: {}, sessions: {} };
+  }
+
+  function saveUsersStore(store) {
+    try {
+      fs.writeFileSync(USERS_DB_FILE, JSON.stringify(store, null, 2), 'utf8');
+    } catch (e) {
+      console.error('[UsersStore] save error:', e.message);
+    }
+  }
+
+  function readJsonBody(request) {
+    return new Promise((resolve, reject) => {
+      const chunks = [];
+      let total = 0;
+      request.on('data', c => {
+        total += c.length;
+        if (total > 1048576) return reject(new Error('Body too large'));
+        chunks.push(c);
+      });
+      request.on('end', () => {
+        try {
+          const raw = Buffer.concat(chunks).toString('utf8');
+          resolve(raw ? JSON.parse(raw) : {});
+        } catch (err) {
+          reject(new Error('Invalid JSON body'));
+        }
+      });
+      request.on('error', reject);
+    });
+  }
+
+  function decodeJwtPayload(jwt) {
+    const parts = String(jwt || '').split('.');
+    if (parts.length !== 3) throw new Error('Malformed Google ID token');
+    const b64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const pad = b64.length % 4 ? '='.repeat(4 - (b64.length % 4)) : '';
+    return JSON.parse(Buffer.from(b64 + pad, 'base64').toString('utf8'));
+  }
+
+  async function verifyGoogleIdToken(idToken) {
+    const claims = decodeJwtPayload(idToken);
+    if (!claims || claims.aud !== GOOGLE_CLIENT_ID) {
+      throw new Error('Token audience mismatch');
+    }
+    const validIss = claims.iss === 'https://accounts.google.com' || claims.iss === 'accounts.google.com';
+    if (!validIss) throw new Error('Invalid token issuer');
+    if (claims.exp && Number(claims.exp) * 1000 < Date.now()) {
+      throw new Error('Google session expired');
+    }
+    try {
+      const info = await fetchHttpsJson('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(idToken));
+      if (info && info.aud === GOOGLE_CLIENT_ID && info.sub) {
+        return info;
+      }
+    } catch (e) {
+      // Allow locally decoded claims if offline/network-restricted
+    }
+    return claims;
+  }
+
+  function sanitizeUserForClient(u) {
+    return {
+      id: u.id,
+      email: u.email,
+      name: u.name,
+      picture: u.picture || '',
+      provider: u.provider || 'email',
+      plan: u.plan === 'pro' ? 'pro' : 'free',
+      createdAt: u.createdAt,
+      proSince: u.proSince || null,
+      watchlist: Array.isArray(u.watchlist) ? u.watchlist : null,
+      journal: Array.isArray(u.journal) ? u.journal : null,
+      drawingsBySymbol: (u.drawingsBySymbol && typeof u.drawingsBySymbol === 'object') ? u.drawingsBySymbol : null,
+      chartTemplates: Array.isArray(u.chartTemplates) ? u.chartTemplates : null
+    };
+  }
+
+  function upsertGoogleUserAndCreateSession(claims) {
+    const store = loadUsersStore();
+    store.users = store.users || {};
+    store.sessions = store.sessions || {};
+    const email = String(claims.email || '').toLowerCase();
+    const uid = 'g_' + String(claims.sub || crypto.createHash('sha256').update(email).digest('hex').slice(0, 16));
+    const existing = store.users[uid] || {};
+    const user = {
+      id: uid,
+      email,
+      name: claims.name || email.split('@')[0] || 'Trader',
+      picture: claims.picture || existing.picture || '',
+      provider: 'google',
+      plan: existing.plan || 'free',
+      createdAt: existing.createdAt || new Date().toISOString(),
+      proSince: existing.proSince || null,
+      watchlist: existing.watchlist || null,
+      journal: existing.journal || null
+    };
+    store.users[uid] = user;
+    const sessionToken = crypto.randomBytes(24).toString('hex');
+    store.sessions[sessionToken] = uid;
+    saveUsersStore(store);
+    return { token: sessionToken, user: sanitizeUserForClient(user) };
+  }
+
+  if (pathname === '/api/auth/google' && req.method === 'POST') {
+    readJsonBody(req).then(async (body) => {
+      const claims = await verifyGoogleIdToken(body.credential);
+      const result = upsertGoogleUserAndCreateSession(claims);
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
+      res.end(JSON.stringify({ ok: true, ...result }));
+    }).catch((err) => {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: false, error: err.message }));
+    });
+    return;
+  }
+
+  if (pathname === '/api/auth/google-token' && req.method === 'POST') {
+    readJsonBody(req).then(async (body) => {
+      const accessToken = String(body.access_token || '').trim();
+      if (!accessToken) throw new Error('Missing Google access token');
+      const info = await fetchHttpsJson('https://www.googleapis.com/oauth2/v3/userinfo?access_token=' + encodeURIComponent(accessToken));
+      if (!info || !info.sub || !info.email) throw new Error('Could not verify Google user profile');
+      const result = upsertGoogleUserAndCreateSession(info);
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
+      res.end(JSON.stringify({ ok: true, ...result }));
+    }).catch((err) => {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: false, error: err.message }));
+    });
+    return;
+  }
+
+  if (pathname === '/api/auth/email' && req.method === 'POST') {
+    readJsonBody(req).then((body) => {
+      const email = String(body.email || '').trim().toLowerCase();
+      const name = String(body.name || '').trim() || email.split('@')[0] || 'Trader';
+      const password = String(body.password || '');
+      if (!email || !email.includes('@')) throw new Error('Valid email address is required');
+      if (password.length < 4) throw new Error('Password must be at least 4 characters');
+
+      const store = loadUsersStore();
+      store.users = store.users || {};
+      store.sessions = store.sessions || {};
+      const uid = 'e_' + crypto.createHash('sha256').update(email).digest('hex').slice(0, 16);
+      const passHash = crypto.createHash('sha256').update(password).digest('hex');
+      const existing = store.users[uid];
+      if (existing && existing.passHash && existing.passHash !== passHash) {
+        throw new Error('Incorrect password for this email');
+      }
+      const user = existing ? { ...existing, name: body.name ? name : existing.name } : {
+        id: uid,
+        email,
+        name,
+        picture: '',
+        provider: 'email',
+        passHash,
+        plan: 'free',
+        createdAt: new Date().toISOString(),
+        proSince: null,
+        watchlist: null,
+        journal: null
+      };
+      store.users[uid] = user;
+      const sessionToken = crypto.randomBytes(24).toString('hex');
+      store.sessions[sessionToken] = uid;
+      saveUsersStore(store);
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
+      res.end(JSON.stringify({ ok: true, token: sessionToken, user: sanitizeUserForClient(user) }));
+    }).catch((err) => {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: false, error: err.message }));
+    });
+    return;
+  }
+
+  if (pathname === '/api/auth/session' && req.method === 'GET') {
+    const token = String(parsedUrl.query.token || req.headers['x-auth-token'] || '');
+    const store = loadUsersStore();
+    const uid = store.sessions && store.sessions[token];
+    const user = uid && store.users && store.users[uid];
+    if (!user) {
+      res.writeHead(401, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: false, error: 'Session not found' }));
+      return;
+    }
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
+    res.end(JSON.stringify({ ok: true, user: sanitizeUserForClient(user) }));
+    return;
+  }
+
+  if (pathname === '/api/auth/upgrade' && req.method === 'POST') {
+    readJsonBody(req).then((body) => {
+      const token = String(body.token || '');
+      const targetPlan = body.plan === 'free' ? 'free' : 'pro';
+      const store = loadUsersStore();
+      const uid = store.sessions && store.sessions[token];
+      const user = uid && store.users && store.users[uid];
+      if (!user) throw new Error('Please sign in first');
+      user.plan = targetPlan;
+      user.proSince = targetPlan === 'pro' ? new Date().toISOString() : null;
+      store.users[uid] = user;
+      saveUsersStore(store);
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
+      res.end(JSON.stringify({ ok: true, user: sanitizeUserForClient(user) }));
+    }).catch((err) => {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: false, error: err.message }));
+    });
+    return;
+  }
+
+  if (pathname === '/api/auth/sync' && req.method === 'POST') {
+    readJsonBody(req).then((body) => {
+      const token = String(body.token || '');
+      const store = loadUsersStore();
+      const uid = store.sessions && store.sessions[token];
+      const user = uid && store.users && store.users[uid];
+      if (!user) throw new Error('Please sign in first');
+      if (Array.isArray(body.watchlist)) user.watchlist = body.watchlist;
+      if (Array.isArray(body.journal)) user.journal = body.journal;
+      if (body.drawingsBySymbol && typeof body.drawingsBySymbol === 'object') user.drawingsBySymbol = body.drawingsBySymbol;
+      if (Array.isArray(body.chartTemplates)) user.chartTemplates = body.chartTemplates;
+      store.users[uid] = user;
+      saveUsersStore(store);
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
+      res.end(JSON.stringify({ ok: true, user: sanitizeUserForClient(user), syncedAt: new Date().toISOString() }));
+    }).catch((err) => {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: false, error: err.message }));
+    });
+    return;
+  }
+
+  // Feature #8: Telegram & Discord Webhook Alert Relay
+  function postHttpsJson(targetUrl, payloadObj) {
+    return new Promise((resolve, reject) => {
+      try {
+        const parsed = new URL(targetUrl);
+        if (parsed.protocol !== 'https:') return reject(new Error('Webhook URL must use HTTPS'));
+        const body = JSON.stringify(payloadObj);
+        const reqPost = https.request({
+          hostname: parsed.hostname,
+          port: parsed.port || 443,
+          path: parsed.pathname + parsed.search,
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Content-Length': Buffer.byteLength(body),
+            'User-Agent': 'ChartPhisher-AlertRelay/1.0'
+          },
+          timeout: 10000
+        }, (resp) => {
+          const chunks = [];
+          resp.on('data', c => chunks.push(c));
+          resp.on('end', () => {
+            const text = Buffer.concat(chunks).toString('utf8');
+            if (resp.statusCode >= 200 && resp.statusCode < 300) {
+              resolve({ status: resp.statusCode, ok: true });
+            } else {
+              reject(new Error(`HTTP ${resp.statusCode}: ${text.slice(0, 140)}`));
+            }
+          });
+        });
+        reqPost.on('timeout', () => reqPost.destroy(new Error('Webhook timeout')));
+        reqPost.on('error', reject);
+        reqPost.write(body);
+        reqPost.end();
+      } catch (e) {
+        reject(e);
+      }
+    });
+  }
+
+  if (pathname === '/api/alerts/webhook' && req.method === 'POST') {
+    readJsonBody(req).then(async (body) => {
+      const discordUrl = String(body.discordWebhookUrl || '').trim();
+      const tgToken = String(body.telegramBotToken || '').trim();
+      const tgChatId = String(body.telegramChatId || '').trim();
+      const title = String(body.title || 'ChartPhisher Price Alert').trim();
+      const message = String(body.message || 'Alert triggered').trim();
+
+      const results = { ok: true, sent: [] };
+      const errors = [];
+
+      if (discordUrl) {
+        const validDiscord = /^https:\/\/(discord\.com|discordapp\.com)\/api\/webhooks\//i.test(discordUrl);
+        if (!validDiscord) {
+          errors.push('Discord URL must start with https://discord.com/api/webhooks/');
+        } else {
+          try {
+            await postHttpsJson(discordUrl, {
+              username: 'ChartPhisher Alerts',
+              content: `**${title}**\n${message}`
+            });
+            results.sent.push('discord');
+          } catch (err) {
+            errors.push('Discord: ' + err.message);
+          }
+        }
+      }
+
+      if (tgToken && tgChatId) {
+        const cleanToken = tgToken.replace(/[^0-9A-Za-z:_-]/g, '');
+        const tgUrl = `https://api.telegram.org/bot${cleanToken}/sendMessage`;
+        try {
+          await postHttpsJson(tgUrl, {
+            chat_id: tgChatId,
+            text: `${title}\n${message}`
+          });
+          results.sent.push('telegram');
+        } catch (err) {
+          errors.push('Telegram: ' + err.message);
+        }
+      }
+
+      if (!discordUrl && !(tgToken && tgChatId)) {
+        throw new Error('Provide a Discord Webhook URL or Telegram Bot Token + Chat ID');
+      }
+      if (errors.length > 0 && results.sent.length === 0) {
+        throw new Error(errors.join(' | '));
+      }
+      if (errors.length > 0) results.warnings = errors;
+
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
+      res.end(JSON.stringify(results));
+    }).catch((err) => {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: false, error: err.message }));
+    });
+    return;
+  }
+
   // Serve static files
   let filePath = path.join(DATA_DIR, pathname === '/' ? 'index.html' : pathname);
   if (pathname === '/favicon.ico') {
-    filePath = path.join(DATA_DIR, 'candora_logo_icon.png');
+    filePath = path.join(DATA_DIR, 'chartphisher_logo_icon.png');
   }
   
   if (fs.existsSync(filePath) && fs.statSync(filePath).isFile()) {
