@@ -6063,12 +6063,34 @@
          ========================================================================== */
 
     @media (max-width: 768px) {
+      html,
+      body {
+        width: 100% !important;
+        max-width: 100vw !important;
+        overflow-x: hidden !important;
+      }
 
-      /* 1. Header Topbar Compact Mobile */
+      /* 1. Header Topbar Compact Mobile (Horizontally scrollable without stretching 100vw) */
       header.tv-topbar {
+        width: 100% !important;
+        max-width: 100vw !important;
         height: 46px;
         padding: 0 8px;
         gap: 6px;
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+      }
+
+      header.tv-topbar::-webkit-scrollbar {
+        display: none !important;
+      }
+
+      .topbar-left,
+      .topbar-right,
+      .topbar-center-right {
+        flex-shrink: 0 !important;
       }
 
       .brand {
@@ -6453,20 +6475,61 @@
       }
 
       /* 8. Terminal Layout Mobile Overrides */
+      .tv-workspace,
+      .chart-area,
+      .chart-grid-area,
+      .chart-cell {
+        max-width: 100vw !important;
+        min-width: 0 !important;
+      }
+
+      .cell-header {
+        left: 8px !important;
+        right: 68px !important;
+        top: 5px !important;
+        flex-wrap: wrap !important;
+        gap: 2px 6px !important;
+        white-space: normal !important;
+      }
+
+      .cell-symbol-title {
+        font-size: 12px !important;
+      }
+
+      .cell-legend {
+        font-size: 10px !important;
+        gap: 3px 6px !important;
+        flex-wrap: wrap !important;
+        white-space: normal !important;
+      }
+
+      .cell-legend .leg-lbl {
+        font-size: 9.5px !important;
+      }
+
       .drawing-sidebar {
-        width: 38px !important;
+        width: 34px !important;
+        min-width: 34px !important;
         padding: 4px 0 !important;
         gap: 2px !important;
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+        scrollbar-width: none !important;
+      }
+
+      .drawing-sidebar::-webkit-scrollbar {
+        display: none !important;
       }
 
       .tool-btn {
-        width: 30px !important;
-        height: 30px !important;
+        width: 28px !important;
+        height: 28px !important;
+        flex-shrink: 0 !important;
       }
 
       .tool-btn svg {
-        width: 17px !important;
-        height: 17px !important;
+        width: 16px !important;
+        height: 16px !important;
       }
 
       .watchlist-panel {
@@ -6480,19 +6543,102 @@
         box-shadow: -4px 0 24px rgba(0, 0, 0, 0.85);
       }
 
-      /* 9. Dropdowns & Modals */
-      .dropdown-menu,
-      .crypto-menu,
-      .market-cascade-menu,
-      .market-flyout-menu {
-        max-width: 95vw !important;
+      footer.tv-bottombar {
+        width: 100% !important;
+        max-width: 100vw !important;
+        height: 36px !important;
+        min-height: 36px !important;
+        padding: 0 8px !important;
+        gap: 8px !important;
+        overflow-x: auto !important;
+        overflow-y: hidden !important;
+        white-space: nowrap !important;
+        scrollbar-width: none !important;
       }
 
-      .modal-box {
-        width: 95% !important;
-        max-width: 95% !important;
-        padding: 14px !important;
-        margin: 10px auto !important;
+      footer.tv-bottombar::-webkit-scrollbar {
+        display: none !important;
+      }
+
+      .range-presets,
+      .footer-right-tools {
+        flex-shrink: 0 !important;
+        flex-wrap: nowrap !important;
+        white-space: nowrap !important;
+      }
+
+      .range-btn,
+      .footer-pill-btn {
+        white-space: nowrap !important;
+        flex-shrink: 0 !important;
+      }
+
+      /* 9. Dropdowns & Modals (Fixed inside 100vw so scrollable bars never clip popovers) */
+      .dropdown-menu,
+      .crypto-menu,
+      .tv-layout-menu,
+      .tv-prod-popover,
+      .market-cascade-menu,
+      .market-flyout-menu {
+        position: fixed !important;
+        top: 48px !important;
+        left: 8px !important;
+        right: 8px !important;
+        width: auto !important;
+        max-width: calc(100vw - 16px) !important;
+        max-height: 74vh !important;
+        overflow-y: auto !important;
+        z-index: 950 !important;
+      }
+
+      .tz-menu {
+        position: fixed !important;
+        bottom: 40px !important;
+        top: auto !important;
+        right: 8px !important;
+        left: auto !important;
+        max-width: calc(100vw - 16px) !important;
+        max-height: 60vh !important;
+        overflow-y: auto !important;
+        z-index: 950 !important;
+      }
+
+      .modal-backdrop {
+        padding: 10px !important;
+        width: 100vw !important;
+        max-width: 100vw !important;
+      }
+
+      .modal-box,
+      .cp-auth-modal-box,
+      .snapshot-modal-box,
+      .journal-modal-box {
+        width: 100% !important;
+        max-width: calc(100vw - 20px) !important;
+        max-height: 88vh !important;
+        padding: 0 !important;
+        margin: 0 auto !important;
+        overflow-y: auto !important;
+      }
+
+      .modal-box .modal-body {
+        padding: 12px 14px !important;
+        max-height: calc(88vh - 54px) !important;
+      }
+
+      .journal-stats-strip {
+        grid-template-columns: repeat(2, 1fr) !important;
+      }
+
+      .bn-head-row,
+      .bn-filter-bar {
+        flex-wrap: wrap !important;
+        gap: 8px !important;
+      }
+
+      .bn-search-wrap {
+        width: 100% !important;
+        max-width: 100% !important;
       }
     }
 
@@ -12125,7 +12271,7 @@ sell = crossunder(ema9, ema21);
     <div class="modal-box cp-auth-modal-box">
       <div class="modal-head">
         <span style="display:flex;align-items:center;gap:8px;">
-          <img src="chartphisher_logo_icon.png" alt="ChartPhisher" width="20" height="20" />
+          <img src="chartphisher_logo_icon.png" alt="ChartPhisher" width="20" height="20" style="object-fit:contain;" onerror="this.style.display='none'" />
           <span>ChartPhisher Account &amp; Plans</span>
         </span>
         <button type="button" class="tv-btn" id="btnCloseAuthModal" style="padding:3px 9px;">✕</button>
@@ -28761,7 +28907,26 @@ sell = crossunder(ema9, ema21);
     document.getElementById('btnActivateProPlan')?.addEventListener('click', () => setPlanTier('pro'));
     document.getElementById('btnActivateFreePlan')?.addEventListener('click', () => setPlanTier('free'));
 
-    // Restore session on boot & auto-trigger Login Popup if not signed in
+    // Silent Google One Tap popup trigger (never auto-opens the full Account & Plans modal on refresh)
+    function triggerGoogleOneTapOnBoot(attempt = 0) {
+      if (currentAuthUser) return;
+      if (window.google && window.google.accounts && window.google.accounts.id) {
+        try {
+          if (!googleGsiInitialized) {
+            window.google.accounts.id.initialize({
+              client_id: CP_GOOGLE_CLIENT_ID,
+              callback: handleGoogleCredentialResponse
+            });
+            googleGsiInitialized = true;
+          }
+          window.google.accounts.id.prompt();
+        } catch (e) {}
+      } else if (attempt < 8) {
+        setTimeout(() => triggerGoogleOneTapOnBoot(attempt + 1), 800);
+      }
+    }
+
+    // Restore session on boot & trigger ONLY timed Google One Tap popup (not #authAccountModal)
     (async function restoreAuthSession() {
       if (currentAuthToken) {
         try {
@@ -28777,11 +28942,10 @@ sell = crossunder(ema9, ema21);
         } catch (e) {}
       }
       updateAuthUI();
-      if (!currentAuthUser && !sessionStorage.getItem('cp_auth_prompt_shown')) {
-        sessionStorage.setItem('cp_auth_prompt_shown', '1');
+      if (!currentAuthUser) {
         setTimeout(() => {
-          if (!currentAuthUser) openAuthModal();
-        }, 650);
+          if (!currentAuthUser) triggerGoogleOneTapOnBoot(0);
+        }, 1400);
       }
     })();
 
