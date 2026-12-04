@@ -1,0 +1,96 @@
+{
+  "users": {
+    "g_105945579478040368147": {
+      "id": "g_105945579478040368147",
+      "email": "rraj285181@gmail.com",
+      "name": "Rahul Raj",
+      "picture": "https://lh3.googleusercontent.com/a/ACg8ocJEZbisakJcqznKNtUCGOzmmCu4peYtKwMvWyKgJecWn9n5MA=s96-c",
+      "provider": "google",
+      "plan": "pro",
+      "createdAt": "2026-12-02T21:41:49.060Z",
+      "proSince": "2026-12-04T03:22:18.699Z",
+      "watchlist": [
+        "BTCUSDT",
+        "ETHUSDT",
+        "SOLUSDT",
+        "EURUSD=X",
+        "GC=F",
+        "^NSEI",
+        "^NSEBANK",
+        "RELIANCE.NS",
+        "TCS.NS"
+      ],
+      "journal": [
+        {
+          "date": "12/2/2026 04:01 AM",
+          "symbol": "^NSEI",
+          "side": "Long",
+          "entry": 100,
+          "exit": 103.5,
+          "pnl": 233.33
+        },
+        {
+          "date": "12/2/2026 03:54 AM",
+          "symbol": "^NSEI",
+          "side": "Long",
+          "entry": 100,
+          "exit": 105,
+          "pnl": 50
+        }
+      ],
+      "drawingsBySymbol": {
+        "BTCUSDT": [
+          {
+            "type": "trendline",
+            "start": {
+              "ts": 1795445760,
+              "price": 62894.52204840081,
+              "ci": 911.5965664408322,
+              "mouseX": 148.66666412353516,
+              "mouseY": 290.66666412353516,
+              "snapped": false
+            },
+            "end": {
+              "ts": 1795450980,
+              "price": 62911.84814087992,
+              "ci": 1000.3656554090389,
+              "mouseX": 524.6666641235352,
+              "mouseY": 288.66666412353516,
+              "snapped": false
+            }
+          }
+        ],
+        "BTCUSD": [],
+        "^NSEI": [],
+        "RELIANCE.NS": [],
+        "TCS.NS": [],
+        "XAUUSDT": []
+      },
+      "chartTemplates": [],
+      "lastPaymentId": "pay_U7orqIGhVJJsPN",
+      "lastOrderId": "order_U7oq2XLRNaA9oM"
+    },
+    "g_105176090014722488825": {
+      "id": "g_105176090014722488825",
+      "email": "rraj285281@gmail.com",
+      "name": "Rahul Raj",
+      "picture": "https://lh3.googleusercontent.com/a/ACg8ocLSXNoPCyNt2DozFl26Js-HknM_KicCXWZaKmNM0zHtI7C0nQ=s96-c",
+      "provider": "google",
+      "plan": "free",
+      "createdAt": "2026-12-04T04:31:24.746Z",
+      "proSince": null,
+      "watchlist": null,
+      "journal": null
+    }
+  },
+  "sessions": {
+    "b12fa5edef145008c05c177351b9db28076f51a2d65aeac6": "g_105945579478040368147",
+    "cfb4d43ffcf6b3f32212a049c58cfc81034b6505b468edba": "g_105945579478040368147",
+    "6ed02ed9dd96cf59eed0b19e4e14c42f4a1916950b7f4810": "g_105945579478040368147",
+    "fd7109a99209da7a00093e3e1128be78e415c4ca05f861b6": "g_105945579478040368147",
+    "590339487777a548cff69944892bfd5f375ef76b1ea398e2": "g_105945579478040368147",
+    "9b84180bae8908c162a38c7d94a0a6a84eb17be39ed93a26": "g_105945579478040368147",
+    "12521bbabdd2a4fa6c40e3ab90d2a168a7f6e08335da6233": "g_105945579478040368147",
+    "8c72a82cce2197ddbdb2059dc5d00a2208044efaa05694a2": "g_105176090014722488825"
+  }
+}

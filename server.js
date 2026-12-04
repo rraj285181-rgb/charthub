@@ -5,6 +5,43 @@ const path = require('path');
 const url = require('url');
 const zlib = require('zlib');
 const crypto = require('crypto');
+const Razorpay = require('razorpay');
+
+// Load .env variables safely (supports hot-reload when .env mtime changes)
+let __lastEnvMtime = 0;
+function loadLocalEnv() {
+  try {
+    const envPath = path.join(__dirname, '.env');
+    if (!fs.existsSync(envPath)) return;
+    const st = fs.statSync(envPath);
+    if (st.mtimeMs === __lastEnvMtime) return;
+    __lastEnvMtime = st.mtimeMs;
+    const lines = fs.readFileSync(envPath, 'utf8').split(/\r?\n/);
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith('#')) continue;
+      const eqIdx = trimmed.indexOf('=');
+      if (eqIdx <= 0) continue;
+      const k = trimmed.slice(0, eqIdx).trim();
+      let v = trimmed.slice(eqIdx + 1).trim();
+      if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) {
+        v = v.slice(1, -1);
+      }
+      process.env[k] = v;
+    }
+  } catch (e) {
+    console.warn('[Env load warning]', e.message);
+  }
+}
+loadLocalEnv();
+
+function getRazorpayClient() {
+  loadLocalEnv();
+  const key_id = process.env.RAZORPAY_KEY_ID || '';
+  const key_secret = process.env.RAZORPAY_KEY_SECRET || '';
+  if (!key_id || !key_secret) return null;
+  return new Razorpay({ key_id, key_secret });
+}
 
 const GOOGLE_CLIENT_ID = '899570983144-h2609thm9rc25hp7jfhil3skm75lra0a.apps.googleusercontent.com';
 const USERS_DB_FILE = path.join(__dirname, 'chartphisher_users.json');
@@ -127,6 +164,19 @@ function parseYahooChartPayload(rawJson, fallbackSymbol) {
       break;
     }
   }
+  const events = [];
+  if (result.events && result.events.dividends) {
+    Object.values(result.events.dividends).forEach(d => {
+      if (d && d.date) events.push({ type: 'D', ts: Number(d.date), label: 'Div ' + (d.amount || '') });
+    });
+  }
+  if (result.events && result.events.splits) {
+    Object.values(result.events.splits).forEach(sp => {
+      if (sp && sp.date) events.push({ type: 'S', ts: Number(sp.date), label: 'Split ' + (sp.splitRatio || ((sp.numerator || 1) + ':' + (sp.denominator || 1))) });
+    });
+  }
+  events.sort((a, b) => a.ts - b.ts);
+
   const prevClose = meta.chartPreviousClose ?? meta.previousClose ?? (deduped[0] ? deduped[0][1] : null);
   const lastPrice = meta.regularMarketPrice ?? (deduped.length ? deduped[deduped.length - 1][4] : null);
   return {
@@ -135,6 +185,7 @@ function parseYahooChartPayload(rawJson, fallbackSymbol) {
     exchangeName: meta.exchangeName || '',
     regularMarketPrice: lastPrice,
     previousClose: prevClose,
+    events,
     candles: deduped
   };
 }
@@ -288,17 +339,42 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  // API: Binance Klines Proxy (Supports Spot, USD-M Futures, COIN-M Futures)
+  // API: Binance Depth Proxy (DOM Ladder: Bids / Asks up to 50 levels)
+  if (pathname === '/api/binance/depth') {
+    const symbol = (parsedUrl.query.symbol || 'BTCUSDT').toUpperCase();
+    const limit = Math.min(50, Math.max(5, parseInt(parsedUrl.query.limit, 10) || 20));
+    const market = String(parsedUrl.query.market || 'spot').toLowerCase();
+    let depthUrl = `https://api.binance.com/api/v3/depth?symbol=${encodeURIComponent(symbol)}&limit=${limit}`;
+    if (market === 'usdm') {
+      depthUrl = `https://fapi.binance.com/fapi/v1/depth?symbol=${encodeURIComponent(symbol)}&limit=${limit}`;
+    } else if (market === 'coinm') {
+      depthUrl = `https://dapi.binance.com/dapi/v1/depth?symbol=${encodeURIComponent(symbol)}&limit=${limit}`;
+    }
+    https.get(depthUrl, (bRes) => {
+      res.writeHead(bRes.statusCode, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache', 'Access-Control-Allow-Origin': '*' });
+      bRes.pipe(res);
+    }).on('error', (err) => {
+      if (!res.headersSent) {
+        res.writeHead(502, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+        res.end(JSON.stringify({ error: err.message }));
+      }
+    });
+    return;
+  }
+
+  // API: Binance Klines Proxy (Supports Spot, USD-M Futures, COIN-M Futures + startTime/endTime pagination)
   if (pathname === '/api/binance/klines') {
     const symbol = (parsedUrl.query.symbol || 'BTCUSDT').toUpperCase();
     const interval = parsedUrl.query.interval || '15m';
     const limit = Math.min(1000, parseInt(parsedUrl.query.limit, 10) || 500);
     const market = String(parsedUrl.query.market || 'spot').toLowerCase();
-    let binanceUrl = `https://api.binance.com/api/v3/klines?symbol=${encodeURIComponent(symbol)}&interval=${encodeURIComponent(interval)}&limit=${limit}`;
+    const startTime = parsedUrl.query.startTime ? `&startTime=${encodeURIComponent(parsedUrl.query.startTime)}` : '';
+    const endTime = parsedUrl.query.endTime ? `&endTime=${encodeURIComponent(parsedUrl.query.endTime)}` : '';
+    let binanceUrl = `https://api.binance.com/api/v3/klines?symbol=${encodeURIComponent(symbol)}&interval=${encodeURIComponent(interval)}&limit=${limit}${startTime}${endTime}`;
     if (market === 'usdm') {
-      binanceUrl = `https://fapi.binance.com/fapi/v1/klines?symbol=${encodeURIComponent(symbol)}&interval=${encodeURIComponent(interval)}&limit=${limit}`;
+      binanceUrl = `https://fapi.binance.com/fapi/v1/klines?symbol=${encodeURIComponent(symbol)}&interval=${encodeURIComponent(interval)}&limit=${limit}${startTime}${endTime}`;
     } else if (market === 'coinm') {
-      binanceUrl = `https://dapi.binance.com/dapi/v1/klines?symbol=${encodeURIComponent(symbol)}&interval=${encodeURIComponent(interval)}&limit=${limit}`;
+      binanceUrl = `https://dapi.binance.com/dapi/v1/klines?symbol=${encodeURIComponent(symbol)}&interval=${encodeURIComponent(interval)}&limit=${limit}${startTime}${endTime}`;
     }
 
     https.get(binanceUrl, (bRes) => {
@@ -938,20 +1014,49 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  // API: Live Yahoo Options Chain Proxy (Calls/Puts Volume Profile & IV)
+  if (pathname === '/api/yahoo/options') {
+    const symbol = String(parsedUrl.query.symbol || 'SPY').trim().replace(/\.NS$|\.BO$/i, '');
+    const optUrl = `https://query2.finance.yahoo.com/v7/finance/options/${encodeURIComponent(symbol)}`;
+    fetchHttpsJson(optUrl)
+      .then((json) => {
+        const resObj = json && json.optionChain && json.optionChain.result && json.optionChain.result[0];
+        if (!resObj || !Array.isArray(resObj.options) || !resObj.options[0]) {
+          res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+          res.end(JSON.stringify({ fallback: true, symbol }));
+          return;
+        }
+        const opt = resObj.options[0];
+        const spot = resObj.quote ? Number(resObj.quote.regularMarketPrice) : null;
+        const calls = (opt.calls || []).map(c => ({ strike: Number(c.strike), oi: Number(c.openInterest) || 0, vol: Number(c.volume) || 0, iv: Number(c.impliedVolatility) || 0 }));
+        const puts = (opt.puts || []).map(p => ({ strike: Number(p.strike), oi: Number(p.openInterest) || 0, vol: Number(p.volume) || 0, iv: Number(p.impliedVolatility) || 0 }));
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache', 'Access-Control-Allow-Origin': '*' });
+        res.end(JSON.stringify({ fallback: false, symbol, spot, expirationDate: opt.expirationDate, calls, puts }));
+      })
+      .catch(() => {
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+        res.end(JSON.stringify({ fallback: true, symbol }));
+      });
+    return;
+  }
+
   // API: Yahoo Finance Chart Proxy (Forex, Commodities, Indian Stocks / Indices)
   if (pathname === '/api/yahoo/chart') {
     const symbol = String(parsedUrl.query.symbol || 'EURUSD=X').trim();
     const interval = String(parsedUrl.query.interval || '15m').trim();
     const range = String(parsedUrl.query.range || '1mo').trim();
-    const cacheKey = `${symbol}|${interval}|${range}`;
+    const includePrePost = String(parsedUrl.query.includePrePost || 'false') === 'true' ? 'true' : 'false';
+    const cacheKey = `${symbol}|${interval}|${range}|${includePrePost}`;
     const cached = yahooChartCache.get(cacheKey);
-    if (cached && (Date.now() - cached.ts) < 6000) {
+    const isIndianLive = symbol.endsWith('.NS') || symbol.endsWith('.BO') || symbol.startsWith('^NSE');
+    const ttlMs = isIndianLive ? 1500 : 3000;
+    if (cached && (Date.now() - cached.ts) < ttlMs) {
       res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
       res.end(cached.body);
       return;
     }
 
-    const yahooUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=${encodeURIComponent(interval)}&range=${encodeURIComponent(range)}&includePrePost=false`;
+    const yahooUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=${encodeURIComponent(interval)}&range=${encodeURIComponent(range)}&includePrePost=${includePrePost}&events=div%2Csplit`;
     fetchHttpsJson(yahooUrl)
       .then((json) => {
         const parsed = parseYahooChartPayload(json, symbol);
@@ -1394,6 +1499,122 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  // STEP 1: Razorpay Standard Checkout - Create Order
+  if (pathname === '/api/create-order' && req.method === 'POST') {
+    readJsonBody(req).then(async (body) => {
+      const amount = Number(body.amount);
+      const currency = String(body.currency || 'INR').trim().toUpperCase();
+      const receipt = String(body.receipt || ('cp_' + Date.now())).trim().slice(0, 40);
+
+      if (!Number.isFinite(amount) || Math.round(amount) < 100) {
+        res.writeHead(400, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+        res.end(JSON.stringify({ error: 'Minimum order amount is 100 paise' }));
+        return;
+      }
+
+      const rzp = getRazorpayClient();
+      if (!rzp) {
+        res.writeHead(401, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+        res.end(JSON.stringify({ error: 'Razorpay credentials not configured' }));
+        return;
+      }
+
+      try {
+        const order = await rzp.orders.create({
+          amount: Math.round(amount),
+          currency,
+          receipt
+        });
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache', 'Access-Control-Allow-Origin': '*' });
+        res.end(JSON.stringify({
+          order_id: order.id,
+          amount: order.amount,
+          currency: order.currency,
+          key_id: process.env.RAZORPAY_KEY_ID
+        }));
+      } catch (err) {
+        const statusCode = Number(err && err.statusCode);
+        const msg = (err && err.error && err.error.description) || (err && err.message) || 'Failed to create Razorpay order';
+        const isAuthErr = statusCode === 401 || /auth/i.test(msg);
+        res.writeHead(isAuthErr ? 401 : 500, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+        res.end(JSON.stringify({ error: msg }));
+      }
+    }).catch((err) => {
+      res.writeHead(400, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+      res.end(JSON.stringify({ error: err.message || 'Invalid JSON body' }));
+    });
+    return;
+  }
+
+  // STEP 3: Razorpay Standard Checkout - Verify HMAC-SHA256 Payment Signature
+  if (pathname === '/api/verify-payment' && req.method === 'POST') {
+    loadLocalEnv();
+    readJsonBody(req).then((body) => {
+      const razorpay_order_id = String(body.razorpay_order_id || '').trim();
+      const razorpay_payment_id = String(body.razorpay_payment_id || '').trim();
+      const razorpay_signature = String(body.razorpay_signature || '').trim();
+      const secret = process.env.RAZORPAY_KEY_SECRET || '';
+
+      if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
+        res.writeHead(400, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+        res.end(JSON.stringify({ verified: false, error: 'Missing required payment verification fields' }));
+        return;
+      }
+      if (!secret) {
+        res.writeHead(401, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+        res.end(JSON.stringify({ verified: false, error: 'Razorpay secret key not configured' }));
+        return;
+      }
+
+      const expectedSig = crypto
+        .createHmac('sha256', secret)
+        .update(`${razorpay_order_id}|${razorpay_payment_id}`)
+        .digest('hex');
+
+      const sigBuf = Buffer.from(razorpay_signature, 'utf8');
+      const expBuf = Buffer.from(expectedSig, 'utf8');
+      const isValid = sigBuf.length === expBuf.length && crypto.timingSafeEqual(sigBuf, expBuf);
+
+      if (!isValid) {
+        res.writeHead(400, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+        res.end(JSON.stringify({ verified: false, error: 'Signature verification failed' }));
+        return;
+      }
+
+      // If user session token is provided, mark their account plan as Pro cleanly
+      const token = String(body.token || '');
+      let updatedUser = null;
+      if (token) {
+        try {
+          const store = loadUsersStore();
+          const uid = store.sessions && store.sessions[token];
+          const user = uid && store.users && store.users[uid];
+          if (user) {
+            user.plan = 'pro';
+            user.proSince = new Date().toISOString();
+            user.lastPaymentId = razorpay_payment_id;
+            user.lastOrderId = razorpay_order_id;
+            store.users[uid] = user;
+            saveUsersStore(store);
+            updatedUser = sanitizeUserForClient(user);
+          }
+        } catch {}
+      }
+
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache', 'Access-Control-Allow-Origin': '*' });
+      res.end(JSON.stringify({
+        verified: true,
+        order_id: razorpay_order_id,
+        payment_id: razorpay_payment_id,
+        user: updatedUser
+      }));
+    }).catch((err) => {
+      res.writeHead(400, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+      res.end(JSON.stringify({ verified: false, error: err.message || 'Invalid JSON body' }));
+    });
+    return;
+  }
+
   if (pathname === '/api/auth/upgrade' && req.method === 'POST') {
     readJsonBody(req).then((body) => {
       const token = String(body.token || '');
@@ -1549,6 +1770,7 @@ const server = http.createServer((req, res) => {
       '.js': 'text/javascript; charset=utf-8',
       '.css': 'text/css; charset=utf-8',
       '.json': 'application/json; charset=utf-8',
+      '.webmanifest': 'application/manifest+json; charset=utf-8',
       '.csv': 'text/plain; charset=utf-8',
       '.svg': 'image/svg+xml',
       '.png': 'image/png',

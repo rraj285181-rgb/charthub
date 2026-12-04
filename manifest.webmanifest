@@ -1,0 +1,16 @@
+{
+  "name": "ChartPhisher Pro Terminal",
+  "short_name": "ChartPhisher",
+  "description": "Multi-Chart Financial Terminal — 16 Charts, Orderflow, Pine Script, Paper Trading, DOM & Screeners",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#0a0d14",
+  "icons": [
+    {
+      "src": "chartphisher_logo_icon.PNG",
+      "sizes": "92x87",
+      "type": "image/png"
+    }
+  ]
+}

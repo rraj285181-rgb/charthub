@@ -1,4 +1,4 @@
-# ChartView Pro (charthub) 📈
+# Candora 📈
 
 > High-Performance Multi-Chart Trading & Technical Analysis Terminal
 
@@ -10,6 +10,8 @@ An ultra-fast, zero-dependency financial charting terminal inspired by TradingVi
 - **Live Crypto Data**: Real-time streaming candlestick charts & orderbook via Binance WebSocket.
 - **Global Stocks & Indices**: NSE India, US Stocks, Forex, Commodities, World Indices, Bonds.
 - **Custom CSV Mode**: 1-click CSV file upload with automated timestamp and OHLCV parsing.
+- **Smart Money Concepts (SMC)**: Auto-detected Order Blocks (+OB, -OB), Fair Value Gaps (FVG), and BOS/CHoCH.
+- **Auto Chart Patterns & Candlestick Scanner**: Geometric patterns (Double Top/Bottom, Head & Shoulders) and candlestick formations (Hammer, Star, Engulfing, Doji).
 - **Volume Profile Visible Range (VPVR) & POC**: Dynamic horizontal volume profile with Point of Control marker.
 - **Multi-Timeframe (MTF) Confluence Ribbon**: Live trend agreement across 6 timeframes (1m, 5m, 15m, 1h, 4h, 1D).
 - **PineScript / Custom Formula Console**: In-browser code editor with presets (EMA Cross, RSI Signals, SuperTrend, Donchian) and direct canvas plotting.
@@ -24,8 +26,8 @@ An ultra-fast, zero-dependency financial charting terminal inspired by TradingVi
 
 ### Run
 ```bash
-git clone https://github.com/rraj285181-rgb/charthub.git
-cd charthub
+git clone https://github.com/rraj285181-rgb/charthub.git candora
+cd candora
 npm start
 ```
 Open [http://localhost:3000](http://localhost:3000) in your browser.
@@ -46,7 +48,7 @@ Your live site will be at: `https://rraj285181-rgb.github.io/charthub/`
 2. Click **Deploy**.
 
 ### 3. Render / Railway
-1. Create a new Web Service pointing to `https://github.com/rraj285181-rgb/charthub`.
+1. Create a new Web Service pointing to your repository.
 2. Set Build Command: *(leave empty)*
 3. Set Start Command: `node server.js`
 
