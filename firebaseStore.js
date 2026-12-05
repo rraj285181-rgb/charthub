@@ -1,0 +1,233 @@
+const crypto = require('crypto');
+const https = require('https');
+
+let cachedAccessToken = { token: '', expiresAt: 0, cacheKey: '' };
+
+function httpsJsonRequest(targetUrl, { method = 'GET', headers = {}, body = null } = {}) {
+  return new Promise((resolve, reject) => {
+    const parsed = new URL(targetUrl);
+    const reqHeaders = { ...headers };
+    if (body !== null && body !== undefined && !reqHeaders['Content-Length']) {
+      reqHeaders['Content-Length'] = Buffer.byteLength(body);
+    }
+    const req = https.request({
+      hostname: parsed.hostname,
+      port: parsed.port || 443,
+      path: parsed.pathname + parsed.search,
+      method,
+      headers: reqHeaders,
+      timeout: 12000
+    }, (res) => {
+      const chunks = [];
+      res.on('data', (c) => chunks.push(c));
+      res.on('end', () => {
+        const text = Buffer.concat(chunks).toString('utf8');
+        let data = null;
+        try { data = text ? JSON.parse(text) : null; } catch { data = text; }
+        resolve({ status: res.statusCode || 0, ok: res.statusCode >= 200 && res.statusCode < 300, data });
+      });
+    });
+    req.on('timeout', () => req.destroy(new Error('Firestore request timeout')));
+    req.on('error', reject);
+    if (body !== null && body !== undefined) req.write(body);
+    req.end();
+  });
+}
+
+function parseServiceAccount() {
+  const rawJson = String(process.env.FIREBASE_SERVICE_ACCOUNT_JSON || '').trim();
+  if (rawJson) {
+    try {
+      const decoded = rawJson.startsWith('{') ? rawJson : Buffer.from(rawJson, 'base64').toString('utf8');
+      const parsed = JSON.parse(decoded);
+      if (parsed.project_id && parsed.client_email && parsed.private_key) {
+        return {
+          projectId: String(parsed.project_id).trim(),
+          clientEmail: String(parsed.client_email).trim(),
+          privateKey: String(parsed.private_key).replace(/\\n/g, '\n')
+        };
+      }
+    } catch (e) {
+      console.warn('[Firestore] Invalid FIREBASE_SERVICE_ACCOUNT_JSON:', e.message);
+    }
+  }
+  const projectId = String(process.env.FIREBASE_PROJECT_ID || '').trim();
+  const clientEmail = String(process.env.FIREBASE_CLIENT_EMAIL || '').trim();
+  const privateKey = String(process.env.FIREBASE_PRIVATE_KEY || '').replace(/\\n/g, '\n').trim();
+  if (projectId && clientEmail && privateKey) {
+    return { projectId, clientEmail, privateKey };
+  }
+  return null;
+}
+
+function requireFirestoreConfig() {
+  const sa = parseServiceAccount();
+  if (!sa) {
+    throw new Error('Firebase Cloud Firestore credentials are not configured (set FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, FIREBASE_PRIVATE_KEY)');
+  }
+  return { backend: 'firestore', projectId: sa.projectId, sa };
+}
+
+function getFirebaseBackendInfo() {
+  const sa = parseServiceAccount();
+  return {
+    backend: 'firestore',
+    projectId: sa ? sa.projectId : '',
+    sa
+  };
+}
+
+function base64UrlEncode(input) {
+  return Buffer.from(input).toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+async function getGoogleAccessToken(sa) {
+  const cacheKey = `${sa.projectId}:${sa.clientEmail}`;
+  if (cachedAccessToken.token && cachedAccessToken.cacheKey === cacheKey && Date.now() < cachedAccessToken.expiresAt - 60000) {
+    return cachedAccessToken.token;
+  }
+
+  const nowSec = Math.floor(Date.now() / 1000);
+  const header = base64UrlEncode(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
+  const claim = base64UrlEncode(JSON.stringify({
+    iss: sa.clientEmail,
+    scope: 'https://www.googleapis.com/auth/datastore',
+    aud: 'https://oauth2.googleapis.com/token',
+    exp: nowSec + 3600,
+    iat: nowSec
+  }));
+
+  const signer = crypto.createSign('RSA-SHA256');
+  signer.update(`${header}.${claim}`);
+  signer.end();
+  const signature = base64UrlEncode(signer.sign(sa.privateKey));
+  const assertion = `${header}.${claim}.${signature}`;
+
+  const formBody = new URLSearchParams({
+    grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+    assertion
+  }).toString();
+
+  const res = await httpsJsonRequest('https://oauth2.googleapis.com/token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: formBody
+  });
+  const data = res.data || {};
+  if (!res.ok || !data.access_token) {
+    throw new Error(data.error_description || data.error || `Google OAuth token failed (${res.status})`);
+  }
+
+  cachedAccessToken = {
+    token: data.access_token,
+    expiresAt: Date.now() + ((Number(data.expires_in) || 3600) * 1000),
+    cacheKey
+  };
+  return cachedAccessToken.token;
+}
+
+function firestoreDocUrl(info, collection, docId) {
+  return `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(info.projectId)}/databases/(default)/documents/${encodeURIComponent(collection)}/${encodeURIComponent(docId)}`;
+}
+
+async function firestoreGetJsonDoc(info, collection, docId) {
+  const token = await getGoogleAccessToken(info.sa);
+  const url = firestoreDocUrl(info, collection, docId);
+  const res = await httpsJsonRequest(url, {
+    headers: { Authorization: `Bearer ${token}` }
+  });
+  if (res.status === 404) return null;
+  const data = res.data;
+  if (!res.ok) {
+    throw new Error((data && data.error && data.error.message) || `Firestore HTTP ${res.status}`);
+  }
+  const fields = (data && data.fields) || {};
+  if (fields.json && typeof fields.json.stringValue === 'string') {
+    return JSON.parse(fields.json.stringValue);
+  }
+  if (fields.uid && typeof fields.uid.stringValue === 'string') {
+    return { uid: fields.uid.stringValue };
+  }
+  return null;
+}
+
+async function firestoreSetJsonDoc(info, collection, docId, payload, extraStrings = {}) {
+  const token = await getGoogleAccessToken(info.sa);
+  const url = firestoreDocUrl(info, collection, docId);
+  const fields = {
+    json: { stringValue: JSON.stringify(payload) },
+    updatedAt: { stringValue: new Date().toISOString() }
+  };
+  for (const [k, v] of Object.entries(extraStrings)) {
+    if (v !== undefined && v !== null) fields[k] = { stringValue: String(v) };
+  }
+  const res = await httpsJsonRequest(url, {
+    method: 'PATCH',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({ fields })
+  });
+  const data = res.data;
+  if (!res.ok) {
+    throw new Error((data && data.error && data.error.message) || `Firestore write HTTP ${res.status}`);
+  }
+  return true;
+}
+
+async function dbGetUser(uid) {
+  if (!uid) return null;
+  const info = requireFirestoreConfig();
+  return await firestoreGetJsonDoc(info, 'chartphisher_users', uid);
+}
+
+async function dbSaveUser(user) {
+  if (!user || !user.id) throw new Error('Invalid user object');
+  const info = requireFirestoreConfig();
+  await firestoreSetJsonDoc(info, 'chartphisher_users', user.id, user, {
+    email: user.email || '',
+    plan: user.plan || 'free'
+  });
+  return user;
+}
+
+async function dbCreateSession(token, uid) {
+  if (!token || !uid) throw new Error('Invalid session');
+  const info = requireFirestoreConfig();
+  const record = { uid, createdAt: new Date().toISOString() };
+  await firestoreSetJsonDoc(info, 'chartphisher_sessions', token, record, { uid });
+  return record;
+}
+
+async function dbGetSessionUser(token) {
+  if (!token) return null;
+  const info = requireFirestoreConfig();
+  const sess = await firestoreGetJsonDoc(info, 'chartphisher_sessions', token);
+  const uid = sess && sess.uid ? sess.uid : null;
+  if (!uid) return null;
+  const user = await firestoreGetJsonDoc(info, 'chartphisher_users', uid);
+  return user ? { uid, user } : null;
+}
+
+async function dbHealthCheck() {
+  const info = requireFirestoreConfig();
+  await firestoreSetJsonDoc(info, 'chartphisher_meta', 'health', { ok: true, ts: Date.now() });
+  return {
+    backend: 'firestore',
+    projectId: info.projectId,
+    vercelEnv: Boolean(process.env.VERCEL),
+    persistentAcrossDeploys: true,
+    ok: true,
+    status: 'Firebase Cloud Firestore connected'
+  };
+}
+
+module.exports = {
+  getFirebaseBackendInfo,
+  dbGetUser,
+  dbSaveUser,
+  dbCreateSession,
+  dbGetSessionUser,
+  dbHealthCheck
+};

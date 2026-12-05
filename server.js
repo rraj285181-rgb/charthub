@@ -6,6 +6,13 @@ const url = require('url');
 const zlib = require('zlib');
 const crypto = require('crypto');
 const Razorpay = require('razorpay');
+const {
+  dbGetUser,
+  dbSaveUser,
+  dbCreateSession,
+  dbGetSessionUser,
+  dbHealthCheck
+} = require('./firebaseStore');
 
 // Load .env variables safely (supports hot-reload when .env mtime changes)
 let __lastEnvMtime = 0;
@@ -44,7 +51,6 @@ function getRazorpayClient() {
 }
 
 const GOOGLE_CLIENT_ID = '899570983144-h2609thm9rc25hp7jfhil3skm75lra0a.apps.googleusercontent.com';
-const USERS_DB_FILE = path.join(__dirname, 'chartphisher_users.json');
 
 const PORT = process.env.PORT || 3000;
 process.on('uncaughtException', (err) => {
@@ -57,6 +63,9 @@ const DATA_DIR = __dirname;
 const yahooChartCache = new Map();
 const yahooQuoteCache = new Map();
 const yahooSearchCache = new Map();
+const spotMetalCache = new Map();
+const spotBasisCache = new Map();
+const spotLiveBars = { XAU: [], XAG: [] };
 let binanceInfoCache = { ts: 0, usdtSet: null, baseMap: null };
 let binanceTickersCache = { ts: 0, body: null };
 let binanceAllMarketsCache = { ts: 0, body: null };
@@ -155,13 +164,30 @@ function parseYahooChartPayload(rawJson, fallbackSymbol) {
       deduped.push(candles[i]);
     }
   }
-  // Trim all trailing synthetic post-market closing settlement ticks where O=H=L=C (zero range)
+  // Only remove future-dated dummy settlement ticks (never active live bars where H === L)
+  const regTime = Number(meta.regularMarketTime) || 0;
   while (deduped.length > 1) {
     const last = deduped[deduped.length - 1];
-    if (Math.abs(last[2] - last[3]) < 0.0001) {
+    if (regTime > 0 && last[0] > regTime + 300 && Math.abs(last[2] - last[3]) < 0.0001) {
       deduped.pop();
     } else {
       break;
+    }
+  }
+  // Merge live regularMarketPrice into the trailing intraday bar (only when chunk covers near-present time)
+  const stepSec = Number(meta.dataGranularity) || 0;
+  const regPrice = Number(meta.regularMarketPrice);
+  const tailTs = deduped.length ? deduped[deduped.length - 1][0] : 0;
+  if (deduped.length > 0 && Number.isFinite(regPrice) && regPrice > 0 && regTime > 0 && stepSec > 0 && stepSec <= 3600 && regTime <= tailTs + 86400 * 3) {
+    const barTs = Math.floor(regTime / stepSec) * stepSec;
+    const tail = deduped[deduped.length - 1];
+    if (barTs > tail[0]) {
+      const openPx = tail[4];
+      deduped.push([barTs, openPx, Math.max(openPx, regPrice), Math.min(openPx, regPrice), regPrice, 0]);
+    } else if (barTs === tail[0]) {
+      tail[4] = regPrice;
+      tail[2] = Math.max(tail[2], regPrice);
+      tail[3] = Math.min(tail[3], regPrice);
     }
   }
   const events = [];
@@ -187,6 +213,156 @@ function parseYahooChartPayload(rawJson, fallbackSymbol) {
     previousClose: prevClose,
     events,
     candles: deduped
+  };
+}
+
+function resolveSpotMetalKind(sym) {
+  const s = String(sym || '').trim().toUpperCase().replace(/^SPOT:/, '').replace(/\//g, '');
+  if (s === 'XAUUSD' || s === 'XAUUSD=X') return 'XAU';
+  if (s === 'XAGUSD' || s === 'XAGUSD=X') return 'XAG';
+  return null;
+}
+
+function parseIntervalSeconds(interval) {
+  const s = String(interval || '1m').trim().toLowerCase();
+  if (s.endsWith('wk')) return (parseInt(s, 10) || 1) * 604800;
+  if (s.endsWith('d')) return (parseInt(s, 10) || 1) * 86400;
+  if (s.endsWith('h')) return (parseInt(s, 10) || 1) * 3600;
+  if (s.endsWith('m')) return (parseInt(s, 10) || 1) * 60;
+  return 60;
+}
+
+const lastSpotTickPrice = { XAU: null, XAG: null };
+
+function isSpotMetalWeekendClosed() {
+  const now = new Date();
+  const day = now.getUTCDay();
+  const hr = now.getUTCHours();
+  return day === 6 || (day === 5 && hr >= 22) || (day === 0 && hr < 22);
+}
+
+function recordSpotLiveBar(kind, price) {
+  if (!spotLiveBars[kind] || !Number.isFinite(price) || price <= 0) return;
+  const prevPrice = lastSpotTickPrice[kind];
+  lastSpotTickPrice[kind] = price;
+  if (isSpotMetalWeekendClosed()) return;
+  const barTs = Math.floor(Date.now() / 60000) * 60;
+  const list = spotLiveBars[kind];
+  const last = list[list.length - 1];
+  if (!last || barTs > last[0]) {
+    const openPx = last ? last[4] : price;
+    list.push([barTs, openPx, Math.max(openPx, price), Math.min(openPx, price), price, 0]);
+    if (list.length > 120) list.shift();
+  } else if (barTs === last[0]) {
+    last[4] = price;
+    last[2] = Math.max(last[2], price);
+    last[3] = Math.min(last[3], price);
+  }
+  void prevPrice;
+}
+
+async function fetchSpotMetalPrice(kind) {
+  const cached = spotMetalCache.get(kind);
+  if (cached && (Date.now() - cached.ts) < 900) {
+    return cached.data;
+  }
+  const url = `https://api.gold-api.com/price/${encodeURIComponent(kind)}`;
+  const json = await fetchHttpsJson(url);
+  const price = Number(json && json.price);
+  if (!Number.isFinite(price) || price <= 0) {
+    throw new Error(`Invalid spot price for ${kind}`);
+  }
+  recordSpotLiveBar(kind, price);
+  const data = { kind, price, updatedAt: json.updatedAt || new Date().toISOString() };
+  spotMetalCache.set(kind, { ts: Date.now(), data });
+  return data;
+}
+
+async function buildSpotMetalChart(kind, interval, range, period1 = null, period2 = null) {
+  const futSym = kind === 'XAU' ? 'GC=F' : 'SI=F';
+  const dec = kind === 'XAU' ? 2 : 3;
+  const roundPx = (v) => Number(Number(v).toFixed(dec));
+  const isHistRange = Number.isFinite(period1) && Number.isFinite(period2) && period2 > period1;
+  const futUrl = isHistRange
+    ? `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(futSym)}?interval=${encodeURIComponent(interval)}&period1=${Math.floor(period1)}&period2=${Math.floor(period2)}&includePrePost=true`
+    : `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(futSym)}?interval=${encodeURIComponent(interval)}&range=${encodeURIComponent(range)}&includePrePost=true`;
+  const [spot, futJson] = await Promise.all([
+    fetchSpotMetalPrice(kind),
+    fetchHttpsJson(futUrl)
+  ]);
+  const parsed = parseYahooChartPayload(futJson, futSym);
+  if (!parsed || !parsed.candles || parsed.candles.length === 0) {
+    if (isHistRange) {
+      return { symbol: kind + 'USD', currency: 'USD', exchangeName: 'SPOT', regularMarketPrice: roundPx(spot.price), previousClose: roundPx(spot.price), events: [], candles: [] };
+    }
+    const nowBar = Math.floor(Date.now() / 60000) * 60;
+    return {
+      symbol: kind + 'USD',
+      currency: 'USD',
+      exchangeName: 'SPOT',
+      regularMarketPrice: roundPx(spot.price),
+      previousClose: roundPx(spot.price),
+      events: [],
+      candles: spotLiveBars[kind].length ? spotLiveBars[kind] : [[nowBar, roundPx(spot.price), roundPx(spot.price), roundPx(spot.price), roundPx(spot.price), 0]]
+    };
+  }
+  const futRef = Number(parsed.regularMarketPrice) || parsed.candles[parsed.candles.length - 1][4];
+  const cachedBasis = spotBasisCache.get(kind);
+  const basis = (!isHistRange && Number.isFinite(futRef))
+    ? (spot.price - futRef)
+    : (cachedBasis && Number.isFinite(cachedBasis.basis) ? cachedBasis.basis : (Number.isFinite(futRef) ? (spot.price - futRef) : 0));
+  if (!isHistRange) {
+    spotBasisCache.set(kind, {
+      ts: Date.now(),
+      basis,
+      prevClose: Number.isFinite(parsed.previousClose) ? roundPx(parsed.previousClose + basis) : null
+    });
+  }
+  const shifted = parsed.candles.map(c => [
+    c[0],
+    roundPx(c[1] + basis),
+    roundPx(c[2] + basis),
+    roundPx(c[3] + basis),
+    roundPx(c[4] + basis),
+    c[5]
+  ]);
+
+  const stepSec = parseIntervalSeconds(interval);
+  const marketClosed = isSpotMetalWeekendClosed();
+  if (!isHistRange && stepSec <= 3600 && !marketClosed) {
+    for (const lb of (spotLiveBars[kind] || [])) {
+      const bucketTs = Math.floor(lb[0] / stepSec) * stepSec;
+      const tail = shifted[shifted.length - 1];
+      if (!tail || bucketTs > tail[0]) {
+        const o = tail ? tail[4] : roundPx(lb[1]);
+        shifted.push([bucketTs, o, roundPx(Math.max(o, lb[2])), roundPx(Math.min(o, lb[3])), roundPx(lb[4]), 0]);
+      } else if (bucketTs === tail[0]) {
+        tail[4] = roundPx(lb[4]);
+        tail[2] = roundPx(Math.max(tail[2], lb[2]));
+        tail[3] = roundPx(Math.min(tail[3], lb[3]));
+      }
+    }
+    const curBucket = Math.floor(Date.now() / 1000 / stepSec) * stepSec;
+    const tail = shifted[shifted.length - 1];
+    const sp = roundPx(spot.price);
+    if (!tail || curBucket > tail[0]) {
+      const o = tail ? tail[4] : sp;
+      shifted.push([curBucket, o, Math.max(o, sp), Math.min(o, sp), sp, 0]);
+    } else if (curBucket === tail[0]) {
+      tail[4] = sp;
+      tail[2] = Math.max(tail[2], sp);
+      tail[3] = Math.min(tail[3], sp);
+    }
+  }
+
+  return {
+    symbol: kind + 'USD',
+    currency: 'USD',
+    exchangeName: 'SPOT',
+    regularMarketPrice: roundPx(spot.price),
+    previousClose: Number.isFinite(parsed.previousClose) ? roundPx(parsed.previousClose + basis) : roundPx(shifted[0][1]),
+    events: parsed.events || [],
+    candles: shifted
   };
 }
 
@@ -260,7 +436,8 @@ function formatSymbol(sym) {
 }
 
 function initData() {
-  const files = fs.readdirSync(DATA_DIR);
+  let files = [];
+  try { files = fs.readdirSync(DATA_DIR); } catch { return; }
   for (const f of files) {
     if (f.endsWith('.csv') || f.endsWith('.txt')) {
       const symbol = formatSymbol(f);
@@ -288,8 +465,8 @@ const server = http.createServer((req, res) => {
 
   // CORS headers
   res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Auth-Token');
 
   if (req.method === 'OPTIONS') {
     res.writeHead(204);
@@ -366,8 +543,9 @@ const server = http.createServer((req, res) => {
   if (pathname === '/api/binance/klines') {
     const symbol = (parsedUrl.query.symbol || 'BTCUSDT').toUpperCase();
     const interval = parsedUrl.query.interval || '15m';
-    const limit = Math.min(1000, parseInt(parsedUrl.query.limit, 10) || 500);
     const market = String(parsedUrl.query.market || 'spot').toLowerCase();
+    const maxLim = market === 'usdm' ? 1500 : 1000;
+    const limit = Math.min(maxLim, parseInt(parsedUrl.query.limit, 10) || 500);
     const startTime = parsedUrl.query.startTime ? `&startTime=${encodeURIComponent(parsedUrl.query.startTime)}` : '';
     const endTime = parsedUrl.query.endTime ? `&endTime=${encodeURIComponent(parsedUrl.query.endTime)}` : '';
     let binanceUrl = `https://api.binance.com/api/v3/klines?symbol=${encodeURIComponent(symbol)}&interval=${encodeURIComponent(interval)}&limit=${limit}${startTime}${endTime}`;
@@ -1040,26 +1218,36 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  // API: Yahoo Finance Chart Proxy (Forex, Commodities, Indian Stocks / Indices)
+  // API: Yahoo Finance Chart Proxy (Forex, Commodities, Indian Stocks / Indices, + Live Spot XAU/XAG + period1/period2 paging)
   if (pathname === '/api/yahoo/chart') {
     const symbol = String(parsedUrl.query.symbol || 'EURUSD=X').trim();
     const interval = String(parsedUrl.query.interval || '15m').trim();
     const range = String(parsedUrl.query.range || '1mo').trim();
-    const includePrePost = String(parsedUrl.query.includePrePost || 'false') === 'true' ? 'true' : 'false';
-    const cacheKey = `${symbol}|${interval}|${range}|${includePrePost}`;
+    const p1 = parsedUrl.query.period1 ? Number(parsedUrl.query.period1) : null;
+    const p2 = parsedUrl.query.period2 ? Number(parsedUrl.query.period2) : null;
+    const isHistRange = Number.isFinite(p1) && Number.isFinite(p2) && p2 > p1;
+    const rawPrePost = String(parsedUrl.query.includePrePost || '').trim();
+    const autoPrePost = (symbol.endsWith('=F') || symbol.endsWith('=X') || resolveSpotMetalKind(symbol)) ? 'true' : 'false';
+    const includePrePost = rawPrePost === 'true' ? 'true' : (rawPrePost === 'false' && !resolveSpotMetalKind(symbol) && !symbol.endsWith('=F') && !symbol.endsWith('=X') ? 'false' : autoPrePost);
+    const cacheKey = `${symbol}|${interval}|${range}|${p1 || ''}|${p2 || ''}|${includePrePost}`;
     const cached = yahooChartCache.get(cacheKey);
-    const isIndianLive = symbol.endsWith('.NS') || symbol.endsWith('.BO') || symbol.startsWith('^NSE');
-    const ttlMs = isIndianLive ? 1500 : 3000;
+    const ttlMs = isHistRange ? 60000 : 1000;
     if (cached && (Date.now() - cached.ts) < ttlMs) {
       res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
       res.end(cached.body);
       return;
     }
 
-    const yahooUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=${encodeURIComponent(interval)}&range=${encodeURIComponent(range)}&includePrePost=${includePrePost}&events=div%2Csplit`;
-    fetchHttpsJson(yahooUrl)
-      .then((json) => {
-        const parsed = parseYahooChartPayload(json, symbol);
+    const spotKind = resolveSpotMetalKind(symbol);
+    const yUrl = isHistRange
+      ? `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=${encodeURIComponent(interval)}&period1=${Math.floor(p1)}&period2=${Math.floor(p2)}&includePrePost=${includePrePost}&events=div%2Csplit`
+      : `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=${encodeURIComponent(interval)}&range=${encodeURIComponent(range)}&includePrePost=${includePrePost}&events=div%2Csplit`;
+    const chartPromise = spotKind
+      ? buildSpotMetalChart(spotKind, interval, range, p1, p2)
+      : fetchHttpsJson(yUrl).then((json) => parseYahooChartPayload(json, symbol));
+
+    chartPromise
+      .then((parsed) => {
         if (!parsed || parsed.candles.length === 0) {
           res.writeHead(404, { 'Content-Type': 'application/json' });
           res.end(JSON.stringify({ error: 'No chart data from Yahoo', symbol }));
@@ -1161,6 +1349,13 @@ const server = http.createServer((req, res) => {
             quoteType: item.quoteType || 'EQUITY',
             exchDisp: item.exchDisp || item.exchange || ''
           }));
+        const qU = q.toUpperCase();
+        if ((qU.includes('XAU') || qU.includes('GOLD')) && !items.some(i => i.symbol === 'XAUUSD')) {
+          items.unshift({ symbol: 'XAUUSD', shortname: 'XAU/USD (Spot Gold)', longname: 'Gold Spot / US Dollar', quoteType: 'CURRENCY', exchDisp: 'SPOT' });
+        }
+        if ((qU.includes('XAG') || qU.includes('SILVER')) && !items.some(i => i.symbol === 'XAGUSD')) {
+          items.unshift({ symbol: 'XAGUSD', shortname: 'XAG/USD (Spot Silver)', longname: 'Silver Spot / US Dollar', quoteType: 'CURRENCY', exchDisp: 'SPOT' });
+        }
         const body = JSON.stringify(items);
         yahooSearchCache.set(cacheKey, { ts: Date.now(), body });
         if (yahooSearchCache.size > 400) {
@@ -1187,9 +1382,10 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  // API: Yahoo Finance Lightweight Multi-Symbol Quotes (for Watchlist / Home Ticker)
+  // API: Yahoo Finance Lightweight Multi-Symbol Quotes (for Watchlist / Home Ticker / 1s Live Chart Ticks)
   if (pathname === '/api/yahoo/quotes') {
     const rawSyms = String(parsedUrl.query.symbols || '').trim();
+    const isLive = parsedUrl.query.live === '1';
     const symList = rawSyms.split(',').map(s => s.trim()).filter(Boolean).slice(0, 150);
     if (symList.length === 0) {
       res.writeHead(200, { 'Content-Type': 'application/json' });
@@ -1198,11 +1394,48 @@ const server = http.createServer((req, res) => {
     }
 
     runWithConcurrency(symList, 10, async (sym) => {
-      const cached = yahooQuoteCache.get(sym);
-      if (cached && (Date.now() - cached.ts) < 20000) {
+      const cacheKey = isLive ? `LIVE:${sym}` : sym;
+      const cached = yahooQuoteCache.get(cacheKey);
+      const ttlMs = isLive ? 900 : 8000;
+      if (cached && (Date.now() - cached.ts) < ttlMs) {
         return cached.data;
       }
-      const qUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?interval=1d&range=5d&includePrePost=false`;
+
+      const spotKind = resolveSpotMetalKind(sym);
+      if (spotKind) {
+        try {
+          const spot = await fetchSpotMetalPrice(spotKind);
+          const dec = spotKind === 'XAU' ? 2 : 3;
+          const px = Number(spot.price.toFixed(dec));
+          let basisInfo = spotBasisCache.get(spotKind);
+          if (!basisInfo || (Date.now() - basisInfo.ts) > 60000) {
+            try {
+              const futSym = spotKind === 'XAU' ? 'GC=F' : 'SI=F';
+              const j = await fetchHttpsJson(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(futSym)}?interval=1d&range=5d&includePrePost=true`);
+              const p = parseYahooChartPayload(j, futSym);
+              if (p) {
+                const futPx = Number(p.regularMarketPrice) || (p.candles.length ? p.candles[p.candles.length - 1][4] : px);
+                const basis = px - futPx;
+                const refPrev = p.candles.length >= 2 ? p.candles[p.candles.length - 2][4] : p.previousClose;
+                basisInfo = { ts: Date.now(), basis, prevClose: Number.isFinite(refPrev) ? Number((refPrev + basis).toFixed(dec)) : px };
+                spotBasisCache.set(spotKind, basisInfo);
+              }
+            } catch {}
+          }
+          const prevClose = (basisInfo && Number.isFinite(basisInfo.prevClose)) ? basisInfo.prevClose : px;
+          const changePct = prevClose ? ((px - prevClose) / prevClose) * 100 : 0;
+          const item = { symbol: sym, price: px, prevClose, changePct, volume: 0, currency: 'USD', live: true };
+          yahooQuoteCache.set(cacheKey, { ts: Date.now(), data: item });
+          return item;
+        } catch (err) {
+          if (cached && cached.data) return cached.data;
+          return { symbol: sym, price: null, prevClose: null, changePct: null, volume: 0, error: err.message };
+        }
+      }
+
+      const qUrl = isLive
+        ? `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?interval=1m&range=1d&includePrePost=true`
+        : `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?interval=1d&range=5d&includePrePost=false`;
       for (let attempt = 0; attempt < 2; attempt++) {
         try {
           const json = await fetchHttpsJson(qUrl);
@@ -1210,13 +1443,13 @@ const server = http.createServer((req, res) => {
           if (!parsed) return { symbol: sym, price: null, prevClose: null, changePct: null, volume: 0 };
           const price = parsed.regularMarketPrice;
           let prevClose = parsed.previousClose;
-          if (parsed.candles.length >= 2) {
+          if (!isLive && parsed.candles.length >= 2) {
             prevClose = parsed.candles[parsed.candles.length - 2][4];
           }
           const lastCandleVol = parsed.candles.length ? (parsed.candles[parsed.candles.length - 1][5] || 0) : 0;
           const changePct = (price !== null && prevClose) ? ((price - prevClose) / prevClose) * 100 : 0;
           const item = { symbol: sym, price, prevClose, changePct, volume: lastCandleVol, currency: parsed.currency || '' };
-          yahooQuoteCache.set(sym, { ts: Date.now(), data: item });
+          yahooQuoteCache.set(cacheKey, { ts: Date.now(), data: item });
           return item;
         } catch (err) {
           if (attempt === 0) {
@@ -1300,23 +1533,18 @@ const server = http.createServer((req, res) => {
   }
 
   // ==========================================
-  // AUTH & FREE/PRO ACCOUNT APIs (Google OAuth + Cloud Sync)
+  // AUTH & FREE/PRO ACCOUNT APIs (Google OAuth + Cloud Sync via Firebase Cloud Firestore)
   // ==========================================
-  function loadUsersStore() {
-    try {
-      if (fs.existsSync(USERS_DB_FILE)) {
-        return JSON.parse(fs.readFileSync(USERS_DB_FILE, 'utf8') || '{}');
-      }
-    } catch (e) {}
-    return { users: {}, sessions: {} };
-  }
-
-  function saveUsersStore(store) {
-    try {
-      fs.writeFileSync(USERS_DB_FILE, JSON.stringify(store, null, 2), 'utf8');
-    } catch (e) {
-      console.error('[UsersStore] save error:', e.message);
-    }
+  if (pathname === '/api/db/health' && req.method === 'GET') {
+    loadLocalEnv();
+    dbHealthCheck().then((health) => {
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
+      res.end(JSON.stringify(health));
+    }).catch((err) => {
+      res.writeHead(500, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: false, error: err.message }));
+    });
+    return;
   }
 
   function readJsonBody(request) {
@@ -1386,14 +1614,12 @@ const server = http.createServer((req, res) => {
     };
   }
 
-  function upsertGoogleUserAndCreateSession(claims) {
-    const store = loadUsersStore();
-    store.users = store.users || {};
-    store.sessions = store.sessions || {};
+  async function upsertGoogleUserAndCreateSession(claims) {
     const email = String(claims.email || '').toLowerCase();
     const uid = 'g_' + String(claims.sub || crypto.createHash('sha256').update(email).digest('hex').slice(0, 16));
-    const existing = store.users[uid] || {};
+    const existing = (await dbGetUser(uid)) || {};
     const user = {
+      ...existing,
       id: uid,
       email,
       name: claims.name || email.split('@')[0] || 'Trader',
@@ -1405,17 +1631,16 @@ const server = http.createServer((req, res) => {
       watchlist: existing.watchlist || null,
       journal: existing.journal || null
     };
-    store.users[uid] = user;
+    await dbSaveUser(user);
     const sessionToken = crypto.randomBytes(24).toString('hex');
-    store.sessions[sessionToken] = uid;
-    saveUsersStore(store);
+    await dbCreateSession(sessionToken, uid);
     return { token: sessionToken, user: sanitizeUserForClient(user) };
   }
 
   if (pathname === '/api/auth/google' && req.method === 'POST') {
     readJsonBody(req).then(async (body) => {
       const claims = await verifyGoogleIdToken(body.credential);
-      const result = upsertGoogleUserAndCreateSession(claims);
+      const result = await upsertGoogleUserAndCreateSession(claims);
       res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
       res.end(JSON.stringify({ ok: true, ...result }));
     }).catch((err) => {
@@ -1431,7 +1656,7 @@ const server = http.createServer((req, res) => {
       if (!accessToken) throw new Error('Missing Google access token');
       const info = await fetchHttpsJson('https://www.googleapis.com/oauth2/v3/userinfo?access_token=' + encodeURIComponent(accessToken));
       if (!info || !info.sub || !info.email) throw new Error('Could not verify Google user profile');
-      const result = upsertGoogleUserAndCreateSession(info);
+      const result = await upsertGoogleUserAndCreateSession(info);
       res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
       res.end(JSON.stringify({ ok: true, ...result }));
     }).catch((err) => {
@@ -1442,19 +1667,16 @@ const server = http.createServer((req, res) => {
   }
 
   if (pathname === '/api/auth/email' && req.method === 'POST') {
-    readJsonBody(req).then((body) => {
+    readJsonBody(req).then(async (body) => {
       const email = String(body.email || '').trim().toLowerCase();
       const name = String(body.name || '').trim() || email.split('@')[0] || 'Trader';
       const password = String(body.password || '');
       if (!email || !email.includes('@')) throw new Error('Valid email address is required');
       if (password.length < 4) throw new Error('Password must be at least 4 characters');
 
-      const store = loadUsersStore();
-      store.users = store.users || {};
-      store.sessions = store.sessions || {};
       const uid = 'e_' + crypto.createHash('sha256').update(email).digest('hex').slice(0, 16);
       const passHash = crypto.createHash('sha256').update(password).digest('hex');
-      const existing = store.users[uid];
+      const existing = await dbGetUser(uid);
       if (existing && existing.passHash && existing.passHash !== passHash) {
         throw new Error('Incorrect password for this email');
       }
@@ -1471,10 +1693,9 @@ const server = http.createServer((req, res) => {
         watchlist: null,
         journal: null
       };
-      store.users[uid] = user;
+      await dbSaveUser(user);
       const sessionToken = crypto.randomBytes(24).toString('hex');
-      store.sessions[sessionToken] = uid;
-      saveUsersStore(store);
+      await dbCreateSession(sessionToken, uid);
       res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
       res.end(JSON.stringify({ ok: true, token: sessionToken, user: sanitizeUserForClient(user) }));
     }).catch((err) => {
@@ -1486,16 +1707,18 @@ const server = http.createServer((req, res) => {
 
   if (pathname === '/api/auth/session' && req.method === 'GET') {
     const token = String(parsedUrl.query.token || req.headers['x-auth-token'] || '');
-    const store = loadUsersStore();
-    const uid = store.sessions && store.sessions[token];
-    const user = uid && store.users && store.users[uid];
-    if (!user) {
-      res.writeHead(401, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ ok: false, error: 'Session not found' }));
-      return;
-    }
-    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
-    res.end(JSON.stringify({ ok: true, user: sanitizeUserForClient(user) }));
+    dbGetSessionUser(token).then((found) => {
+      if (!found || !found.user) {
+        res.writeHead(401, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: false, error: 'Session not found' }));
+        return;
+      }
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
+      res.end(JSON.stringify({ ok: true, user: sanitizeUserForClient(found.user) }));
+    }).catch((err) => {
+      res.writeHead(500, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: false, error: err.message }));
+    });
     return;
   }
 
@@ -1549,7 +1772,7 @@ const server = http.createServer((req, res) => {
   // STEP 3: Razorpay Standard Checkout - Verify HMAC-SHA256 Payment Signature
   if (pathname === '/api/verify-payment' && req.method === 'POST') {
     loadLocalEnv();
-    readJsonBody(req).then((body) => {
+    readJsonBody(req).then(async (body) => {
       const razorpay_order_id = String(body.razorpay_order_id || '').trim();
       const razorpay_payment_id = String(body.razorpay_payment_id || '').trim();
       const razorpay_signature = String(body.razorpay_signature || '').trim();
@@ -1586,19 +1809,19 @@ const server = http.createServer((req, res) => {
       let updatedUser = null;
       if (token) {
         try {
-          const store = loadUsersStore();
-          const uid = store.sessions && store.sessions[token];
-          const user = uid && store.users && store.users[uid];
-          if (user) {
+          const found = await dbGetSessionUser(token);
+          if (found && found.user) {
+            const user = found.user;
             user.plan = 'pro';
             user.proSince = new Date().toISOString();
             user.lastPaymentId = razorpay_payment_id;
             user.lastOrderId = razorpay_order_id;
-            store.users[uid] = user;
-            saveUsersStore(store);
+            await dbSaveUser(user);
             updatedUser = sanitizeUserForClient(user);
           }
-        } catch {}
+        } catch (err) {
+          console.error('[verify-payment DB update error]', err.message);
+        }
       }
 
       res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache', 'Access-Control-Allow-Origin': '*' });
@@ -1616,17 +1839,15 @@ const server = http.createServer((req, res) => {
   }
 
   if (pathname === '/api/auth/upgrade' && req.method === 'POST') {
-    readJsonBody(req).then((body) => {
+    readJsonBody(req).then(async (body) => {
       const token = String(body.token || '');
       const targetPlan = body.plan === 'free' ? 'free' : 'pro';
-      const store = loadUsersStore();
-      const uid = store.sessions && store.sessions[token];
-      const user = uid && store.users && store.users[uid];
-      if (!user) throw new Error('Please sign in first');
+      const found = await dbGetSessionUser(token);
+      if (!found || !found.user) throw new Error('Please sign in first');
+      const user = found.user;
       user.plan = targetPlan;
       user.proSince = targetPlan === 'pro' ? new Date().toISOString() : null;
-      store.users[uid] = user;
-      saveUsersStore(store);
+      await dbSaveUser(user);
       res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
       res.end(JSON.stringify({ ok: true, user: sanitizeUserForClient(user) }));
     }).catch((err) => {
@@ -1637,18 +1858,16 @@ const server = http.createServer((req, res) => {
   }
 
   if (pathname === '/api/auth/sync' && req.method === 'POST') {
-    readJsonBody(req).then((body) => {
+    readJsonBody(req).then(async (body) => {
       const token = String(body.token || '');
-      const store = loadUsersStore();
-      const uid = store.sessions && store.sessions[token];
-      const user = uid && store.users && store.users[uid];
-      if (!user) throw new Error('Please sign in first');
+      const found = await dbGetSessionUser(token);
+      if (!found || !found.user) throw new Error('Please sign in first');
+      const user = found.user;
       if (Array.isArray(body.watchlist)) user.watchlist = body.watchlist;
       if (Array.isArray(body.journal)) user.journal = body.journal;
       if (body.drawingsBySymbol && typeof body.drawingsBySymbol === 'object') user.drawingsBySymbol = body.drawingsBySymbol;
       if (Array.isArray(body.chartTemplates)) user.chartTemplates = body.chartTemplates;
-      store.users[uid] = user;
-      saveUsersStore(store);
+      await dbSaveUser(user);
       res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
       res.end(JSON.stringify({ ok: true, user: sanitizeUserForClient(user), syncedAt: new Date().toISOString() }));
     }).catch((err) => {
@@ -1757,8 +1976,13 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  // Serve static files
-  let filePath = path.join(DATA_DIR, pathname === '/' ? 'index.html' : pathname);
+  // Serve static files & SPA compliance routes
+  const legalSpaRoutes = new Set([
+    '/', '/about', '/about-us', '/contact', '/contact-us', '/terms', '/terms-and-conditions',
+    '/privacy', '/privacy-policy', '/refund', '/refund-policy',
+    '/cancellation-refund', '/pricing'
+  ]);
+  let filePath = path.join(DATA_DIR, legalSpaRoutes.has(pathname.toLowerCase()) ? 'index.html' : pathname);
   if (pathname === '/favicon.ico') {
     filePath = path.join(DATA_DIR, 'chartphisher_logo_icon.png');
   }
@@ -1794,10 +2018,14 @@ const server = http.createServer((req, res) => {
 
 initData();
 
-server.listen(PORT, () => {
-  console.log(`\n=================================================`);
-  console.log(` Chart Server is running on: http://localhost:${PORT}`);
-  console.log(` Available symbols: ${Object.keys(datasets).join(', ')}`);
-  console.log(`=================================================\n`);
-});
+if (require.main === module) {
+  server.listen(PORT, () => {
+    console.log(`\n=================================================`);
+    console.log(` Chart Server is running on: http://localhost:${PORT}`);
+    console.log(` Available symbols: ${Object.keys(datasets).join(', ')}`);
+    console.log(`=================================================\n`);
+  });
+}
+
+module.exports = (req, res) => server.emit('request', req, res);
 

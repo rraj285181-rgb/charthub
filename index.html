@@ -8939,19 +8939,19 @@
               <div class="bm-bottom"><span class="bm-price" data-bm-price="EURUSD=X">--</span><span class="bm-chg"
                   data-bm-chg="EURUSD=X">--%</span></div>
             </div>
-            <div class="bm-card" data-sym="GC=F">
+            <div class="bm-card" data-sym="XAUUSD">
               <div class="bm-top">
                 <div class="bm-sym-wrap"><span class="crypto-icon-badge"
                     style="width:20px;height:20px;background:#eab308;color:#000;font-size:9px;">Au</span><span
                     class="bm-name">XAU/USD</span></div>
-                <span class="bm-tag">Gold</span>
+                <span class="bm-tag">Gold Spot</span>
               </div>
               <div class="bm-spark-wrap"><svg class="bm-spark" viewBox="0 0 120 20" preserveAspectRatio="none">
                   <polyline fill="none" stroke="#089981" stroke-width="1.8" stroke-linecap="round"
                     stroke-linejoin="round" points="2,15 24,13 46,9 68,11 92,6 118,4" />
                 </svg></div>
-              <div class="bm-bottom"><span class="bm-price" data-bm-price="GC=F">--</span><span class="bm-chg"
-                  data-bm-chg="GC=F">--%</span></div>
+              <div class="bm-bottom"><span class="bm-price" data-bm-price="XAUUSD">--</span><span class="bm-chg"
+                  data-bm-chg="XAUUSD">--%</span></div>
             </div>
             <div class="bm-card" data-sym="^NSEI">
               <div class="bm-top">
@@ -10529,6 +10529,22 @@
             <div style="color: #787b86; font-size: 13px; padding: 16px;">Loading live financial news feeds...</div>
           </div>
         </section>
+
+        <!-- Razorpay & Merchant Compliance Footer -->
+        <footer id="cpLegalFooter" style="margin-top:26px;padding:18px 20px;background:#10141f;border:1px solid #1e2433;border-radius:12px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;font-size:12px;color:#94a3b8;">
+          <div style="display:flex;flex-direction:column;gap:4px;">
+            <div style="color:#f8fafc;font-weight:700;font-size:13px;">ChartPhisher <span style="color:#38bdf8;font-weight:600;font-size:11.5px;">· Multi-Chart Market Analytics Platform</span></div>
+            <div>Plans: Free (₹0) · Pro Monthly (₹499) · Pro Annual (₹1,999) · Support: <a href="mailto:rraj285181@gmail.com" style="color:#60a5fa;text-decoration:none;">rraj285181@gmail.com</a></div>
+          </div>
+          <nav aria-label="Legal &amp; Support Links" style="display:flex;flex-wrap:wrap;align-items:center;gap:14px;">
+            <a href="/about-us" data-open-policy="about" style="color:#cbd5e1;text-decoration:none;font-weight:600;">About Us</a>
+            <a href="/pricing" data-open-pricing="true" style="color:#cbd5e1;text-decoration:none;font-weight:600;">Pricing &amp; Plans</a>
+            <a href="/contact-us" data-open-policy="contact" style="color:#cbd5e1;text-decoration:none;font-weight:600;">Contact Us</a>
+            <a href="/terms" data-open-policy="terms" style="color:#cbd5e1;text-decoration:none;font-weight:600;">Terms &amp; Conditions</a>
+            <a href="/privacy-policy" data-open-policy="privacy" style="color:#cbd5e1;text-decoration:none;font-weight:600;">Privacy Policy</a>
+            <a href="/refund-policy" data-open-policy="refund" style="color:#cbd5e1;text-decoration:none;font-weight:600;">Refund &amp; Cancellation Policy</a>
+          </nav>
+        </footer>
       </div>
     </div>
   </div>
@@ -11540,8 +11556,8 @@
     </div>
 
     <!-- Jump to Bar / Cut point button -->
-    <button class="replay-btn" id="btnReplayJump"
-      title="Jump to Bar: Click on any candle to cut future bars and start replay">
+    <button class="replay-btn replay-btn-icon" id="btnReplayJump"
+      title="Cut / Jump to Bar: Click on any candle to start replay">
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <circle cx="6" cy="6" r="3"></circle>
         <circle cx="6" cy="18" r="3"></circle>
@@ -11549,13 +11565,17 @@
         <line x1="14.47" y1="14.48" x2="20" y2="20"></line>
         <line x1="8.12" y1="8.12" x2="12" y2="12"></line>
       </svg>
-      <span id="replayJumpText">Jump to Bar</span>
     </button>
 
     <!-- Date & Time Picker -->
     <div class="replay-date-wrap" title="Select exact start date/time for backtesting">
       <input type="datetime-local" class="replay-date-input" id="replayDateInput" />
-      <button class="replay-btn-small" id="btnReplayApplyDate" title="Jump to selected Date">Go</button>
+      <button class="replay-btn-small" id="btnReplayApplyDate" title="Jump to selected Date" aria-label="Jump to selected Date" style="display:inline-flex;align-items:center;justify-content:center;padding:4px 7px;">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="5" y1="12" x2="19" y2="12"></line>
+          <polyline points="12 5 19 12 12 19"></polyline>
+        </svg>
+      </button>
     </div>
 
     <div class="replay-sep"></div>
@@ -11591,8 +11611,7 @@
 
     <!-- Speed Selector -->
     <div class="replay-speed-wrap">
-      <span>Speed:</span>
-      <select class="replay-speed-select" id="replaySpeedSelect" title="Replay Speed">
+      <select class="replay-speed-select" id="replaySpeedSelect" title="Replay Speed" aria-label="Replay Speed">
         <option value="100">0.1s (10x)</option>
         <option value="250">0.25s (4x)</option>
         <option value="500">0.5s (2x)</option>
@@ -13455,6 +13474,104 @@ sell = crossunder(ema9, ema21);
             </div>
           </div>
         </div>
+        <div style="margin-top:12px;padding-top:10px;border-top:1px solid #1e2433;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px;font-size:11.5px;color:#94a3b8;">
+          <a href="/about-us" data-open-policy="about" style="color:#94a3b8;text-decoration:none;">About Us</a>
+          <span>·</span>
+          <a href="/contact-us" data-open-policy="contact" style="color:#94a3b8;text-decoration:none;">Contact Us</a>
+          <span>·</span>
+          <a href="/terms" data-open-policy="terms" style="color:#94a3b8;text-decoration:none;">Terms &amp; Conditions</a>
+          <span>·</span>
+          <a href="/privacy-policy" data-open-policy="privacy" style="color:#94a3b8;text-decoration:none;">Privacy Policy</a>
+          <span>·</span>
+          <a href="/refund-policy" data-open-policy="refund" style="color:#94a3b8;text-decoration:none;">Refund &amp; Cancellation Policy</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Legal, Compliance & Contact Policies Modal (Razorpay Verification) -->
+  <div class="modal-backdrop" id="legalPolicyModal">
+    <div class="modal-box" style="width:min(760px,95vw);max-width:760px;">
+      <div class="modal-head">
+        <span style="display:flex;align-items:center;gap:8px;">
+          <img src="chartphisher_logo_icon.png" alt="ChartPhisher" width="20" height="20" style="object-fit:contain;" onerror="this.style.display='none'" />
+          <span id="legalPolicyModalTitle">ChartPhisher Policies &amp; Support</span>
+        </span>
+        <button type="button" class="tv-btn" id="btnCloseLegalPolicyModal" style="padding:3px 9px;">✕</button>
+      </div>
+      <div class="modal-body" style="max-height:78vh;overflow-y:auto;line-height:1.6;color:#cbd5e1;font-size:13px;">
+        <div id="legalPolicyTabs" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid #1e2433;">
+          <button type="button" class="tv-btn" data-policy-tab="about">About Us</button>
+          <button type="button" class="tv-btn" data-policy-tab="contact">Contact Us</button>
+          <button type="button" class="tv-btn" data-policy-tab="terms">Terms &amp; Conditions</button>
+          <button type="button" class="tv-btn" data-policy-tab="privacy">Privacy Policy</button>
+          <button type="button" class="tv-btn" data-policy-tab="refund">Refund &amp; Cancellation Policy</button>
+        </div>
+
+        <section data-policy-panel="about" style="display:none;">
+          <h3 style="color:#f8fafc;font-size:16px;margin:0 0 10px;">About Us — ChartPhisher</h3>
+          <p><strong>ChartPhisher</strong> is a web-based multi-asset financial charting, technical analysis, and market research SaaS platform built for traders, analysts, and learners.</p>
+          <ul style="padding-left:18px;display:grid;gap:6px;">
+            <li><strong>What Our Software Offers:</strong> Real-time charting across Crypto, Spot Gold/Silver, Indian NSE Stocks &amp; Indices, US Equities, Forex, ETFs, Futures, and Bonds with up to 16 synchronized chart grids.</li>
+            <li><strong>Pro Analytics Toolkit:</strong> 108+ technical indicators, 32+ drawing tools, Bar Replay backtesting, Multi-Asset Screeners, Trade Journal, Paper Trading simulator, and Telegram/Discord price alerts.</li>
+            <li><strong>Subscription Tiers:</strong> Free Plan (₹0) for essential charting; ChartPhisher Pro Monthly (₹499 INR) and Pro Annual (₹1,999 INR) for full multi-grid layouts, cloud sync, and pro indicators.</li>
+            <li><strong>Educational Software Only:</strong> ChartPhisher is strictly a charting and software analytics provider—not an investment advisory or brokerage service.</li>
+          </ul>
+        </section>
+
+        <section data-policy-panel="contact" style="display:none;">
+          <h3 style="color:#f8fafc;font-size:16px;margin:0 0 10px;">Contact Us — ChartPhisher</h3>
+          <p>We provide real-time multi-chart market analytics, watchlists, indicators, and trade journaling tools.</p>
+          <div style="background:#0a0e17;border:1px solid #1e2433;border-radius:10px;padding:14px 16px;margin:12px 0;display:grid;gap:8px;">
+            <div><strong style="color:#f8fafc;">Merchant / Brand Name:</strong> ChartPhisher</div>
+            <div><strong style="color:#f8fafc;">Product Type:</strong> Digital SaaS Web Application (Instant Online Access)</div>
+            <div><strong style="color:#f8fafc;">Support Email:</strong> <a href="mailto:rraj285181@gmail.com" style="color:#38bdf8;text-decoration:none;">rraj285181@gmail.com</a></div>
+            <div><strong style="color:#f8fafc;">Operating Country:</strong> India</div>
+            <div><strong style="color:#f8fafc;">Support Hours:</strong> Monday – Saturday, 10:00 AM – 7:00 PM IST (Response within 24–48 business hours)</div>
+            <div><strong style="color:#f8fafc;">Subscription Pricing:</strong> Free (₹0), Pro Monthly (₹499 INR), Pro Annual (₹1,999 INR)</div>
+          </div>
+          <p>For billing help, refund inquiries, or technical assistance, email us with your registered Google email address and Razorpay Order/Payment ID.</p>
+        </section>
+
+        <section data-policy-panel="terms" style="display:none;">
+          <h3 style="color:#f8fafc;font-size:16px;margin:0 0 10px;">Terms &amp; Conditions</h3>
+          <p><strong>Last Updated:</strong> December 2026</p>
+          <p>By accessing or purchasing a subscription on <strong>ChartPhisher</strong>, you agree to be bound by these Terms &amp; Conditions:</p>
+          <ul style="padding-left:18px;display:grid;gap:6px;">
+            <li><strong>Nature of Service:</strong> ChartPhisher provides financial charting, technical indicators, market data visualization, screeners, and trade journaling software as an online digital service.</li>
+            <li><strong>No Investment Advice:</strong> All market feeds, charts, screeners, and analytical tools are strictly for informational and educational purposes. ChartPhisher is not a SEBI-registered investment advisor or broker, and nothing on this platform constitutes financial, buy/sell, or tax advice.</li>
+            <li><strong>Accounts &amp; Pricing:</strong> Users can use the Free Plan (₹0) or upgrade to ChartPhisher Pro Monthly (₹499 INR) or Pro Annual (₹1,999 INR). Pro features activate immediately upon verified Razorpay payment for the signed-in account.</li>
+            <li><strong>Fair Use:</strong> Account sharing, automated scraping, or attempts to bypass authentication or payment verification are prohibited and may lead to account suspension.</li>
+            <li><strong>Limitation of Liability:</strong> Real-time external market feeds are displayed on an "as-is" basis; ChartPhisher is not liable for trading losses, third-party data delays, or internet interruptions.</li>
+            <li><strong>Governing Law:</strong> These terms are governed by the laws of India.</li>
+          </ul>
+        </section>
+
+        <section data-policy-panel="privacy" style="display:none;">
+          <h3 style="color:#f8fafc;font-size:16px;margin:0 0 10px;">Privacy Policy</h3>
+          <p><strong>Last Updated:</strong> December 2026</p>
+          <p>ChartPhisher respects your privacy and handles personal data transparently:</p>
+          <ul style="padding-left:18px;display:grid;gap:6px;">
+            <li><strong>Information We Collect:</strong> When you sign in with Google, we store your name, email address, profile avatar URL, saved watchlists, chart layouts, and trade journal entries solely to provide account continuity.</li>
+            <li><strong>Payment Information Security:</strong> All Pro plan payments are securely processed through <strong>Razorpay Standard Checkout</strong>. ChartPhisher verifies transactions server-side using Razorpay Order IDs, Payment IDs, and cryptographic <code>HMAC-SHA256</code> signatures. We never collect, see, or store your debit/credit card numbers, CVV, UPI PIN, or netbanking passwords.</li>
+            <li><strong>Local Storage &amp; Preferences:</strong> Browser storage is used for session tokens, UI layout preferences, and custom watchlists/drawings.</li>
+            <li><strong>No Data Selling:</strong> We never sell, rent, or trade your personal information or email address to third parties.</li>
+            <li><strong>Data Deletion &amp; Questions:</strong> You can request deletion of your ChartPhisher account data anytime by emailing <a href="mailto:rraj285181@gmail.com" style="color:#38bdf8;text-decoration:none;">rraj285181@gmail.com</a>.</li>
+          </ul>
+        </section>
+
+        <section data-policy-panel="refund" style="display:none;">
+          <h3 style="color:#f8fafc;font-size:16px;margin:0 0 10px;">Cancellation &amp; Refund Policy</h3>
+          <p><strong>Last Updated:</strong> December 2026</p>
+          <p>Because ChartPhisher Pro is a digital software subscription with immediate access upon payment verification, our policy covers fair cancellation and refunds:</p>
+          <ul style="padding-left:18px;display:grid;gap:6px;">
+            <li><strong>Instant Digital Fulfillment:</strong> No physical shipping applies. Pro features unlock online immediately after successful Razorpay payment verification.</li>
+            <li><strong>Cancellation:</strong> You may discontinue using Pro or avoid renewing your subscription anytime with zero cancellation fees; access remains active until the end of the paid period.</li>
+            <li><strong>Refund Eligibility (7-Day Window):</strong> Full refunds are granted within <strong>7 days</strong> of purchase in cases of duplicate/accidental double charges, unauthorized transaction confirmed by Razorpay, or verified technical failure where Pro access was not activated.</li>
+            <li><strong>Refund Processing Time:</strong> Approved refunds are initiated via Razorpay and credited back to your original payment method (UPI/card/netbanking) within <strong>5–7 business days</strong>.</li>
+            <li><strong>How to Request a Refund:</strong> Email <a href="mailto:rraj285181@gmail.com" style="color:#38bdf8;text-decoration:none;">rraj285181@gmail.com</a> with your registered email, Razorpay Payment ID, and transaction date.</li>
+          </ul>
+        </section>
       </div>
     </div>
   </div>
@@ -13839,7 +13956,7 @@ sell = crossunder(ema9, ema21);
       timezone: 'UTC',
       showSessions: false,
       drawingsBySymbol: {},
-      watchlist: ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', '^NSEI', '^GSPC', 'RELIANCE.NS', 'TCS.NS', 'AAPL', 'NVDA', 'ASML.AS', '7203.T', 'SPY', 'NIFTYBEES.NS', 'EURUSD=X', 'USDINR=X', 'GC=F', 'CL=F', 'ES=F', 'NQ=F', 'ZN=F', '^TNX'],
+      watchlist: ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', '^NSEI', '^GSPC', 'RELIANCE.NS', 'TCS.NS', 'AAPL', 'NVDA', 'ASML.AS', '7203.T', 'SPY', 'NIFTYBEES.NS', 'EURUSD=X', 'USDINR=X', 'XAUUSD', 'CL=F', 'ES=F', 'NQ=F', 'ZN=F', '^TNX'],
       watchlistOpen: false,
       watchlistTab: 'all',
       watchlistQuotes: {},
@@ -13932,10 +14049,10 @@ sell = crossunder(ema9, ema21);
         this.backtestSignals = [];
         this.candles = [];
 
-        // Viewport
+        // Viewport (negative scrollOffset creates open right margin up to halfway+)
         this.candleWidth = 8;
         this.candleGap = 2.5;
-        this.scrollOffset = 0;
+        this.scrollOffset = -18;
         this.isDragging = false;
         this.dragStartX = 0;
         this.dragStartY = 0;
@@ -14106,8 +14223,9 @@ sell = crossunder(ema9, ema21);
               const gapRatio = targetStep >= 5 ? 0.24 : 0;
               this.candleWidth = Math.max(2, Math.min(50, targetStep * (1 - gapRatio)));
               this.candleGap = this.candleWidth >= 3 ? Math.max(1, targetStep * gapRatio) : 0;
+              const minScroll = this.getMinScroll(chartW, targetStep);
               const maxScroll = Math.max(0, total - 2);
-              this.scrollOffset = Math.max(0, Math.min(maxScroll, Math.round(total - 1 - ci2)));
+              this.scrollOffset = Math.max(minScroll, Math.min(maxScroll, Math.round(total - 1 - ci2)));
             } else {
               this.zoomChart(1.35);
             }
@@ -14185,13 +14303,15 @@ sell = crossunder(ema9, ema21);
           const newGap = newWidth >= 3 ? Math.max(1, newWidth * 0.25) : 0;
           const newStep = newWidth + newGap;
 
-          const candleOffset = (chartW - mouseX) / Math.max(0.001, oldStep);
-          const newCandleOffset = (chartW - mouseX) / Math.max(0.001, newStep);
+          const minScroll = this.getMinScroll(chartW, newStep);
+          const canvasChartW = chartW;
+          const candleOffset = (canvasChartW - mouseX) / Math.max(0.001, oldStep);
+          const newCandleOffset = (canvasChartW - mouseX) / Math.max(0.001, newStep);
 
           this.candleWidth = newWidth;
           this.candleGap = newGap;
 
-          this.scrollOffset = Math.max(0, Math.min(maxScroll, this.scrollOffset + Math.round(candleOffset - newCandleOffset)));
+          this.scrollOffset = Math.max(minScroll, Math.min(maxScroll, this.scrollOffset + Math.round(candleOffset - newCandleOffset)));
           this.render();
         }
       }
@@ -14289,8 +14409,9 @@ sell = crossunder(ema9, ema21);
       }
 
       scrollBy(delta) {
+        const minScroll = this.getMinScroll();
         const maxScroll = Math.max(0, this.candles.length - 2);
-        this.scrollOffset = Math.max(0, Math.min(maxScroll, this.scrollOffset + delta));
+        this.scrollOffset = Math.max(minScroll, Math.min(maxScroll, this.scrollOffset + delta));
         this.render();
       }
 
@@ -14325,9 +14446,9 @@ sell = crossunder(ema9, ema21);
       }
 
       resetView() {
-        this.scrollOffset = 0;
         this.candleWidth = 8;
         this.candleGap = 2.5;
+        this.scrollOffset = this.getDefaultRightShiftOffset();
         this.scrollAccum = 0;
         this.autoPriceScale = true;
         this.manualMinT = null;
@@ -14415,7 +14536,7 @@ sell = crossunder(ema9, ema21);
         } else {
           this.cellEl.classList.remove('has-candles');
         }
-        this.scrollOffset = 0;
+        this.scrollOffset = this.getDefaultRightShiftOffset();
         this.rebindDrawings();
         this.render();
       }
@@ -14517,28 +14638,44 @@ sell = crossunder(ema9, ema21);
         });
       }
 
+      getMinScroll(canvasChartW = (this.width - this.priceScaleWidth), step = (this.candleWidth + (this.candleWidth >= 3 ? this.candleGap : 0))) {
+        const usableW = Math.max(200, canvasChartW || 600);
+        const s = Math.max(0.5, step || 10.5);
+        return -Math.max(12, Math.floor((usableW * 0.78) / s));
+      }
+
+      getDefaultRightShiftOffset() {
+        const step = Math.max(1, this.candleWidth + (this.candleWidth >= 3 ? this.candleGap : 0));
+        const canvasChartW = Math.max(300, (this.width || window.innerWidth || 1000) - this.priceScaleWidth);
+        return -Math.max(10, Math.floor((canvasChartW * 0.45) / step));
+      }
+
       xToCandleIndex(x) {
-        const chartW = this.width - this.priceScaleWidth;
+        const canvasChartW = this.width - this.priceScaleWidth;
         const step = this.candleWidth + (this.candleWidth >= 3 ? this.candleGap : 0);
         const candles = (app.replay && app.replay.isSelectingCut) ? this.candles : this.getActiveCandles();
         const total = candles.length;
         if (total === 0) return 0;
+        const minScroll = this.getMinScroll(canvasChartW, step);
         const maxScroll = Math.max(0, total - 2);
-        const scrollOffset = Math.max(0, Math.min(this.scrollOffset, maxScroll));
-        const endIndex = Math.min(total - 1, total - 1 - scrollOffset);
-        return endIndex - (chartW - x) / Math.max(0.001, step) + 0.5;
+        const scrollOffset = Math.max(minScroll, Math.min(maxScroll, this.scrollOffset));
+        const plotRightX = scrollOffset < 0 ? Math.max(80, canvasChartW - (-scrollOffset) * step) : canvasChartW;
+        const endIndex = Math.min(total - 1, total - 1 - Math.max(0, scrollOffset));
+        return endIndex - (plotRightX - x) / Math.max(0.001, step) + 0.5;
       }
 
       candleIndexToX(ci) {
-        const chartW = this.width - this.priceScaleWidth;
+        const canvasChartW = this.width - this.priceScaleWidth;
         const step = this.candleWidth + (this.candleWidth >= 3 ? this.candleGap : 0);
         const candles = (app.replay && app.replay.isSelectingCut) ? this.candles : this.getActiveCandles();
         const total = candles.length;
         if (total === 0) return 0;
+        const minScroll = this.getMinScroll(canvasChartW, step);
         const maxScroll = Math.max(0, total - 2);
-        const scrollOffset = Math.max(0, Math.min(this.scrollOffset, maxScroll));
-        const endIndex = Math.min(total - 1, total - 1 - scrollOffset);
-        return chartW - (endIndex - ci + 0.5) * step;
+        const scrollOffset = Math.max(minScroll, Math.min(maxScroll, this.scrollOffset));
+        const plotRightX = scrollOffset < 0 ? Math.max(80, canvasChartW - (-scrollOffset) * step) : canvasChartW;
+        const endIndex = Math.min(total - 1, total - 1 - Math.max(0, scrollOffset));
+        return plotRightX - (endIndex - ci + 0.5) * step;
       }
 
       resize() {
@@ -14680,9 +14817,10 @@ sell = crossunder(ema9, ema21);
         if (this.isDragging) {
           const dx = e.clientX - this.dragStartX;
           const step = this.candleWidth + (this.candleWidth >= 3 ? this.candleGap : 0);
+          const minScroll = this.getMinScroll(this.width - this.priceScaleWidth, step);
           const maxScroll = Math.max(0, activeCandles.length - 2);
           const candleDelta = Math.round(dx / Math.max(0.001, step));
-          this.scrollOffset = Math.max(0, Math.min(maxScroll, this.dragStartOffset + candleDelta));
+          this.scrollOffset = Math.max(minScroll, Math.min(maxScroll, this.dragStartOffset + candleDelta));
           if (!this.autoPriceScale) {
             const dy = e.clientY - this.dragStartY;
             const spanT = Math.max(1e-9, this.dragStartMaxT - this.dragStartMinT);
@@ -14962,17 +15100,18 @@ sell = crossunder(ema9, ema21);
           // Swipe left (dx > 0) -> chart moves left, viewing newer candles (scrollOffset decreases)
           this.scrollAccum -= dx;
 
+          const minScroll = this.getMinScroll(chartW, step);
           const candleDelta = Math.trunc(this.scrollAccum / Math.max(0.001, step));
           if (candleDelta !== 0) {
             this.scrollAccum -= candleDelta * step;
-            const newOffset = Math.max(0, Math.min(maxScroll, this.scrollOffset + candleDelta));
+            const newOffset = Math.max(minScroll, Math.min(maxScroll, this.scrollOffset + candleDelta));
             if (newOffset !== this.scrollOffset) {
               this.scrollOffset = newOffset;
               this.render();
             }
           }
 
-          if (this.scrollOffset === 0 && this.scrollAccum < 0) this.scrollAccum = 0;
+          if (this.scrollOffset === minScroll && this.scrollAccum < 0) this.scrollAccum = 0;
           if (this.scrollOffset === maxScroll && this.scrollAccum > 0) this.scrollAccum = 0;
           return;
         }
@@ -14997,13 +15136,14 @@ sell = crossunder(ema9, ema21);
             const newGap = newWidth >= 3 ? Math.max(1, newWidth * 0.25) : 0;
             const newStep = newWidth + newGap;
 
+            const minScrollZoom = this.getMinScroll(chartW, newStep);
             const candleOffset = (chartW - mouseX) / Math.max(0.001, oldStep);
             const newCandleOffset = (chartW - mouseX) / Math.max(0.001, newStep);
 
             this.candleWidth = newWidth;
             this.candleGap = newGap;
 
-            this.scrollOffset = Math.max(0, Math.min(maxScroll, this.scrollOffset + Math.round(candleOffset - newCandleOffset)));
+            this.scrollOffset = Math.max(minScrollZoom, Math.min(maxScroll, this.scrollOffset + Math.round(candleOffset - newCandleOffset)));
 
             this.render();
           }
@@ -15072,8 +15212,9 @@ sell = crossunder(ema9, ema21);
           }
           if (this.isTouchPanning) {
             const dx = e.touches[0].clientX - this.touchStartX;
+            const minScroll = this.getMinScroll(this.width - this.priceScaleWidth, step);
             const candleDelta = Math.round(dx / Math.max(0.001, step));
-            this.scrollOffset = Math.max(0, Math.min(maxScroll, this.touchStartOffset + candleDelta));
+            this.scrollOffset = Math.max(minScroll, Math.min(maxScroll, this.touchStartOffset + candleDelta));
             this.render();
           }
         } else if (e.touches.length >= 2 && this.isTouchTwoFinger) {
@@ -15107,7 +15248,8 @@ sell = crossunder(ema9, ema21);
             this.candleGap = newWidth >= 3 ? Math.max(1, newWidth * 0.25) : 0;
           }
 
-          this.scrollOffset = Math.max(0, Math.min(maxScroll, this.touchTwoStartOffset + candleDelta));
+          const minScrollTwo = this.getMinScroll(this.width - this.priceScaleWidth, this.candleWidth + this.candleGap);
+          this.scrollOffset = Math.max(minScrollTwo, Math.min(maxScroll, this.touchTwoStartOffset + candleDelta));
           this.render();
         }
       }
@@ -15183,7 +15325,8 @@ sell = crossunder(ema9, ema21);
         ctx.fillStyle = '#000000';
         ctx.fillRect(0, 0, w, h);
 
-        const chartW = w - this.priceScaleWidth;
+        const canvasChartW = w - this.priceScaleWidth;
+        let chartW = canvasChartW;
         const totalAvailH = Math.max(120, h - this.timeScaleHeight);
         let chartH = totalAvailH;
         this.chartH = chartH;
@@ -15394,13 +15537,17 @@ sell = crossunder(ema9, ema21);
         this.chartH = chartH;
 
         const step = this.candleWidth + (this.candleWidth >= 3 ? this.candleGap : 0);
-        const visibleCount = Math.min(total, Math.ceil(chartW / Math.max(0.0001, step)) + 2);
-
+        const minScroll = this.getMinScroll(canvasChartW, step);
         const maxScroll = Math.max(0, total - 2);
-        this.scrollOffset = Math.max(0, Math.min(maxScroll, this.scrollOffset));
+        this.scrollOffset = Math.max(minScroll, Math.min(maxScroll, this.scrollOffset));
+        chartW = this.scrollOffset < 0 ? Math.max(80, canvasChartW - (-this.scrollOffset) * step) : canvasChartW;
 
-        const endIndex = Math.min(total - 1, total - 1 - this.scrollOffset);
+        const visibleCount = Math.min(total, Math.ceil(chartW / Math.max(0.0001, step)) + 2);
+        const endIndex = Math.min(total - 1, total - 1 - Math.max(0, this.scrollOffset));
         const startIndex = Math.max(0, endIndex - visibleCount);
+        if (startIndex <= 60 && typeof window.maybeLoadMoreChartHistory === 'function') {
+          window.maybeLoadMoreChartHistory(this);
+        }
 
         const baseCandle = candles[startIndex] || candles[0];
         this.scaleBasePrice = (baseCandle && baseCandle[4]) ? baseCandle[4] : 1;
@@ -15469,7 +15616,7 @@ sell = crossunder(ema9, ema21);
             if (this.indicators.hGrid === true) {
               ctx.beginPath();
               ctx.moveTo(0, y);
-              ctx.lineTo(chartW, y);
+              ctx.lineTo(canvasChartW, y);
               ctx.stroke();
             }
 
@@ -15477,7 +15624,7 @@ sell = crossunder(ema9, ema21);
             const yLbl = this.scaleMode === 'percent'
               ? `${tVal >= 0 ? '+' : ''}${tVal.toFixed(2)}%`
               : formatPrice(p, this.symbol);
-            ctx.fillText(yLbl, chartW + 6, y + 4);
+            ctx.fillText(yLbl, canvasChartW + 6, y + 4);
           }
         }
 
@@ -15512,7 +15659,7 @@ sell = crossunder(ema9, ema21);
         // Clip Main Price Area (Sessions, Candles, Overlays) above Sub-Panes
         ctx.save();
         ctx.beginPath();
-        ctx.rect(0, 0, chartW, chartH);
+        ctx.rect(0, 0, canvasChartW, chartH);
         ctx.clip();
 
         if (app.showSessions && this.timeframe < 1440) {
@@ -16249,16 +16396,16 @@ sell = crossunder(ema9, ema21);
             ctx.lineWidth = 1;
             ctx.beginPath();
             ctx.moveTo(0, ly);
-            ctx.lineTo(chartW, ly);
+            ctx.lineTo(canvasChartW, ly);
             ctx.stroke();
             ctx.setLineDash([]);
 
             ctx.fillStyle = pillColor;
-            ctx.fillRect(chartW, ly - 10, this.priceScaleWidth, 20);
+            ctx.fillRect(canvasChartW, ly - 10, this.priceScaleWidth, 20);
             ctx.fillStyle = '#fff';
             ctx.font = 'bold 11px monospace';
             ctx.textAlign = 'left';
-            ctx.fillText(this.formatScaleValue(lp), chartW + 5, ly + 4);
+            ctx.fillText(this.formatScaleValue(lp), canvasChartW + 5, ly + 4);
           }
         }
 
@@ -16276,20 +16423,30 @@ sell = crossunder(ema9, ema21);
         }
 
         // Crosshair & Legend
-        const hasDirectMouse = (this.mouseX >= 0 && this.mouseX < chartW && this.mouseY >= 0 && this.mouseY < h - this.timeScaleHeight && !this.isDraggingPriceAxis && !this.isDraggingTimeAxis);
+        const hasDirectMouse = (this.mouseX >= 0 && this.mouseX < canvasChartW && this.mouseY >= 0 && this.mouseY < h - this.timeScaleHeight && !this.isDraggingPriceAxis && !this.isDraggingTimeAxis);
 
         if (hasDirectMouse) {
-          let hIdx;
-          if (step >= 1.0) hIdx = Math.floor(endIndex + 1 - (chartW - this.mouseX) / step);
-          else hIdx = Math.round(startIndex + (this.mouseX / chartW) * (endIndex - startIndex));
-          hIdx = Math.max(0, Math.min(total - 1, hIdx));
+          const inFutureBlank = this.mouseX > chartW && total > 0;
+          let hIdx = total - 1;
+          let snapX;
+          let timeStr;
+          let hc = candles[total - 1];
 
-          if (hIdx >= 0 && hIdx < total) {
-            const hc = candles[hIdx];
+          if (inFutureBlank) {
+            const barsAhead = Math.max(0, Math.floor((this.mouseX - chartW) / Math.max(1, step)));
+            snapX = Math.max(0.5, Math.min(canvasChartW - 0.5, Math.round(chartW + (barsAhead + 0.5) * step) + 0.5));
+            const stepSecs = Math.max(60, Math.round((this.timeframe || 1) * 60));
+            const futureTs = candles[total - 1][0] + (barsAhead + 1) * stepSecs;
+            timeStr = formatTimestamp(futureTs, this.timeframe, true);
+            this.hoverCandle = candles[total - 1];
+            this.hoverCandleIndex = total - 1;
+          } else {
+            if (step >= 1.0) hIdx = Math.floor(endIndex + 1 - (chartW - this.mouseX) / step);
+            else hIdx = Math.round(startIndex + (this.mouseX / Math.max(1, chartW)) * (endIndex - startIndex));
+            hIdx = Math.max(0, Math.min(total - 1, hIdx));
+            hc = candles[hIdx];
             this.hoverCandle = hc;
             this.hoverCandleIndex = hIdx;
-
-            // Snap vertical crosshair & bottom time pill body-by-body onto exact candle center/wick
             let candleCenterX;
             if (step >= 2.5 && this.chartType !== 'line' && this.chartType !== 'area') {
               const bodyX = Math.round(chartW - (endIndex - hIdx + 1) * step);
@@ -16298,7 +16455,11 @@ sell = crossunder(ema9, ema21);
             } else {
               candleCenterX = Math.round(chartW - (endIndex - hIdx + 0.5) * step) + 0.5;
             }
-            const snapX = Math.max(0.5, Math.min(chartW - 0.5, candleCenterX));
+            snapX = Math.max(0.5, Math.min(canvasChartW - 0.5, candleCenterX));
+            timeStr = formatTimestamp(hc[0], this.timeframe, true);
+          }
+
+          if (hc) {
             const snapY = Math.round(this.mouseY);
             const inMainY = (snapY >= 0 && snapY <= chartH);
 
@@ -16312,7 +16473,7 @@ sell = crossunder(ema9, ema21);
               ctx.lineTo(snapX, h - this.timeScaleHeight);
               if (inMainY) {
                 ctx.moveTo(0, snapY);
-                ctx.lineTo(chartW, snapY);
+                ctx.lineTo(canvasChartW, snapY);
               }
               ctx.stroke();
             }
@@ -16321,17 +16482,16 @@ sell = crossunder(ema9, ema21);
             if (inMainY) {
               const cursorPrice = this.yToPrice(snapY);
               ctx.fillStyle = '#2962ff';
-              ctx.fillRect(chartW, snapY - 10, this.priceScaleWidth, 20);
+              ctx.fillRect(canvasChartW, snapY - 10, this.priceScaleWidth, 20);
               ctx.fillStyle = '#fff';
               ctx.font = 'bold 11px monospace';
               ctx.textAlign = 'left';
-              ctx.fillText(this.formatScaleValue(cursorPrice), chartW + 5, snapY + 4);
+              ctx.fillText(this.formatScaleValue(cursorPrice), canvasChartW + 5, snapY + 4);
             }
 
-            const timeStr = formatTimestamp(hc[0], this.timeframe, true);
             ctx.font = 'bold 11px monospace';
             const badgeW = Math.max(90, Math.round(ctx.measureText(timeStr).width) + 16);
-            const pillX = Math.max(0, Math.min(chartW - badgeW, Math.round(snapX - badgeW / 2)));
+            const pillX = Math.max(0, Math.min(canvasChartW - badgeW, Math.round(snapX - badgeW / 2)));
             ctx.fillStyle = '#2962ff';
             ctx.fillRect(pillX, h - this.timeScaleHeight, badgeW, 18);
             ctx.fillStyle = '#fff';
@@ -16393,7 +16553,7 @@ sell = crossunder(ema9, ema21);
             if (isPriceMatch && this.indicators.crosshair !== false) {
               ctx.beginPath();
               ctx.moveTo(0, sy);
-              ctx.lineTo(chartW, sy);
+              ctx.lineTo(canvasChartW, sy);
               ctx.stroke();
             }
 
@@ -16416,11 +16576,11 @@ sell = crossunder(ema9, ema21);
 
             if (isPriceMatch) {
               ctx.fillStyle = '#2962ff';
-              ctx.fillRect(chartW, sy - 10, this.priceScaleWidth, 20);
+              ctx.fillRect(canvasChartW, sy - 10, this.priceScaleWidth, 20);
               ctx.fillStyle = '#fff';
               ctx.font = 'bold 11px monospace';
               ctx.textAlign = 'left';
-              ctx.fillText(this.formatScaleValue(this.syncedPrice), chartW + 5, sy + 4);
+              ctx.fillText(this.formatScaleValue(this.syncedPrice), canvasChartW + 5, sy + 4);
             }
           } else if (lastCandle) {
             this.hoverCandle = null;
@@ -16447,7 +16607,7 @@ sell = crossunder(ema9, ema21);
             ctx.stroke();
 
             ctx.fillStyle = 'rgba(242, 54, 69, 0.14)';
-            ctx.fillRect(cutX, 0, chartW - cutX, chartH);
+            ctx.fillRect(cutX, 0, canvasChartW - cutX, chartH);
 
             ctx.setLineDash([]);
             const badgeText = '✂️ Start Replay Here';
@@ -16464,7 +16624,7 @@ sell = crossunder(ema9, ema21);
 
         // Live Paper Trading Orders / Positions on Chart Canvas
         if (typeof window.__renderPaperOrdersOnCanvas === 'function') {
-          window.__renderPaperOrdersOnCanvas(this, ctx, candles, chartW, chartH);
+          window.__renderPaperOrdersOnCanvas(this, ctx, candles, canvasChartW, chartH);
         }
 
         // Bar Replay Paper Position Entry Line
@@ -16476,7 +16636,7 @@ sell = crossunder(ema9, ema21);
             ctx.strokeStyle = rp.side === 'LONG' ? '#10b981' : '#f43f5e';
             ctx.setLineDash([5, 3]);
             ctx.lineWidth = 1.4;
-            ctx.beginPath(); ctx.moveTo(0, ry); ctx.lineTo(chartW, ry); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(0, ry); ctx.lineTo(canvasChartW, ry); ctx.stroke();
             ctx.setLineDash([]);
             ctx.fillStyle = rp.side === 'LONG' ? '#065f46' : '#881337';
             ctx.fillRect(8, ry - 10, 142, 18);
@@ -16493,13 +16653,13 @@ sell = crossunder(ema9, ema21);
         if (!app.hideDrawings && this.drawings && this.drawings.length > 0) {
           ctx.save();
           ctx.beginPath();
-          ctx.rect(0, 0, chartW, chartH);
+          ctx.rect(0, 0, canvasChartW, chartH);
           ctx.clip();
 
           const hiddenGroups = (app && app.hiddenDrawingGroups) || {};
           this.drawings.forEach(d => {
             if (d.hidden || (d.group && hiddenGroups[d.group])) return;
-            this.drawShape(ctx, d, candles, lastCandle, chartW, chartH, step, false);
+            this.drawShape(ctx, d, candles, lastCandle, canvasChartW, chartH, step, false);
           });
 
           ctx.restore();
@@ -16510,15 +16670,15 @@ sell = crossunder(ema9, ema21);
               const ly = Math.round(this.priceToY(d.price));
               if (ly >= 0 && ly <= chartH) {
                 ctx.fillStyle = '#0284c7';
-                ctx.fillRect(chartW, ly - 9, this.priceScaleWidth, 18);
+                ctx.fillRect(canvasChartW, ly - 9, this.priceScaleWidth, 18);
                 ctx.fillStyle = '#ffffff';
                 ctx.font = 'bold 10px monospace';
                 ctx.textAlign = 'left';
-                ctx.fillText(this.formatScaleValue(d.price), chartW + 5, ly + 4);
+                ctx.fillText(this.formatScaleValue(d.price), canvasChartW + 5, ly + 4);
               }
             } else if (d.type === 'vline' && d.point) {
               const vx = this.resolvePointX(d.point, candles);
-              if (vx >= 0 && vx <= chartW) {
+              if (vx >= 0 && vx <= canvasChartW) {
                 ctx.save();
                 ctx.setLineDash([4, 4]);
                 ctx.strokeStyle = 'rgba(168, 85, 247, 0.45)';
@@ -16550,7 +16710,7 @@ sell = crossunder(ema9, ema21);
           if (matchingAlerts.length > 0) {
             ctx.save();
             ctx.beginPath();
-            ctx.rect(0, 0, chartW, chartH);
+            ctx.rect(0, 0, canvasChartW, chartH);
             ctx.clip();
 
             matchingAlerts.forEach(a => {
@@ -16561,7 +16721,7 @@ sell = crossunder(ema9, ema21);
                 ctx.lineWidth = 1.5;
                 ctx.beginPath();
                 ctx.moveTo(0, ay);
-                ctx.lineTo(chartW, ay);
+                ctx.lineTo(canvasChartW, ay);
                 ctx.stroke();
                 ctx.setLineDash([]);
 
@@ -16569,7 +16729,7 @@ sell = crossunder(ema9, ema21);
                 const pillTxt = `Alert ${condLabel} ${formatPrice(a.price, this.symbol)}`;
                 ctx.font = 'bold 10px -apple-system, sans-serif';
                 const pw = ctx.measureText(pillTxt).width + 12;
-                const px = Math.max(8, chartW - pw - 8);
+                const px = Math.max(8, canvasChartW - pw - 8);
                 const py = Math.max(10, ay - 20);
                 ctx.fillStyle = 'rgba(11, 14, 20, 0.9)';
                 ctx.fillRect(px, py, pw, 16);
@@ -16588,11 +16748,11 @@ sell = crossunder(ema9, ema21);
               const ay = Math.round(this.priceToY(a.price));
               if (ay >= 0 && ay <= chartH) {
                 ctx.fillStyle = '#d97706';
-                ctx.fillRect(chartW, ay - 9, this.priceScaleWidth, 18);
+                ctx.fillRect(canvasChartW, ay - 9, this.priceScaleWidth, 18);
                 ctx.fillStyle = '#ffffff';
                 ctx.font = 'bold 10px monospace';
                 ctx.textAlign = 'left';
-                ctx.fillText(this.formatScaleValue(a.price), chartW + 5, ay + 4);
+                ctx.fillText(this.formatScaleValue(a.price), canvasChartW + 5, ay + 4);
               }
             });
           }
@@ -16602,7 +16762,7 @@ sell = crossunder(ema9, ema21);
         if (this.tempDrawing && this.mouseX >= 0) {
           ctx.save();
           ctx.beginPath();
-          ctx.rect(0, 0, chartW, chartH);
+          ctx.rect(0, 0, canvasChartW, chartH);
           ctx.clip();
 
           const endPt = this.tempDrawing.current || this.getSnapPoint(this.mouseX, this.mouseY, candles);
@@ -16642,10 +16802,10 @@ sell = crossunder(ema9, ema21);
         // OLED Black scale axis borders
         ctx.strokeStyle = '#181b22';
         ctx.beginPath();
-        ctx.moveTo(chartW, 0);
-        ctx.lineTo(chartW, h);
+        ctx.moveTo(canvasChartW, 0);
+        ctx.lineTo(canvasChartW, h);
         ctx.moveTo(0, h - this.timeScaleHeight);
-        ctx.lineTo(chartW, h - this.timeScaleHeight);
+        ctx.lineTo(canvasChartW, h - this.timeScaleHeight);
         ctx.stroke();
 
         this.updateFloatingNav();
@@ -17126,6 +17286,7 @@ sell = crossunder(ema9, ema21);
 
       renderSubPanes(ctx, candles, startIndex, endIndex, chartW, step, totalW) {
         const cfg = this.indConfig || {};
+        const axisX = totalW - this.priceScaleWidth;
         this.subPanes.forEach(pane => {
           const top = pane.top;
           const ph = pane.height;
@@ -17139,7 +17300,7 @@ sell = crossunder(ema9, ema21);
 
           ctx.save();
           ctx.beginPath();
-          ctx.rect(0, top, chartW, ph);
+          ctx.rect(0, top, axisX, ph);
           ctx.clip();
 
           const valToY = (val, vMin, vMax) => {
@@ -17342,15 +17503,15 @@ sell = crossunder(ema9, ema21);
           ctx.font = '10px monospace';
           ctx.fillStyle = '#6b7280';
           ctx.textAlign = 'left';
-          if (rightTopVal) ctx.fillText(rightTopVal, chartW + 6, top + 14);
-          if (rightBotVal) ctx.fillText(rightBotVal, chartW + 6, top + ph - 5);
+          if (rightTopVal) ctx.fillText(rightTopVal, axisX + 6, top + 14);
+          if (rightBotVal) ctx.fillText(rightBotVal, axisX + 6, top + ph - 5);
           if (curVal !== null && curVal !== undefined && !isNaN(curVal)) {
             const cy = Math.max(top + 9, Math.min(top + ph - 9, Math.round(top + ph / 2)));
             ctx.fillStyle = curBadgeColor;
-            ctx.fillRect(chartW, cy - 8, this.priceScaleWidth, 16);
+            ctx.fillRect(axisX, cy - 8, this.priceScaleWidth, 16);
             ctx.fillStyle = '#fff';
             ctx.font = 'bold 10px monospace';
-            ctx.fillText(curVal >= 100 ? curVal.toFixed(1) : curVal.toFixed(2), chartW + 5, cy + 3.5);
+            ctx.fillText(curVal >= 100 ? curVal.toFixed(1) : curVal.toFixed(2), axisX + 5, cy + 3.5);
           }
         });
       }
@@ -19965,8 +20126,8 @@ sell = crossunder(ema9, ema21);
       { symbol: 'USDTRY=X', display: 'USD/TRY', name: 'US Dollar / Turkish Lira', icon: '₺', color: '#dc2626', category: 'Exotics' },
       { symbol: 'USDKRW=X', display: 'USD/KRW', name: 'US Dollar / South Korean Won', icon: '₩', color: '#2563eb', category: 'Exotics' },
       { symbol: 'USDBRL=X', display: 'USD/BRL', name: 'US Dollar / Brazilian Real', icon: 'R$', color: '#15803d', category: 'Exotics' },
-      { symbol: 'GC=F', display: 'XAU/USD', name: 'Gold Spot Futures', icon: 'Au', color: '#eab308', category: 'Commodity' },
-      { symbol: 'SI=F', display: 'XAG/USD', name: 'Silver Futures', icon: 'Ag', color: '#94a3b8', category: 'Commodity' },
+      { symbol: 'XAUUSD', display: 'XAU/USD', name: 'Gold Spot / US Dollar', icon: 'Au', color: '#eab308', category: 'Commodity' },
+      { symbol: 'XAGUSD', display: 'XAG/USD', name: 'Silver Spot / US Dollar', icon: 'Ag', color: '#94a3b8', category: 'Commodity' },
       { symbol: 'CL=F', display: 'USOIL', name: 'Light Crude Oil Futures', icon: 'CL', color: '#1e293b', category: 'Commodity' },
       { symbol: 'NG=F', display: 'NATGAS', name: 'Natural Gas Futures', icon: 'NG', color: '#0284c7', category: 'Commodity' },
       { symbol: 'HG=F', display: 'COPPER', name: 'Copper Futures', icon: 'Cu', color: '#b45309', category: 'Commodity' },
@@ -20572,8 +20733,10 @@ sell = crossunder(ema9, ema21);
 
     // Commodities (26 Physical Markets: Precious/Base Metals, Energy, Grains, Softs, Livestock)
     const COMMODITIES_LIST = [
-      { symbol: 'GC=F', display: 'XAU/USD (GC1!)', name: 'Gold COMEX Futures', icon: 'Au', color: '#eab308', category: 'Metals', sector: 'Precious & Base Metals' },
-      { symbol: 'SI=F', display: 'XAG/USD (SI1!)', name: 'Silver COMEX Futures', icon: 'Ag', color: '#94a3b8', category: 'Metals', sector: 'Precious & Base Metals' },
+      { symbol: 'XAUUSD', display: 'XAU/USD', name: 'Gold Spot / US Dollar', icon: 'Au', color: '#eab308', category: 'Metals', sector: 'Precious & Base Metals' },
+      { symbol: 'XAGUSD', display: 'XAG/USD', name: 'Silver Spot / US Dollar', icon: 'Ag', color: '#94a3b8', category: 'Metals', sector: 'Precious & Base Metals' },
+      { symbol: 'GC=F', display: 'GC1! (COMEX Gold)', name: 'Gold COMEX Futures', icon: 'Au', color: '#ca8a04', category: 'Metals', sector: 'Precious & Base Metals' },
+      { symbol: 'SI=F', display: 'SI1! (COMEX Silver)', name: 'Silver COMEX Futures', icon: 'Ag', color: '#64748b', category: 'Metals', sector: 'Precious & Base Metals' },
       { symbol: 'PL=F', display: 'PLATINUM', name: 'NYMEX Platinum Futures', icon: 'Pt', color: '#64748b', category: 'Metals', sector: 'Precious & Base Metals' },
       { symbol: 'PA=F', display: 'PALLADIUM', name: 'NYMEX Palladium Futures', icon: 'Pd', color: '#475569', category: 'Metals', sector: 'Precious & Base Metals' },
       { symbol: 'HG=F', display: 'COPPER (HG1!)', name: 'High Grade Copper Futures', icon: 'Cu', color: '#b45309', category: 'Metals', sector: 'Precious & Base Metals' },
@@ -20987,8 +21150,8 @@ sell = crossunder(ema9, ema21);
       'CPSEETF.NS': 'nipponindiaim.com'
     };
 
-    const NO_LOGO_DOMAINS = new Set(['ssga.com', 'berkshirehathaway.com', 'sbi.co.in', 'trentlimited.com']);
-    const NO_COINCAP_BASES = new Set(['SNXXB', 'EUL', 'QNTB', 'PARTI', 'MARSCOIN']);
+    const NO_LOGO_DOMAINS = new Set(['ssga.com', 'berkshirehathaway.com', 'sbi.co.in', 'trentlimited.com', 'hcltech.com']);
+    const NO_COINCAP_BASES = new Set(['SNXXB', 'EUL', 'QNTB', 'PARTI', 'MARSCOIN', 'RWUSD', 'ETHBTCR', 'BTCFDUSD', 'FDUSD']);
     window.__failedLogoUrls = window.__failedLogoUrls || new Set((() => {
       try { return JSON.parse(localStorage.getItem('cp_bad_logos_v1') || '[]'); } catch { return []; }
     })());
@@ -21004,15 +21167,18 @@ sell = crossunder(ema9, ema21);
       const noSlash = raw.replace(/\//g, '');
       let candidate = null;
 
-      if (noSlash.endsWith('USDT') || noSlash.endsWith('USDC') || raw.startsWith('BINANCE_')) {
+      if (noSlash.endsWith('USDT') || noSlash.endsWith('USDC') || noSlash.endsWith('FDUSD') || raw.startsWith('BINANCE_') || raw.includes('_PERP')) {
         let base = noSlash.replace('BINANCE_USDM:', '').replace('BINANCE_COINM:', '');
-        if (base.endsWith('USDT')) base = base.slice(0, -4);
-        else if (base.endsWith('USDC')) base = base.slice(0, -4);
-        if (NO_COINCAP_BASES.has(base)) return null;
+        base = base.replace(/_PERP$/, '').replace(/_\d{6}$/, '');
+        if (base.endsWith('FDUSD')) base = base.slice(0, -5);
+        else if (base.endsWith('USDT') || base.endsWith('USDC')) base = base.slice(0, -4);
+        else if (base.endsWith('USD') && base.length > 4) base = base.slice(0, -3);
+        if (!base || !/^[A-Z0-9]+$/.test(base) || NO_COINCAP_BASES.has(base)) return null;
         candidate = `https://assets.coincap.io/assets/icons/${base.toLowerCase()}@2x.png`;
       } else if (typeof BINANCE_CRYPTO_LIST !== 'undefined' && BINANCE_CRYPTO_LIST.some(c => c.symbol === noSlash || c.symbol === (noSlash + 'USDT'))) {
-        const base = noSlash.endsWith('USDT') ? noSlash.slice(0, -4) : noSlash;
-        if (NO_COINCAP_BASES.has(base)) return null;
+        let base = noSlash.endsWith('FDUSD') ? noSlash.slice(0, -5) : (noSlash.endsWith('USDT') || noSlash.endsWith('USDC') ? noSlash.slice(0, -4) : noSlash);
+        base = base.replace(/_PERP$/, '').replace(/_\d{6}$/, '');
+        if (!base || !/^[A-Z0-9]+$/.test(base) || NO_COINCAP_BASES.has(base)) return null;
         candidate = `https://assets.coincap.io/assets/icons/${base.toLowerCase()}@2x.png`;
       } else {
         let domain = MARKET_BRAND_DOMAIN_MAP[raw];
@@ -21302,15 +21468,89 @@ sell = crossunder(ema9, ema21);
     }
 
     function tfToYahooParams(tf) {
-      if (tf >= 10080) return { interval: '1wk', range: '10y', resampleTo: null };
-      if (tf >= 1440) return { interval: '1d', range: '5y', resampleTo: null };
-      if (tf >= 240) return { interval: '60m', range: '1y', resampleTo: 240 };
-      if (tf >= 60) return { interval: '60m', range: '6mo', resampleTo: null };
-      if (tf >= 30) return { interval: '30m', range: '1mo', resampleTo: null };
-      if (tf >= 15) return { interval: '15m', range: '1mo', resampleTo: null };
-      if (tf >= 5) return { interval: '5m', range: '1mo', resampleTo: null };
-      return { interval: '1m', range: '5d', resampleTo: null };
+      if (tf >= 10080) return { interval: '1wk', range: 'max', resampleTo: null };
+      if (tf >= 1440) return { interval: '1d', range: 'max', resampleTo: null };
+      if (tf >= 240) return { interval: '60m', range: '2y', resampleTo: 240 };
+      if (tf >= 60) return { interval: '60m', range: '2y', resampleTo: null };
+      if (tf >= 30) return { interval: '30m', range: '60d', resampleTo: null };
+      if (tf >= 15) return { interval: '15m', range: '60d', resampleTo: null };
+      if (tf >= 5) return { interval: '5m', range: '60d', resampleTo: null };
+      return { interval: '1m', range: '7d', resampleTo: null };
     }
+
+    async function fetchYahooChartCandlesRange(symbol, interval, range, prePost, p1 = null, p2 = null) {
+      const histQ = (Number.isFinite(p1) && Number.isFinite(p2)) ? `&period1=${Math.floor(p1)}&period2=${Math.floor(p2)}` : `&range=${encodeURIComponent(range)}`;
+      const resp = await fetch(`/api/yahoo/chart?symbol=${encodeURIComponent(symbol)}&interval=${encodeURIComponent(interval)}${histQ}&includePrePost=${prePost}`);
+      if (!resp.ok) throw new Error(`Yahoo HTTP ${resp.status}`);
+      return await resp.json();
+    }
+
+    window.maybeLoadMoreChartHistory = async function(chart) {
+      if (!chart || !chart.symbol || !chart.candles || chart.candles.length < 10) return;
+      if (chart._histLoading || chart._noMoreHistory || chart.candles.length >= 35000) return;
+      if (app.mode !== 'market' || (app.replay && app.replay.active)) return;
+      if (typeof isMultiExchangeSymbol === 'function' && isMultiExchangeSymbol(chart.symbol)) return;
+
+      const sym = chart.symbol;
+      const tfMins = Number(chart.timeframe) || 15;
+      const oldestTs = chart.candles[0][0];
+      chart._histLoading = true;
+      try {
+        let older = [];
+        if (isBinanceCryptoSymbol(sym)) {
+          const interval = tfToBinanceInterval(tfMins);
+          let marketType = 'spot';
+          let apiSym = sym.toUpperCase().replace('/', '');
+          if (apiSym.startsWith('BINANCE_USDM:')) { marketType = 'usdm'; apiSym = apiSym.slice(13); }
+          else if (apiSym.startsWith('BINANCE_COINM:')) { marketType = 'coinm'; apiSym = apiSym.slice(14); }
+          const lim = marketType === 'usdm' ? 1500 : 1000;
+          const endMs = oldestTs * 1000 - 1;
+          const directUrl = marketType === 'usdm'
+            ? `https://fapi.binance.com/fapi/v1/klines?symbol=${encodeURIComponent(apiSym)}&interval=${interval}&limit=${lim}&endTime=${endMs}`
+            : (marketType === 'coinm'
+              ? `https://dapi.binance.com/dapi/v1/klines?symbol=${encodeURIComponent(apiSym)}&interval=${interval}&limit=${lim}&endTime=${endMs}`
+              : `https://api.binance.com/api/v3/klines?symbol=${encodeURIComponent(apiSym)}&interval=${interval}&limit=${lim}&endTime=${endMs}`);
+          const proxyUrl = `/api/binance/klines?symbol=${encodeURIComponent(apiSym)}&interval=${interval}&limit=${lim}&market=${marketType}&endTime=${endMs}`;
+          let raw = null;
+          try { const r = await fetch(directUrl); if (r.ok) raw = await r.json(); } catch {}
+          if (!Array.isArray(raw)) {
+            const pr = await fetch(proxyUrl);
+            if (pr.ok) raw = await pr.json();
+          }
+          if (Array.isArray(raw) && raw.length > 0) {
+            older = raw.map(k => [Math.floor(k[0] / 1000), parseFloat(k[1]), parseFloat(k[2]), parseFloat(k[3]), parseFloat(k[4]), parseFloat(k[5])]);
+            if (tfMins < 1 && tfMins > 0.02) older = resampleData(older, tfMins);
+          }
+        } else {
+          // Yahoo Finance supports ~28 days of 1m bars via 7-day period1/period2 windows
+          if (tfMins < 5 && (Date.now() / 1000 - oldestTs) < 27 * 86400) {
+            const p2 = oldestTs - 1;
+            const p1 = p2 - 7 * 86400;
+            const d = await fetchYahooChartCandlesRange(sym, '1m', '7d', 'true', p1, p2).catch(() => null);
+            if (d && Array.isArray(d.candles)) older = d.candles.filter(c => c[0] < oldestTs);
+          } else if (tfMins === 1) {
+            // Once beyond ~28d Yahoo 1m limit, transition smoothly to 5m history for earlier dates? Wait — keep consistent timeframe cleanly and stop polling
+            older = [];
+          }
+        }
+
+        if (chart.symbol !== sym) return;
+        older = (older || []).filter(c => c[0] < oldestTs);
+        if (older.length > 0) {
+          const merged = older.concat(chart.candles);
+          chart.candles = merged;
+          app.datasets[sym] = merged;
+          if (chart.scrollOffset < 0) { /* negative right-shift keeps newest candle anchored; wait: if viewing left endIndex stays anchored automatically via scrollOffset! */ }
+          chart.rebindDrawings();
+          chart.render();
+        } else {
+          chart._noMoreHistory = true;
+        }
+      } catch {
+      } finally {
+        chart._histLoading = false;
+      }
+    };
 
     async function loadYahooKlines(symbol = 'EURUSD=X', tfMinutes = 15, chartIndex = 0, isSilentPoll = false) {
       const chart = app.charts[chartIndex];
@@ -21324,7 +21564,9 @@ sell = crossunder(ema9, ema21);
 
       try {
         const yp = tfToYahooParams(tfMinutes);
-        const prePost = app.extendedHours ? 'true' : 'false';
+        const symUpper = String(symbol || '').toUpperCase();
+        const forcePrePost = app.extendedHours || symUpper.endsWith('=F') || symUpper.endsWith('=X') || symUpper === 'XAUUSD' || symUpper === 'XAGUSD';
+        const prePost = forcePrePost ? 'true' : 'false';
         const resp = await fetch(`/api/yahoo/chart?symbol=${encodeURIComponent(symbol)}&interval=${encodeURIComponent(yp.interval)}&range=${encodeURIComponent(yp.range)}&includePrePost=${prePost}`);
         if (!resp.ok) throw new Error(`Yahoo HTTP ${resp.status}`);
         const data = await resp.json();
@@ -21339,14 +21581,13 @@ sell = crossunder(ema9, ema21);
         if (yp.resampleTo) {
           candles = resampleData(candles, yp.resampleTo);
         }
-        // Filter out trailing post-market flat settlement ticks
-        while (candles.length > 1) {
-          const last = candles[candles.length - 1];
-          if (Math.abs(last[2] - last[3]) < 0.0001) {
-            candles.pop();
-          } else {
-            break;
-          }
+        if (isSilentPoll && chart.candles && chart.candles.length > 0 && chart.candles[0][0] < candles[0][0]) {
+          const firstNewTs = candles[0][0];
+          candles = chart.candles.filter(b => b[0] < firstNewTs).concat(candles);
+        }
+        if (!isSilentPoll) {
+          chart._noMoreHistory = false;
+          chart._histLoading = false;
         }
 
         const prevSymbol = chart.symbol;
@@ -21365,7 +21606,7 @@ sell = crossunder(ema9, ema21);
         chart.timeframe = tfMinutes;
         chart.corporateEvents = Array.isArray(data.events) ? data.events : [];
         chart.candles = candles;
-        if (!isSilentPoll) chart.scrollOffset = 0;
+        if (!isSilentPoll) chart.scrollOffset = chart.getDefaultRightShiftOffset();
         else chart.scrollOffset = prevScroll;
         chart.cellEl.classList.add('has-candles');
 
@@ -21430,7 +21671,7 @@ sell = crossunder(ema9, ema21);
             if (app.mode === 'market' && chart.symbol === symbol) {
               loadYahooKlines(symbol, chart.timeframe || tfMinutes, chartIndex, true);
             }
-          }, 12000);
+          }, 3000);
         }
       } catch (err) {
         console.error('Failed to load Yahoo chart:', err);
@@ -21506,12 +21747,13 @@ sell = crossunder(ema9, ema21);
           binanceMarketType = 'coinm';
           apiSym = symbol.slice('BINANCE_COINM:'.length);
         }
+        const fetchLim = binanceMarketType === 'usdm' ? 1500 : 1000;
         const directKlinesUrl = binanceMarketType === 'usdm'
-          ? `https://fapi.binance.com/fapi/v1/klines?symbol=${encodeURIComponent(apiSym)}&interval=${interval}&limit=1000`
+          ? `https://fapi.binance.com/fapi/v1/klines?symbol=${encodeURIComponent(apiSym)}&interval=${interval}&limit=${fetchLim}`
           : (binanceMarketType === 'coinm'
-            ? `https://dapi.binance.com/dapi/v1/klines?symbol=${encodeURIComponent(apiSym)}&interval=${interval}&limit=1000`
-            : `https://api.binance.com/api/v3/klines?symbol=${encodeURIComponent(apiSym)}&interval=${interval}&limit=1000`);
-        const proxyKlinesUrl = `/api/binance/klines?symbol=${encodeURIComponent(apiSym)}&interval=${interval}&limit=1000&market=${binanceMarketType}`;
+            ? `https://dapi.binance.com/dapi/v1/klines?symbol=${encodeURIComponent(apiSym)}&interval=${interval}&limit=${fetchLim}`
+            : `https://api.binance.com/api/v3/klines?symbol=${encodeURIComponent(apiSym)}&interval=${interval}&limit=${fetchLim}`);
+        const proxyKlinesUrl = `/api/binance/klines?symbol=${encodeURIComponent(apiSym)}&interval=${interval}&limit=${fetchLim}&market=${binanceMarketType}`;
 
         // 1. Direct Public Binance REST API call
         try {
@@ -21568,7 +21810,9 @@ sell = crossunder(ema9, ema21);
         chart.symbol = symbol;
         chart.timeframe = requestedTf || binanceIntervalToTf(interval);
         chart.candles = finalCandles;
-        chart.scrollOffset = 0;
+        chart._noMoreHistory = false;
+        chart._histLoading = false;
+        chart.scrollOffset = chart.getDefaultRightShiftOffset();
         chart.cellEl.classList.add('has-candles');
         const disp = formatDisplaySymbol(symbol);
         if (chart.symbolSelect) {
@@ -22990,7 +23234,7 @@ sell = crossunder(ema9, ema21);
         '^NSEI', '^NSEBANK', '^BSESN', '^GSPC', '^IXIC', '^DJI', '^RUT', '^VIX', 'DX-Y.NYB',
         '^FTSE', '^GDAXI', '^N225', '^HSI', '^INDIAVIX',
         'USDINR=X', 'EURUSD=X', 'GBPUSD=X', 'USDJPY=X', 'AUDUSD=X', 'EURINR=X', 'USDCAD=X', 'USDCHF=X',
-        'GC=F', 'SI=F', 'CL=F', 'BZ=F', 'NG=F', 'HG=F',
+        'XAUUSD', 'XAGUSD', 'GC=F', 'SI=F', 'CL=F', 'BZ=F', 'NG=F', 'HG=F',
         'ES=F', 'NQ=F', 'YM=F', 'RTY=F', 'NKD=F', '6E=F', 'BTC=F', 'ETH=F',
         'ZN=F', 'ZB=F', 'ZF=F', 'ZT=F', '^TNX', '^FVX', '^TYX', '^IRX',
         'RELIANCE.NS', 'TCS.NS', 'HDFCBANK.NS', 'INFY.NS', 'ICICIBANK.NS', 'SBIN.NS',
@@ -23201,8 +23445,7 @@ sell = crossunder(ema9, ema21);
         btnJump.addEventListener('click', () => {
           app.replay.isSelectingCut = !app.replay.isSelectingCut;
           btnJump.classList.toggle('active', app.replay.isSelectingCut);
-          const txt = document.getElementById('replayJumpText');
-          if (txt) txt.textContent = app.replay.isSelectingCut ? 'Click on Bar...' : 'Jump to Bar';
+          btnJump.title = app.replay.isSelectingCut ? 'Click on any candle...' : 'Cut / Jump to Bar: Click on any candle to start replay';
           app.charts.forEach(ch => ch.render());
         });
       }
@@ -25672,7 +25915,7 @@ sell = crossunder(ema9, ema21);
         chart.symbol = symbol;
         chart.timeframe = binanceIntervalToTf(interval);
         chart.candles = candles;
-        if (!isSilentPoll) chart.scrollOffset = 0;
+        if (!isSilentPoll) chart.scrollOffset = chart.getDefaultRightShiftOffset();
         chart.cellEl.classList.add('has-candles');
 
         const disp = formatDisplaySymbol(symbol);
@@ -26932,9 +27175,9 @@ sell = crossunder(ema9, ema21);
       commodities: {
         title: 'Commodities (Metals, Energy, Agriculture)',
         tagline: 'Real-time 26 physical commodities — Gold, Silver, Crude Oil, Natural Gas, Copper & agricultural softs.',
-        benchmarks: ['GC=F', 'SI=F', 'CL=F', 'NG=F', 'HG=F'],
+        benchmarks: ['XAUUSD', 'XAGUSD', 'CL=F', 'NG=F', 'HG=F'],
         groups: [
-          { id: 'commPreciousList', syms: ['GC=F', 'SI=F', 'PL=F', 'PA=F'] },
+          { id: 'commPreciousList', syms: ['XAUUSD', 'XAGUSD', 'GC=F', 'SI=F', 'PL=F', 'PA=F'] },
           { id: 'commEnergyList', syms: ['CL=F', 'BZ=F', 'NG=F', 'HO=F', 'RB=F'] },
           { id: 'commMetalsList', syms: ['HG=F', 'ALI=F'] },
           { id: 'commAgriList', syms: ['ZC=F', 'ZW=F', 'ZS=F', 'KC=F', 'SB=F', 'CC=F'] }
@@ -26965,12 +27208,12 @@ sell = crossunder(ema9, ema21);
       overview: {
         title: 'Markets Overview',
         tagline: 'Real-time 500+ Crypto, 80+ NSE India Stocks, 70+ US Stocks, 34 World Blue-Chips, 43 ETFs, 39 Global Indices, 39 Forex, 26 Commodities, Index/FX/Crypto Futures & Bonds — backtest with Bar Replay, Pro Drawings & Alerts.',
-        benchmarks: ['BTCUSDT', 'EURUSD=X', 'GC=F', '^NSEI', '^NSEBANK']
+        benchmarks: ['BTCUSDT', 'EURUSD=X', 'XAUUSD', '^NSEI', '^NSEBANK']
       },
       all: {
         title: 'Markets Overview',
         tagline: 'Real-time 500+ Crypto, 80+ NSE India Stocks, 70+ US Stocks, 34 World Blue-Chips, 43 ETFs, 39 Global Indices, 39 Forex, 26 Commodities, Index/FX/Crypto Futures & Bonds — backtest with Bar Replay, Pro Drawings & Alerts.',
-        benchmarks: ['BTCUSDT', 'EURUSD=X', 'GC=F', '^NSEI', '^NSEBANK']
+        benchmarks: ['BTCUSDT', 'EURUSD=X', 'XAUUSD', '^NSEI', '^NSEBANK']
       }
     };
 
@@ -27581,7 +27824,7 @@ sell = crossunder(ema9, ema21);
         [
           { sym: 'CL=F', name: 'Light crude oil', ticker: 'CL1!', unit: 'USD / BBL', icon: 'CL', color: '#1e293b' },
           { sym: 'NG=F', name: 'Natural gas', ticker: 'NG1!', unit: 'USD / MMBTU', icon: 'NG', color: '#0284c7' },
-          { sym: 'GC=F', name: 'Gold', ticker: 'XAUUSD', unit: 'USD / OZ', icon: 'Au', color: '#eab308' },
+          { sym: 'XAUUSD', name: 'Gold', ticker: 'XAUUSD', unit: 'USD / OZ', icon: 'Au', color: '#eab308' },
           { sym: 'HG=F', name: 'Copper', ticker: 'HG1!', unit: 'USD / LBS', icon: 'Cu', color: '#b45309' }
         ].forEach(c => {
           const r = document.createElement('div');
@@ -27657,8 +27900,8 @@ sell = crossunder(ema9, ema21);
       if (commGrid) {
         commGrid.innerHTML = '';
         [
-          { sym: 'GC=F', name: 'Gold COMEX', ticker: 'XAUUSD', prefix: '$', unit: 'USD', icon: 'Au', color: '#eab308' },
-          { sym: 'SI=F', name: 'Silver COMEX', ticker: 'XAGUSD', prefix: '$', unit: 'USD', icon: 'Ag', color: '#64748b' },
+          { sym: 'XAUUSD', name: 'Gold Spot', ticker: 'XAUUSD', prefix: '$', unit: 'USD', icon: 'Au', color: '#eab308' },
+          { sym: 'XAGUSD', name: 'Silver Spot', ticker: 'XAGUSD', prefix: '$', unit: 'USD', icon: 'Ag', color: '#64748b' },
           { sym: 'CL=F', name: 'WTI Crude Oil', ticker: 'USOIL', prefix: '$', unit: 'USD', icon: 'CL', color: '#1e293b' },
           { sym: 'BZ=F', name: 'Brent Crude Oil', ticker: 'UKOIL', prefix: '$', unit: 'USD', icon: 'BZ', color: '#334155' },
           { sym: 'NG=F', name: 'Natural Gas', ticker: 'NATGAS', prefix: '$', unit: 'USD', icon: 'NG', color: '#0284c7' },
@@ -31911,7 +32154,7 @@ sell = crossunder(ema9, ema21);
         if (pillContent) {
           const initials = (currentAuthUser.name || currentAuthUser.email || 'U').slice(0, 1).toUpperCase();
           const avatarHtml = currentAuthUser.picture
-            ? `<img src="${escapeAlertHtml(currentAuthUser.picture)}" class="cp-auth-avatar" alt="Avatar" />`
+            ? `<img src="${escapeAlertHtml(currentAuthUser.picture)}" referrerpolicy="no-referrer" class="cp-auth-avatar" alt="Avatar" onerror="const s=document.createElement('span');s.className='cp-auth-avatar';s.textContent='${escapeAlertHtml(initials)}';this.replaceWith(s);" />`
             : `<span class="cp-auth-avatar">${escapeAlertHtml(initials)}</span>`;
           const shortName = escapeAlertHtml((currentAuthUser.name || 'User').split(' ')[0]);
           pillContent.innerHTML = `<span style="display:inline-flex;align-items:center;gap:6px;">${avatarHtml}<span>${shortName}</span><span class="cp-plan-badge ${isPro ? 'pro' : ''}">${isPro ? 'PRO' : 'FREE'}</span></span>`;
@@ -31920,9 +32163,10 @@ sell = crossunder(ema9, ema21);
         if (inView) inView.style.display = 'block';
         const avWrap = document.getElementById('authProfileAvatarWrap');
         if (avWrap) {
+          const avInitial = escapeAlertHtml((currentAuthUser.name || 'U').slice(0, 1).toUpperCase());
           avWrap.innerHTML = currentAuthUser.picture
-            ? `<img src="${escapeAlertHtml(currentAuthUser.picture)}" style="width:100%;height:100%;object-fit:cover;" alt="Avatar" />`
-            : escapeAlertHtml((currentAuthUser.name || 'U').slice(0, 1).toUpperCase());
+            ? `<img src="${escapeAlertHtml(currentAuthUser.picture)}" referrerpolicy="no-referrer" style="width:100%;height:100%;object-fit:cover;" alt="Avatar" onerror="this.parentElement.textContent='${avInitial}';" />`
+            : avInitial;
         }
         const pName = document.getElementById('authProfileName');
         const pEmail = document.getElementById('authProfileEmail');
@@ -34328,28 +34572,108 @@ sell = crossunder(ema9, ema21);
         saveSubs(); renderDataHub();
       });
 
-      // Fast 2s NSE & Equity Near-Real-Time Poll Loop for active chart when in Market mode
+      // Universal 1.5s Real-Time Ticker Poll Loop for all non-Binance active charts (Spot Gold/Silver, Forex, Futures, Stocks, Indices)
       setInterval(async () => {
-        if (app.mode !== 'market') return;
+        if (app.mode !== 'market' || (app.replay && app.replay.active)) return;
         const ch = app.charts[app.activeChartIndex];
-        if (!ch || !ch.symbol || (typeof isBinanceCryptoSymbol === 'function' && isBinanceCryptoSymbol(ch.symbol))) return;
-        const isNse = ch.symbol.endsWith('.NS') || ch.symbol.endsWith('.BO') || ch.symbol.startsWith('^NSE');
-        if (!isNse) return;
+        if (!ch || !ch.symbol) return;
+        if (typeof isBinanceCryptoSymbol === 'function' && isBinanceCryptoSymbol(ch.symbol)) return;
+        if (typeof isMultiExchangeSymbol === 'function' && isMultiExchangeSymbol(ch.symbol)) return;
         try {
-          const r = await fetch(`/api/yahoo/quotes?symbols=${encodeURIComponent(ch.symbol)}`);
+          const r = await fetch(`/api/yahoo/quotes?symbols=${encodeURIComponent(ch.symbol)}&live=1`);
           if (!r.ok) return;
           const arr = await r.json();
           const q = Array.isArray(arr) && arr[0];
-          if (q && Number.isFinite(q.price) && ch.candles && ch.candles.length) {
-            const last = ch.candles[ch.candles.length - 1];
-            last[4] = q.price;
-            last[2] = Math.max(last[2], q.price);
-            last[3] = Math.min(last[3], q.price);
+          if (q && Number.isFinite(q.price) && q.price > 0 && ch.candles && ch.candles.length) {
+            const tfMins = Number(ch.timeframe) || 1;
+            const stepSec = Math.max(60, Math.round(tfMins * 60));
+            const nowBucket = Math.floor(Date.now() / 1000 / stepSec) * stepSec;
+            let last = ch.candles[ch.candles.length - 1];
+            const barGap = nowBucket - last[0];
+            const allowNewBar = tfMins < 1440 && nowBucket > last[0] && barGap <= Math.max(stepSec * 3, 900);
+            if (allowNewBar) {
+              const openPx = last[4];
+              const newBar = [nowBucket, openPx, Math.max(openPx, q.price), Math.min(openPx, q.price), q.price, 0];
+              ch.candles.push(newBar);
+              if (ch.candles.length > 35000) ch.candles.shift();
+              last = newBar;
+            } else if (nowBucket <= last[0] || Math.abs(q.price - last[4]) > 1e-6) {
+              last[4] = q.price;
+              last[2] = Math.max(last[2], q.price);
+              last[3] = Math.min(last[3], q.price);
+            }
             app.watchlistQuotes[ch.symbol] = { price: q.price, changePct: q.changePct };
+            if (typeof updateMarketTopbar === 'function') updateMarketTopbar(ch.symbol, last);
+            if (typeof evaluateAlertsForSymbol === 'function') evaluateAlertsForSymbol(ch.symbol, last, false, null, false);
             ch.render();
           }
         } catch {}
-      }, 2000);
+      }, 1500);
+    })();
+
+    // Legal, Compliance & Policy Modal + Direct Route Support (Razorpay Verification)
+    (function initLegalPolicyNavigation() {
+      const legalModal = document.getElementById('legalPolicyModal');
+      const closeBtn = document.getElementById('btnCloseLegalPolicyModal');
+      const titleEl = document.getElementById('legalPolicyModalTitle');
+      const titles = {
+        about: 'About Us — ChartPhisher',
+        contact: 'Contact Us — ChartPhisher',
+        terms: 'Terms & Conditions — ChartPhisher',
+        privacy: 'Privacy Policy — ChartPhisher',
+        refund: 'Refund & Cancellation Policy — ChartPhisher'
+      };
+      function showPolicyTab(tabKey) {
+        const key = titles[tabKey] ? tabKey : 'contact';
+        if (titleEl) titleEl.textContent = titles[key];
+        document.querySelectorAll('#legalPolicyTabs [data-policy-tab]').forEach((b) => {
+          b.classList.toggle('primary', b.getAttribute('data-policy-tab') === key);
+        });
+        document.querySelectorAll('#legalPolicyModal [data-policy-panel]').forEach((p) => {
+          p.style.display = p.getAttribute('data-policy-panel') === key ? 'block' : 'none';
+        });
+      }
+      function openLegalPolicyModal(tabKey) {
+        showPolicyTab(tabKey);
+        if (legalModal) legalModal.classList.add('open');
+      }
+      window.openLegalPolicyModal = openLegalPolicyModal;
+
+      document.querySelectorAll('#legalPolicyTabs [data-policy-tab]').forEach((btn) => {
+        btn.addEventListener('click', () => showPolicyTab(btn.getAttribute('data-policy-tab')));
+      });
+      document.addEventListener('click', (e) => {
+        const policyEl = e.target.closest && e.target.closest('[data-open-policy]');
+        if (policyEl) {
+          e.preventDefault();
+          const key = policyEl.getAttribute('data-open-policy');
+          openLegalPolicyModal(key);
+          return;
+        }
+        const pricingEl = e.target.closest && e.target.closest('[data-open-pricing]');
+        if (pricingEl) {
+          e.preventDefault();
+          if (typeof openAuthModal === 'function') openAuthModal();
+          else document.getElementById('btnOpenAuthModal')?.click();
+        }
+      });
+      if (closeBtn && legalModal) closeBtn.addEventListener('click', () => legalModal.classList.remove('open'));
+      if (legalModal) legalModal.addEventListener('click', (e) => { if (e.target === legalModal) legalModal.classList.remove('open'); });
+
+      const pathLower = (window.location.pathname || '').toLowerCase();
+      const qsPolicy = new URLSearchParams(window.location.search || '').get('policy');
+      if (qsPolicy) openLegalPolicyModal(qsPolicy.toLowerCase());
+      else if (pathLower.includes('about')) openLegalPolicyModal('about');
+      else if (pathLower.includes('contact')) openLegalPolicyModal('contact');
+      else if (pathLower.includes('term')) openLegalPolicyModal('terms');
+      else if (pathLower.includes('privacy')) openLegalPolicyModal('privacy');
+      else if (pathLower.includes('refund') || pathLower.includes('cancel')) openLegalPolicyModal('refund');
+      else if (pathLower === '/pricing') {
+        setTimeout(() => {
+          if (typeof openAuthModal === 'function') openAuthModal();
+          else document.getElementById('btnOpenAuthModal')?.click();
+        }, 120);
+      }
     })();
 </script>
 </body>
