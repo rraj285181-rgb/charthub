@@ -1,13 +1,56 @@
 {
   "name": "candora",
   "version": "1.0.0",
-  "description": "Candora - High-Performance Multi-Chart Trading & Technical Analysis Terminal",
-  "main": "server.js",
+  "description": "ChartPhisher / Candora - High-Performance Multi-Chart Trading & Technical Analysis Terminal",
+  "main": "desktop/main.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "desktop": "electron desktop/main.js",
+    "build:win": "electron-builder --win nsis portable",
+    "build:mac": "electron-builder --mac dmg zip",
+    "build:linux": "electron-builder --linux AppImage deb",
+    "build:all": "electron-builder -mwl"
+  },
+  "build": {
+    "appId": "com.chartphisher.terminal",
+    "productName": "ChartPhisher Pro",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "desktop/main.js",
+      "server.js",
+      "firebaseStore.js",
+      "index.html",
+      "chart_viewer.html",
+      "manifest.webmanifest",
+      "sw.js",
+      "icon-192.png",
+      "icon-512.png",
+      "chartphisher_logo_icon.PNG",
+      "package.json"
+    ],
+    "win": {
+      "target": ["nsis", "portable"],
+      "icon": "icon-512.png"
+    },
+    "mac": {
+      "category": "public.app-category.finance",
+      "target": [
+        { "target": "dmg", "arch": ["universal"] },
+        { "target": "zip", "arch": ["universal"] }
+      ],
+      "icon": "icon-512.png"
+    },
+    "linux": {
+      "category": "Finance",
+      "target": ["AppImage", "deb"],
+      "icon": "icon-512.png"
+    }
   },
   "keywords": [
     "candora",
+    "chartphisher",
     "trading",
     "charting",
     "technical-analysis",

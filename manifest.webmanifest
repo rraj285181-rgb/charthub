@@ -1,16 +1,40 @@
 {
+  "id": "/",
   "name": "ChartPhisher Pro Terminal",
   "short_name": "ChartPhisher",
   "description": "Multi-Chart Financial Terminal — 16 Charts, Orderflow, Pine Script, Paper Trading, DOM & Screeners",
-  "start_url": "/",
+  "start_url": "/?source=pwa",
+  "scope": "/",
   "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
+  "orientation": "any",
   "background_color": "#000000",
   "theme_color": "#0a0d14",
+  "categories": ["finance", "productivity", "utilities"],
   "icons": [
     {
-      "src": "chartphisher_logo_icon.PNG",
-      "sizes": "92x87",
-      "type": "image/png"
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

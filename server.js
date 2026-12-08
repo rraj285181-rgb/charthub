@@ -2,6 +2,7 @@ const http = require('http');
 const https = require('https');
 const fs = require('fs');
 const path = require('path');
+const os = require('os');
 const zlib = require('zlib');
 const crypto = require('crypto');
 const Razorpay = require('razorpay');
@@ -617,6 +618,32 @@ const server = http.createServer((req, res) => {
     });
     depthReq.on('timeout', () => depthReq.destroy(new Error('Binance depth timeout')));
     depthReq.on('error', (err) => {
+      if (!res.headersSent) {
+        res.writeHead(502, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+        res.end(JSON.stringify({ error: err.message }));
+      }
+    });
+    return;
+  }
+
+  // API: Binance Aggregated Trades Proxy (for Real Tick-Based Intervals)
+  if (pathname === '/api/binance/aggTrades') {
+    const symbol = (parsedUrl.query.symbol || 'BTCUSDT').toUpperCase().replace(/[^A-Z0-9_-]/g, '');
+    const limit = Math.min(1000, Math.max(50, parseInt(parsedUrl.query.limit, 10) || 1000));
+    const market = String(parsedUrl.query.market || 'spot').toLowerCase();
+    const fromId = parsedUrl.query.fromId ? `&fromId=${encodeURIComponent(parsedUrl.query.fromId)}` : '';
+    let aggUrl = `https://api.binance.com/api/v3/aggTrades?symbol=${encodeURIComponent(symbol)}&limit=${limit}${fromId}`;
+    if (market === 'usdm') {
+      aggUrl = `https://fapi.binance.com/fapi/v1/aggTrades?symbol=${encodeURIComponent(symbol)}&limit=${limit}${fromId}`;
+    } else if (market === 'coinm') {
+      aggUrl = `https://dapi.binance.com/dapi/v1/aggTrades?symbol=${encodeURIComponent(symbol)}&limit=${limit}${fromId}`;
+    }
+    const aggReq = https.get(aggUrl, { timeout: 12000 }, (bRes) => {
+      res.writeHead(bRes.statusCode || 200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache', 'Access-Control-Allow-Origin': '*' });
+      bRes.pipe(res);
+    });
+    aggReq.on('timeout', () => aggReq.destroy(new Error('Binance aggTrades timeout')));
+    aggReq.on('error', (err) => {
       if (!res.headersSent) {
         res.writeHead(502, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
         res.end(JSON.stringify({ error: err.message }));
@@ -2410,6 +2437,180 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  // First Priority Support Ticket Queue API (persisted to temp vault + memory + optional Resend notification)
+  if (pathname === '/api/support/tickets' && (req.method === 'GET' || req.method === 'POST')) {
+    const supportFile = path.join(os.tmpdir(), 'chartphisher_support_tickets.json');
+    const loadTickets = () => {
+      try {
+        if (fs.existsSync(supportFile)) {
+          const parsed = JSON.parse(fs.readFileSync(supportFile, 'utf8'));
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch {}
+      return [];
+    };
+    const saveTickets = (arr) => {
+      try { fs.writeFileSync(supportFile, JSON.stringify(arr.slice(0, 200), null, 2), 'utf8'); } catch {}
+    };
+
+    const token = String(req.headers['x-auth-token'] || parsedUrl.query.token || '').trim();
+    const resolveSess = token ? dbGetSessionUser(token).catch(() => null) : Promise.resolve(null);
+
+    if (req.method === 'GET') {
+      resolveSess.then((sess) => {
+        const ownerEmail = (sess && sess.user && sess.user.email) ? String(sess.user.email).toLowerCase() : '';
+        const clientId = ownerEmail || String(getClientIp(req) || 'guest');
+        const all = loadTickets().filter(t => !t.ownerId || t.ownerId === clientId);
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
+        res.end(JSON.stringify({ ok: true, tickets: all.slice(0, 50) }));
+      }).catch((err) => {
+        res.writeHead(500, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: false, error: err.message }));
+      });
+      return;
+    }
+
+    const rl = checkRateLimit('support:' + getClientIp(req), 10, 60000);
+    if (!rl.allowed) {
+      res.writeHead(429, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: false, error: `Rate limit reached. Retry in ${rl.retryAfterSec}s.` }));
+      return;
+    }
+
+    Promise.all([readJsonBody(req), resolveSess]).then(async ([body, sess]) => {
+      const ownerEmail = (sess && sess.user && sess.user.email) ? String(sess.user.email).toLowerCase() : '';
+      const clientId = ownerEmail || String(getClientIp(req) || 'guest');
+      const subject = String(body.subject || '').trim().slice(0, 140);
+      const message = String(body.message || '').trim().slice(0, 2000);
+      const contactEmail = String(body.email || ownerEmail || '').trim().slice(0, 120);
+      if (!subject || !message) {
+        throw new Error('Subject and description are required');
+      }
+      const ticket = {
+        id: 'CP-PRI-' + crypto.randomBytes(3).toString('hex').toUpperCase(),
+        subject,
+        message,
+        contactEmail: contactEmail || null,
+        ownerId: clientId,
+        priority: 'FIRST_PRIORITY',
+        sla: '15m Priority Response',
+        status: 'Priority Queue Open',
+        createdAt: new Date().toISOString()
+      };
+      const all = loadTickets();
+      all.unshift(ticket);
+      saveTickets(all);
+      const supportNotifyTo = String(process.env.SUPPORT_EMAIL || '').trim();
+      if (supportNotifyTo && process.env.RESEND_API_KEY) {
+        sendAlertEmailViaResend(
+          supportNotifyTo,
+          `[FIRST PRIORITY ${ticket.id}] ${subject}`,
+          `From: ${contactEmail || clientId}\n\n${message}`
+        ).catch(() => {});
+      }
+      res.writeHead(201, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
+      res.end(JSON.stringify({ ok: true, ticket }));
+    }).catch((err) => {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: false, error: err.message }));
+    });
+    return;
+  }
+
+  // Server-Vault Invite-Only Pine Script API (supports author access-list / passphrase + hidden source execution)
+  if ((pathname === '/api/pine/invite' || pathname === '/api/pine/unlock') && req.method === 'POST') {
+    const inviteFile = path.join(os.tmpdir(), 'chartphisher_pine_invites.json');
+    const loadInvites = () => {
+      try {
+        if (fs.existsSync(inviteFile)) {
+          const parsed = JSON.parse(fs.readFileSync(inviteFile, 'utf8'));
+          if (parsed && typeof parsed === 'object') return parsed;
+        }
+      } catch {}
+      return {};
+    };
+    const saveInvites = (obj) => {
+      try { fs.writeFileSync(inviteFile, JSON.stringify(obj), 'utf8'); } catch {}
+    };
+
+    const rl = checkRateLimit('pineinv:' + getClientIp(req), 25, 60000);
+    if (!rl.allowed) {
+      res.writeHead(429, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: false, error: `Rate limit reached. Retry in ${rl.retryAfterSec}s.` }));
+      return;
+    }
+
+    if (pathname === '/api/pine/invite') {
+      readJsonBody(req).then((body) => {
+        const name = String(body.name || 'Invite-Only Script').trim().slice(0, 80);
+        const code = String(body.code || '').slice(0, 20000);
+        const allowedUsers = String(body.allowedUsers || '')
+          .split(',')
+          .map(s => s.trim().toLowerCase())
+          .filter(Boolean);
+        const sourceHidden = body.sourceHidden !== false;
+        if (!code.trim()) throw new Error('Script code cannot be empty');
+        const inviteId = crypto.randomBytes(6).toString('hex').toUpperCase();
+        const sig = crypto.createHmac('sha256', process.env.SESSION_SECRET || 'cp_invite_secret')
+          .update(inviteId)
+          .digest('hex')
+          .slice(0, 8)
+          .toUpperCase();
+        const key = `CP-SRV:${inviteId}-${sig}`;
+        const db = loadInvites();
+        db[inviteId] = {
+          inviteId,
+          sig,
+          name,
+          code,
+          allowedUsers,
+          sourceHidden,
+          createdAt: Date.now()
+        };
+        saveInvites(db);
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
+        res.end(JSON.stringify({ ok: true, key, name, sourceHidden }));
+      }).catch((err) => {
+        res.writeHead(400, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: false, error: err.message }));
+      });
+      return;
+    }
+
+    if (pathname === '/api/pine/unlock') {
+      readJsonBody(req).then(async (body) => {
+        const rawKey = String(body.key || '').trim();
+        const handle = String(body.handle || '').trim().toLowerCase();
+        if (!rawKey.startsWith('CP-SRV:')) throw new Error('Expected CP-SRV:... invite key');
+        const parts = rawKey.slice(7).split('-');
+        const inviteId = (parts[0] || '').toUpperCase();
+        const sig = (parts[1] || '').toUpperCase();
+        const db = loadInvites();
+        const rec = db[inviteId];
+        if (!rec || rec.sig !== sig) throw new Error('Invite-only key not found or invalid signature');
+        if (Array.isArray(rec.allowedUsers) && rec.allowedUsers.length > 0) {
+          const token = String(req.headers['x-auth-token'] || '').trim();
+          const sess = token ? await dbGetSessionUser(token).catch(() => null) : null;
+          const sessEmail = (sess && sess.user && sess.user.email) ? String(sess.user.email).toLowerCase() : '';
+          if (!rec.allowedUsers.includes(handle) && (!sessEmail || !rec.allowedUsers.includes(sessEmail))) {
+            throw new Error('Access denied: handle/email not on author invite list');
+          }
+        }
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
+        res.end(JSON.stringify({
+          ok: true,
+          name: rec.name,
+          code: rec.code,
+          sourceHidden: !!rec.sourceHidden
+        }));
+      }).catch((err) => {
+        res.writeHead(403, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: false, error: err.message }));
+      });
+      return;
+    }
+  }
+
   // Serve strictly allowlisted public static files & SPA compliance routes (blocks .env, server.js, path traversal)
   const legalSpaRoutes = new Set([
     '/', '/about', '/about-us', '/contact', '/contact-us', '/terms', '/terms-and-conditions',
@@ -2420,6 +2621,9 @@ const server = http.createServer((req, res) => {
     'index.html': 'index.html',
     'chart_viewer.html': 'chart_viewer.html',
     'manifest.webmanifest': 'manifest.webmanifest',
+    'sw.js': 'sw.js',
+    'icon-192.png': 'icon-192.png',
+    'icon-512.png': 'icon-512.png',
     'chartphisher_logo_icon.png': 'chartphisher_logo_icon.PNG',
     'favicon.ico': 'chartphisher_logo_icon.PNG'
   };
