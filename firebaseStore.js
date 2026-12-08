@@ -142,8 +142,22 @@ async function firestoreGetJsonDoc(info, collection, docId) {
     throw new Error((data && data.error && data.error.message) || `Firestore HTTP ${res.status}`);
   }
   const fields = (data && data.fields) || {};
+  let parsed = null;
   if (fields.json && typeof fields.json.stringValue === 'string') {
-    return JSON.parse(fields.json.stringValue);
+    try {
+      parsed = JSON.parse(fields.json.stringValue);
+    } catch {
+      return null;
+    }
+    if (parsed && typeof parsed === 'object') {
+      if (fields.plan && (fields.plan.stringValue === 'pro' || fields.plan.stringValue === 'free')) {
+        parsed.plan = fields.plan.stringValue;
+      }
+      if (fields.email && typeof fields.email.stringValue === 'string' && fields.email.stringValue) {
+        parsed.email = fields.email.stringValue;
+      }
+    }
+    return parsed;
   }
   if (fields.uid && typeof fields.uid.stringValue === 'string') {
     return { uid: fields.uid.stringValue };
@@ -192,22 +206,85 @@ async function dbSaveUser(user) {
   return user;
 }
 
+const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+
 async function dbCreateSession(token, uid) {
   if (!token || !uid) throw new Error('Invalid session');
   const info = requireFirestoreConfig();
-  const record = { uid, createdAt: new Date().toISOString() };
+  const now = Date.now();
+  const record = { uid, createdAt: new Date(now).toISOString(), expiresAt: now + SESSION_TTL_MS };
   await firestoreSetJsonDoc(info, 'chartphisher_sessions', token, record, { uid });
   return record;
 }
 
 async function dbGetSessionUser(token) {
-  if (!token) return null;
+  if (!token || typeof token !== 'string' || !/^[a-f0-9]{24,128}$/i.test(token)) return null;
   const info = requireFirestoreConfig();
   const sess = await firestoreGetJsonDoc(info, 'chartphisher_sessions', token);
   const uid = sess && sess.uid ? sess.uid : null;
   if (!uid) return null;
+  const exp = Number(sess.expiresAt) || (sess.createdAt ? Date.parse(sess.createdAt) + SESSION_TTL_MS : 0);
+  if (exp && Date.now() > exp) return null;
   const user = await firestoreGetJsonDoc(info, 'chartphisher_users', uid);
   return user ? { uid, user } : null;
+}
+
+async function dbFindUserByEmail(email) {
+  const lower = String(email || '').trim().toLowerCase();
+  if (!lower) return null;
+  const info = requireFirestoreConfig();
+  const token = await getGoogleAccessToken(info.sa);
+  const url = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(info.projectId)}/databases/(default)/documents:runQuery`;
+  const res = await httpsJsonRequest(url, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      structuredQuery: {
+        from: [{ collectionId: 'chartphisher_users' }],
+        where: { fieldFilter: { field: { fieldPath: 'email' }, op: 'EQUAL', value: { stringValue: lower } } },
+        limit: 1
+      }
+    })
+  });
+  if (!res.ok || !Array.isArray(res.data)) return null;
+  const row = res.data.find(r => r && r.document && r.document.fields);
+  if (!row) return null;
+  const fields = row.document.fields;
+  let parsed = null;
+  if (fields.json && typeof fields.json.stringValue === 'string') {
+    try {
+      parsed = JSON.parse(fields.json.stringValue);
+    } catch {
+      return null;
+    }
+    if (parsed && typeof parsed === 'object') {
+      if (fields.plan && (fields.plan.stringValue === 'pro' || fields.plan.stringValue === 'free')) {
+        parsed.plan = fields.plan.stringValue;
+      }
+      if (fields.email && typeof fields.email.stringValue === 'string' && fields.email.stringValue) {
+        parsed.email = fields.email.stringValue;
+      }
+    }
+  }
+  return parsed;
+}
+
+async function dbGetPaymentRecord(paymentId) {
+  const cleanId = String(paymentId || '').trim().replace(/[^A-Za-z0-9_.-]/g, '');
+  if (!cleanId) return null;
+  const info = requireFirestoreConfig();
+  return await firestoreGetJsonDoc(info, 'chartphisher_payments', cleanId);
+}
+
+async function dbMarkPaymentUsed(paymentId, record) {
+  const cleanId = String(paymentId || '').trim().replace(/[^A-Za-z0-9_.-]/g, '');
+  if (!cleanId) throw new Error('Invalid payment ID');
+  const info = requireFirestoreConfig();
+  await firestoreSetJsonDoc(info, 'chartphisher_payments', cleanId, record || { paymentId: cleanId, usedAt: new Date().toISOString() }, {
+    uid: (record && record.uid) || '',
+    email: (record && record.email) || ''
+  });
+  return true;
 }
 
 async function dbHealthCheck() {
@@ -227,7 +304,10 @@ module.exports = {
   getFirebaseBackendInfo,
   dbGetUser,
   dbSaveUser,
+  dbFindUserByEmail,
   dbCreateSession,
   dbGetSessionUser,
+  dbGetPaymentRecord,
+  dbMarkPaymentUsed,
   dbHealthCheck
 };
