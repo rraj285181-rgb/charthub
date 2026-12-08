@@ -26406,37 +26406,46 @@ sell = crossunder(ema9, ema21);
       const pad2 = n => String(n).padStart(2, '0');
       const utcClock = `${pad2(now.getUTCHours())}:${pad2(now.getUTCMinutes())} UTC`;
 
-      let istClock = '';
-      let isIstWeekday = isUtcWeekday;
-      let istMins = (utcMins + 330) % 1440;
-      try {
-        const istParts = new Intl.DateTimeFormat('en-US', {
-          timeZone: 'Asia/Kolkata',
-          weekday: 'short',
-          hour: '2-digit',
-          minute: '2-digit',
-          hourCycle: 'h23'
-        }).formatToParts(now);
-        const map = {};
-        istParts.forEach(p => { map[p.type] = p.value; });
-        const wd = (map.weekday || '').toLowerCase();
-        isIstWeekday = !(wd.startsWith('sat') || wd.startsWith('sun'));
-        const ih = parseInt(map.hour, 10);
-        const im = parseInt(map.minute, 10);
-        if (!isNaN(ih) && !isNaN(im)) {
-          istMins = ih * 60 + im;
-          istClock = `${pad2(ih)}:${pad2(im)} IST`;
-        }
-      } catch (e) { }
+      const getZoneClock = (tz, fallbackMins) => {
+        let isWeekday = isUtcWeekday;
+        let mins = fallbackMins;
+        let clockStr = '';
+        try {
+          const parts = new Intl.DateTimeFormat('en-US', {
+            timeZone: tz,
+            weekday: 'short',
+            hour: '2-digit',
+            minute: '2-digit',
+            hourCycle: 'h23'
+          }).formatToParts(now);
+          const map = {};
+          parts.forEach(p => { map[p.type] = p.value; });
+          const wd = (map.weekday || '').toLowerCase();
+          isWeekday = !(wd.startsWith('sat') || wd.startsWith('sun'));
+          const h = parseInt(map.hour, 10);
+          const m = parseInt(map.minute, 10);
+          if (!isNaN(h) && !isNaN(m)) {
+            mins = (h % 24) * 60 + m;
+            clockStr = `${pad2(h % 24)}:${pad2(m)}`;
+          }
+        } catch (e) { }
+        return { isWeekday, mins, clockStr };
+      };
 
-      const indiaOpen = isIstWeekday && istMins >= (9 * 60 + 15) && istMins < (15 * 60 + 30);
-      const asiaOpen = isUtcWeekday && utcMins >= 0 && utcMins < (9 * 60);
-      const londonOpen = isUtcWeekday && utcMins >= (8 * 60) && utcMins < (16 * 60 + 30);
-      const nyOpen = isUtcWeekday && utcMins >= (13 * 60 + 30) && utcMins < (20 * 60);
+      const istZ = getZoneClock('Asia/Kolkata', (utcMins + 330) % 1440);
+      const tokyoZ = getZoneClock('Asia/Tokyo', (utcMins + 540) % 1440);
+      const londonZ = getZoneClock('Europe/London', utcMins);
+      const nyZ = getZoneClock('America/New_York', (utcMins - 300 + 1440) % 1440);
+      const istClock = `${istZ.clockStr || (pad2(Math.floor(istZ.mins / 60)) + ':' + pad2(istZ.mins % 60))} IST`;
+
+      const indiaOpen = istZ.isWeekday && istZ.mins >= (9 * 60 + 15) && istZ.mins < (15 * 60 + 30);
+      const asiaOpen = tokyoZ.isWeekday && tokyoZ.mins >= (8 * 60) && tokyoZ.mins < (18 * 60);
+      const londonOpen = londonZ.isWeekday && londonZ.mins >= (8 * 60) && londonZ.mins < (16 * 60 + 30);
+      const nyOpen = nyZ.isWeekday && nyZ.mins >= (9 * 60 + 30) && nyZ.mins < (16 * 60);
 
       return {
         utcClock,
-        istClock: istClock || `${pad2(Math.floor(istMins / 60))}:${pad2(istMins % 60)} IST`,
+        istClock,
         crypto: { open: true, label: '24/7' },
         india: { open: indiaOpen, label: indiaOpen ? 'Open' : 'Closed' },
         asia: { open: asiaOpen, label: asiaOpen ? 'Open' : 'Closed' },
