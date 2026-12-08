@@ -198,6 +198,34 @@ function fetchHttpsJson(targetUrl) {
   });
 }
 
+async function fetchBinanceJson(endpointPath, market = 'spot', queryString = '') {
+  const m = String(market || 'spot').toLowerCase();
+  const q = queryString ? (queryString.startsWith('?') ? queryString : `?${queryString}`) : '';
+  const cleanEp = endpointPath.startsWith('/') ? endpointPath : `/${endpointPath}`;
+  const urls = [];
+  if (m === 'usdm') {
+    urls.push(`https://fapi.binance.com/fapi/v1${cleanEp}${q}`);
+    urls.push(`https://data-api.binance.vision/api/v3${cleanEp}${q}`);
+  } else if (m === 'coinm') {
+    urls.push(`https://dapi.binance.com/dapi/v1${cleanEp}${q}`);
+    urls.push(`https://data-api.binance.vision/api/v3${cleanEp}${q}`);
+  } else {
+    urls.push(`https://data-api.binance.vision/api/v3${cleanEp}${q}`);
+    urls.push(`https://api.binance.com/api/v3${cleanEp}${q}`);
+    urls.push(`https://api1.binance.com/api/v3${cleanEp}${q}`);
+    urls.push(`https://api.binance.us/api/v3${cleanEp}${q}`);
+  }
+  let lastErr = null;
+  for (const url of urls) {
+    try {
+      return await fetchHttpsJson(url);
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw lastErr || new Error('All Binance upstream mirrors failed');
+}
+
 function parseYahooChartPayload(rawJson, fallbackSymbol) {
   const result = rawJson && rawJson.chart && rawJson.chart.result && rawJson.chart.result[0];
   if (!result) return null;
@@ -606,23 +634,15 @@ const server = http.createServer((req, res) => {
     const symbol = (parsedUrl.query.symbol || 'BTCUSDT').toUpperCase();
     const limit = Math.min(50, Math.max(5, parseInt(parsedUrl.query.limit, 10) || 20));
     const market = String(parsedUrl.query.market || 'spot').toLowerCase();
-    let depthUrl = `https://api.binance.com/api/v3/depth?symbol=${encodeURIComponent(symbol)}&limit=${limit}`;
-    if (market === 'usdm') {
-      depthUrl = `https://fapi.binance.com/fapi/v1/depth?symbol=${encodeURIComponent(symbol)}&limit=${limit}`;
-    } else if (market === 'coinm') {
-      depthUrl = `https://dapi.binance.com/dapi/v1/depth?symbol=${encodeURIComponent(symbol)}&limit=${limit}`;
-    }
-    const depthReq = https.get(depthUrl, { timeout: 12000 }, (bRes) => {
-      res.writeHead(bRes.statusCode || 200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache', 'Access-Control-Allow-Origin': '*' });
-      bRes.pipe(res);
-    });
-    depthReq.on('timeout', () => depthReq.destroy(new Error('Binance depth timeout')));
-    depthReq.on('error', (err) => {
-      if (!res.headersSent) {
+    fetchBinanceJson('/depth', market, `symbol=${encodeURIComponent(symbol)}&limit=${limit}`)
+      .then((data) => {
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache', 'Access-Control-Allow-Origin': '*' });
+        res.end(JSON.stringify(data));
+      })
+      .catch((err) => {
         res.writeHead(502, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
         res.end(JSON.stringify({ error: err.message }));
-      }
-    });
+      });
     return;
   }
 
@@ -632,90 +652,52 @@ const server = http.createServer((req, res) => {
     const limit = Math.min(1000, Math.max(50, parseInt(parsedUrl.query.limit, 10) || 1000));
     const market = String(parsedUrl.query.market || 'spot').toLowerCase();
     const fromId = parsedUrl.query.fromId ? `&fromId=${encodeURIComponent(parsedUrl.query.fromId)}` : '';
-    let aggUrl = `https://api.binance.com/api/v3/aggTrades?symbol=${encodeURIComponent(symbol)}&limit=${limit}${fromId}`;
-    if (market === 'usdm') {
-      aggUrl = `https://fapi.binance.com/fapi/v1/aggTrades?symbol=${encodeURIComponent(symbol)}&limit=${limit}${fromId}`;
-    } else if (market === 'coinm') {
-      aggUrl = `https://dapi.binance.com/dapi/v1/aggTrades?symbol=${encodeURIComponent(symbol)}&limit=${limit}${fromId}`;
-    }
-    const aggReq = https.get(aggUrl, { timeout: 12000 }, (bRes) => {
-      res.writeHead(bRes.statusCode || 200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache', 'Access-Control-Allow-Origin': '*' });
-      bRes.pipe(res);
-    });
-    aggReq.on('timeout', () => aggReq.destroy(new Error('Binance aggTrades timeout')));
-    aggReq.on('error', (err) => {
-      if (!res.headersSent) {
+    fetchBinanceJson('/aggTrades', market, `symbol=${encodeURIComponent(symbol)}&limit=${limit}${fromId}`)
+      .then((data) => {
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache', 'Access-Control-Allow-Origin': '*' });
+        res.end(JSON.stringify(data));
+      })
+      .catch((err) => {
         res.writeHead(502, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
         res.end(JSON.stringify({ error: err.message }));
-      }
-    });
+      });
     return;
   }
 
-  // API: Binance Klines Proxy (Supports Spot, USD-M Futures, COIN-M Futures + startTime/endTime pagination)
+  // API: Binance Klines Proxy (Supports Spot, USD-M Futures, COIN-M Futures + US Mirror Fallback)
   if (pathname === '/api/binance/klines') {
     const symbol = (parsedUrl.query.symbol || 'BTCUSDT').toUpperCase();
     const interval = parsedUrl.query.interval || '15m';
     const market = String(parsedUrl.query.market || 'spot').toLowerCase();
-    const maxLim = market === 'usdm' ? 1500 : 1000;
+    const maxLim = 1000;
     const limit = Math.min(maxLim, parseInt(parsedUrl.query.limit, 10) || 500);
     const startTime = parsedUrl.query.startTime ? `&startTime=${encodeURIComponent(parsedUrl.query.startTime)}` : '';
     const endTime = parsedUrl.query.endTime ? `&endTime=${encodeURIComponent(parsedUrl.query.endTime)}` : '';
-    let binanceUrl = `https://api.binance.com/api/v3/klines?symbol=${encodeURIComponent(symbol)}&interval=${encodeURIComponent(interval)}&limit=${limit}${startTime}${endTime}`;
-    if (market === 'usdm') {
-      binanceUrl = `https://fapi.binance.com/fapi/v1/klines?symbol=${encodeURIComponent(symbol)}&interval=${encodeURIComponent(interval)}&limit=${limit}${startTime}${endTime}`;
-    } else if (market === 'coinm') {
-      binanceUrl = `https://dapi.binance.com/dapi/v1/klines?symbol=${encodeURIComponent(symbol)}&interval=${encodeURIComponent(interval)}&limit=${limit}${startTime}${endTime}`;
-    }
-
-    const klinesReq = https.get(binanceUrl, { timeout: 12000 }, (bRes) => {
-      res.writeHead(bRes.statusCode || 200, {
-        'Content-Type': 'application/json',
-        'Cache-Control': 'no-cache',
-        'Access-Control-Allow-Origin': '*'
-      });
-      bRes.pipe(res);
-    });
-    klinesReq.on('timeout', () => klinesReq.destroy(new Error('Binance klines timeout')));
-    klinesReq.on('error', (err) => {
-      if (!res.headersSent) {
+    fetchBinanceJson('/klines', market, `symbol=${encodeURIComponent(symbol)}&interval=${encodeURIComponent(interval)}&limit=${limit}${startTime}${endTime}`)
+      .then((data) => {
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache', 'Access-Control-Allow-Origin': '*' });
+        res.end(JSON.stringify(data));
+      })
+      .catch((err) => {
         res.writeHead(502, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
         res.end(JSON.stringify({ error: err.message }));
-      } else {
-        try { res.destroy(); } catch(e) {}
-      }
-    });
+      });
     return;
   }
 
-  // API: Binance 24hr Ticker (Supports Spot, USD-M Futures, COIN-M Futures)
+  // API: Binance 24hr Ticker (Supports Spot, USD-M Futures, COIN-M Futures + US Mirror Fallback)
   if (pathname === '/api/binance/ticker24') {
     const symbol = (parsedUrl.query.symbol || 'BTCUSDT').toUpperCase();
     const market = String(parsedUrl.query.market || 'spot').toLowerCase();
-    let binanceUrl = `https://api.binance.com/api/v3/ticker/24hr?symbol=${encodeURIComponent(symbol)}`;
-    if (market === 'usdm') {
-      binanceUrl = `https://fapi.binance.com/fapi/v1/ticker/24hr?symbol=${encodeURIComponent(symbol)}`;
-    } else if (market === 'coinm') {
-      binanceUrl = `https://dapi.binance.com/dapi/v1/ticker/24hr?symbol=${encodeURIComponent(symbol)}`;
-    }
-
-    const tickReq = https.get(binanceUrl, { timeout: 12000 }, (bRes) => {
-      res.writeHead(bRes.statusCode || 200, {
-        'Content-Type': 'application/json',
-        'Cache-Control': 'no-cache',
-        'Access-Control-Allow-Origin': '*'
-      });
-      bRes.pipe(res);
-    });
-    tickReq.on('timeout', () => tickReq.destroy(new Error('Binance ticker timeout')));
-    tickReq.on('error', (err) => {
-      if (!res.headersSent) {
+    fetchBinanceJson('/ticker/24hr', market, `symbol=${encodeURIComponent(symbol)}`)
+      .then((data) => {
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache', 'Access-Control-Allow-Origin': '*' });
+        res.end(JSON.stringify(data));
+      })
+      .catch((err) => {
         res.writeHead(502, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
         res.end(JSON.stringify({ error: err.message }));
-      } else {
-        try { res.destroy(); } catch(e) {}
-      }
-    });
+      });
     return;
   }
 
@@ -731,7 +713,7 @@ const server = http.createServer((req, res) => {
       if (binanceInfoCache.usdtSet && (Date.now() - binanceInfoCache.ts) < 3600000) {
         return binanceInfoCache;
       }
-      const info = await fetchHttpsJson('https://api.binance.com/api/v3/exchangeInfo?permissions=SPOT');
+      const info = await fetchBinanceJson('/exchangeInfo', 'spot', 'permissions=SPOT');
       const usdtSet = new Set();
       const baseMap = new Map();
       if (info && Array.isArray(info.symbols)) {
@@ -748,7 +730,7 @@ const server = http.createServer((req, res) => {
 
     Promise.all([
       ensureSpotMeta().catch(() => binanceInfoCache),
-      fetchHttpsJson('https://api.binance.com/api/v3/ticker/24hr?type=MINI')
+      fetchBinanceJson('/ticker/24hr', 'spot', 'type=MINI')
     ])
       .then(([meta, tickers]) => {
         if (!Array.isArray(tickers)) throw new Error('Invalid Binance MINI ticker payload');
@@ -850,10 +832,10 @@ const server = http.createServer((req, res) => {
             });
           }
         } else {
-          // Fallback if bapi endpoint is unreachable: use standard spot exchangeInfo + 24hr mini
+          // Fallback if bapi endpoint is unreachable: use standard spot exchangeInfo + 24hr mini via Binance Vision mirror
           const [info, mini] = await Promise.all([
-            fetchHttpsJson('https://api.binance.com/api/v3/exchangeInfo?permissions=SPOT').catch(() => null),
-            fetchHttpsJson('https://api.binance.com/api/v3/ticker/24hr?type=MINI').catch(() => [])
+            fetchBinanceJson('/exchangeInfo', 'spot', 'permissions=SPOT').catch(() => null),
+            fetchBinanceJson('/ticker/24hr', 'spot', 'type=MINI').catch(() => [])
           ]);
           const metaMap = new Map();
           if (info && Array.isArray(info.symbols)) {
@@ -1139,10 +1121,8 @@ const server = http.createServer((req, res) => {
         const arr = (j && Array.isArray(j.data)) ? j.data : [];
         candles = arr.map(k => [Number(k.id), parseFloat(k.open), parseFloat(k.high), parseFloat(k.low), parseFloat(k.close), parseFloat(k.amount) || 0]);
       } else {
-        const baseUrl = exchange === 'binance_usdm'
-          ? 'https://fapi.binance.com/fapi/v1/klines'
-          : (exchange === 'binance_coinm' ? 'https://dapi.binance.com/dapi/v1/klines' : 'https://api.binance.com/api/v3/klines');
-        const arr = await fetchHttpsJson(`${baseUrl}?symbol=${encodeURIComponent(symbol.toUpperCase())}&interval=${encodeURIComponent(interval)}&limit=${Math.min(limit, 500)}`);
+        const mkt = exchange === 'binance_usdm' ? 'usdm' : (exchange === 'binance_coinm' ? 'coinm' : 'spot');
+        const arr = await fetchBinanceJson('/klines', mkt, `symbol=${encodeURIComponent(symbol.toUpperCase())}&interval=${encodeURIComponent(interval)}&limit=${Math.min(limit, 500)}`);
         if (Array.isArray(arr)) {
           candles = arr.map(k => [Math.floor(Number(k[0]) / 1000), parseFloat(k[1]), parseFloat(k[2]), parseFloat(k[3]), parseFloat(k[4]), parseFloat(k[5]) || 0]);
         }
@@ -1783,7 +1763,8 @@ const server = http.createServer((req, res) => {
       res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
       res.end(JSON.stringify({ ok: true, ...result }));
     }).catch((err) => {
-      res.writeHead(400, { 'Content-Type': 'application/json' });
+      const status = String(err.message || '').includes('Firebase Cloud Firestore') ? 503 : 400;
+      res.writeHead(status, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ ok: false, error: err.message }));
     });
     return;
@@ -1806,7 +1787,8 @@ const server = http.createServer((req, res) => {
       res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
       res.end(JSON.stringify({ ok: true, ...result }));
     }).catch((err) => {
-      res.writeHead(400, { 'Content-Type': 'application/json' });
+      const status = String(err.message || '').includes('Firebase Cloud Firestore') ? 503 : 400;
+      res.writeHead(status, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ ok: false, error: err.message }));
     });
     return;
