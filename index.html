@@ -505,16 +505,19 @@
       position: fixed;
       left: 52px;
       top: 60px;
-      min-width: 198px;
-      background: #0b0e14;
-      border: 1px solid #222631;
-      border-radius: 8px;
-      padding: 6px;
+      min-width: 232px;
+      max-height: 76vh;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      background: #1e222d;
+      border: 1px solid #2a2e39;
+      border-radius: 6px;
+      padding: 6px 0;
       box-shadow: 0 14px 36px rgba(0, 0, 0, 0.85);
       z-index: 140;
       display: none;
       flex-direction: column;
-      gap: 2px;
+      gap: 1px;
     }
 
     .tool-slot.flyout-open .tool-flyout {
@@ -523,41 +526,45 @@
 
     .tool-flyout-title {
       font-size: 10px;
-      font-weight: 700;
+      font-weight: 600;
       text-transform: uppercase;
-      letter-spacing: 0.6px;
-      color: #64748b;
-      padding: 4px 8px 6px;
-      border-bottom: 1px solid #181c24;
-      margin-bottom: 3px;
+      letter-spacing: 0.7px;
+      color: #787b86;
+      padding: 8px 14px 4px;
+      margin: 0;
+    }
+
+    .tool-flyout-sep {
+      border-top: 1px solid #2a2e39;
+      margin: 4px 0;
     }
 
     .tool-flyout-item {
       width: 100%;
       display: flex;
       align-items: center;
-      gap: 10px;
-      padding: 7px 9px;
-      border-radius: 6px;
+      gap: 11px;
+      padding: 6px 14px;
+      border-radius: 0;
       border: none;
       background: transparent;
       color: #d1d4dc;
-      font-size: 12px;
-      font-weight: 500;
+      font-size: 12.5px;
+      font-weight: 400;
       cursor: pointer;
       text-align: left;
-      transition: background 0.12s, color 0.12s;
+      transition: background 0.1s, color 0.1s;
     }
 
     .tool-flyout-item svg {
-      width: 17px;
-      height: 17px;
+      width: 20px;
+      height: 20px;
       flex-shrink: 0;
-      color: #9ca3af;
+      color: #b2b5be;
     }
 
     .tool-flyout-item:hover {
-      background: rgba(255, 255, 255, 0.08);
+      background: #2a2e39;
       color: #ffffff;
     }
 
@@ -566,7 +573,7 @@
     }
 
     .tool-flyout-item.active {
-      background: rgba(41, 98, 255, 0.18);
+      background: rgba(41, 98, 255, 0.22);
       color: #60a5fa;
     }
 
@@ -577,11 +584,7 @@
     .tool-flyout-kbd {
       margin-left: auto;
       font-size: 10px;
-      color: #64748b;
-      background: #141820;
-      border: 1px solid #222631;
-      border-radius: 4px;
-      padding: 1px 5px;
+      color: #787b86;
       font-family: monospace;
     }
 
@@ -11887,6 +11890,7 @@
     <!-- Left Drawing Toolbar (TradingView Exact Monochrome Icons) -->
     <aside class="drawing-sidebar">
       <!-- 1. Crosshair -->
+      <!-- 1. Cursors (Cross, Dot, Arrow) -->
       <div class="tool-slot" data-group="cursor">
         <button class="tool-btn active" data-tool="cursor" data-tip="Crosshair (V)">
           <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
@@ -11896,9 +11900,13 @@
             <line x1="17" y1="14" x2="23.5" y2="14"></line>
           </svg>
         </button>
+        <button class="tool-caret-btn" type="button" title="Cursor tools">
+          <svg viewBox="0 0 8 8" width="7" height="7" fill="currentColor"><polygon points="2,1 6,4 2,7"></polygon></svg>
+        </button>
+        <div class="tool-flyout" data-flyout-group="cursor"></div>
       </div>
 
-      <!-- 2. Trend Line Tools -->
+      <!-- 2. Lines, Channels & Pitchforks -->
       <div class="tool-slot" data-group="trendline">
         <button class="tool-btn" data-tool="trendline" data-tip="Trend Line Tools (T)">
           <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round">
@@ -11907,48 +11915,10 @@
             <circle cx="20.5" cy="7.5" r="2.1"></circle>
           </svg>
         </button>
-        <button class="tool-caret-btn" type="button" title="More line tools">
-          <svg viewBox="0 0 8 8" width="7" height="7" fill="currentColor">
-            <polygon points="2,1 6,4 2,7"></polygon>
-          </svg>
+        <button class="tool-caret-btn" type="button" title="Lines, Channels &amp; Pitchforks">
+          <svg viewBox="0 0 8 8" width="7" height="7" fill="currentColor"><polygon points="2,1 6,4 2,7"></polygon></svg>
         </button>
-        <div class="tool-flyout">
-          <div class="tool-flyout-title">Trend Line Tools</div>
-          <button class="tool-flyout-item" data-tool="trendline">
-            <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
-              <line x1="8.95" y1="19.05" x2="19.05" y2="8.95"></line>
-              <circle cx="7.5" cy="20.5" r="2.1"></circle>
-              <circle cx="20.5" cy="7.5" r="2.1"></circle>
-            </svg>
-            <span>Trend Line</span>
-            <span class="tool-flyout-kbd">T</span>
-          </button>
-          <button class="tool-flyout-item" data-tool="hline">
-            <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
-              <line x1="4" y1="14" x2="11.8" y2="14"></line>
-              <line x1="16.2" y1="14" x2="24" y2="14"></line>
-              <circle cx="14" cy="14" r="2.1"></circle>
-            </svg>
-            <span>Horizontal Line</span>
-            <span class="tool-flyout-kbd">H</span>
-          </button>
-          <button class="tool-flyout-item" data-tool="vline">
-            <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
-              <line x1="14" y1="4" x2="14" y2="11.8"></line>
-              <line x1="14" y1="16.2" x2="14" y2="24"></line>
-              <circle cx="14" cy="14" r="2.1"></circle>
-            </svg>
-            <span>Vertical Line</span>
-            <span class="tool-flyout-kbd">I</span>
-          </button>
-          <button class="tool-flyout-item" data-tool="ray"><span>↗</span><span>Ray</span></button>
-          <button class="tool-flyout-item" data-tool="extended"><span>⤢</span><span>Extended Line</span></button>
-          <button class="tool-flyout-item" data-tool="hray"><span>⟶</span><span>Horizontal Ray</span></button>
-          <button class="tool-flyout-item" data-tool="infoline"><span>ⓘ</span><span>Info Line (Bars / %)</span></button>
-          <button class="tool-flyout-item" data-tool="channel"><span>⫽</span><span>Parallel Channel</span></button>
-          <button class="tool-flyout-item" data-tool="pitchfork"><span>ψ</span><span>Andrews Pitchfork</span></button>
-          <button class="tool-flyout-item" data-tool="avwap"><span>⚓</span><span>Anchored VWAP</span></button>
-        </div>
+        <div class="tool-flyout" data-flyout-group="trendline"></div>
       </div>
 
       <!-- 3. Gann & Fibonacci Tools -->
@@ -11968,21 +11938,13 @@
         <button class="tool-caret-btn" type="button" title="Fib &amp; Gann Tools">
           <svg viewBox="0 0 8 8" width="7" height="7" fill="currentColor"><polygon points="2,1 6,4 2,7"></polygon></svg>
         </button>
-        <div class="tool-flyout">
-          <div class="tool-flyout-title">Gann &amp; Fibonacci</div>
-          <button class="tool-flyout-item" data-tool="fib"><span>📏</span><span>Fib Retracement</span><span class="tool-flyout-kbd">F</span></button>
-          <button class="tool-flyout-item" data-tool="fibext"><span>📐</span><span>Fib Extension (1.618–2.618)</span></button>
-          <button class="tool-flyout-item" data-tool="fibtime"><span>⏱</span><span>Fib Time Zones</span></button>
-          <button class="tool-flyout-item" data-tool="gannbox"><span>⊞</span><span>Gann Box</span></button>
-          <button class="tool-flyout-item" data-tool="gannfan"><span>✳</span><span>Gann Fan</span></button>
-        </div>
+        <div class="tool-flyout" data-flyout-group="fib"></div>
       </div>
 
-      <!-- 4. Harmonic Patterns (XABCD) -->
+      <!-- 4. Patterns, Elliott Waves & Cycles -->
       <div class="tool-slot" data-group="pattern">
-        <button class="tool-btn" data-tool="pattern" data-tip="XABCD Harmonic Pattern (P)">
-          <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"
-            stroke-linejoin="round">
+        <button class="tool-btn" data-tool="pattern" data-tip="Patterns, Elliott Waves &amp; Cycles (P)">
+          <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">
             <line x1="7.4" y1="18" x2="9.1" y2="10"></line>
             <line x1="10.5" y1="9.7" x2="12" y2="12.3"></line>
             <line x1="14.6" y1="12.8" x2="17.4" y2="10.7"></line>
@@ -11996,13 +11958,16 @@
             <circle cx="21" cy="19.5" r="1.9"></circle>
           </svg>
         </button>
+        <button class="tool-caret-btn" type="button" title="Patterns, Elliott Waves &amp; Cycles">
+          <svg viewBox="0 0 8 8" width="7" height="7" fill="currentColor"><polygon points="2,1 6,4 2,7"></polygon></svg>
+        </button>
+        <div class="tool-flyout" data-flyout-group="pattern"></div>
       </div>
 
-      <!-- 5. Prediction / Projection (Long & Short R:R) -->
+      <!-- 5. Projection, Volume-Based & Measurer -->
       <div class="tool-slot" data-group="projection">
-        <button class="tool-btn" data-tool="long" data-tip="Long / Short Position (L / S)">
-          <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"
-            stroke-linejoin="round">
+        <button class="tool-btn" data-tool="long" data-tip="Projection &amp; Measurement Tools (L / S)">
+          <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="7.5" cy="7" r="2"></circle>
             <line x1="9.5" y1="7" x2="22.5" y2="7"></line>
             <polyline points="12.5 10.2 12.5 14 16.5 14"></polyline>
@@ -12011,96 +11976,39 @@
             <line x1="9.5" y1="21" x2="22.5" y2="21"></line>
           </svg>
         </button>
-        <button class="tool-caret-btn" type="button" title="Projection tools">
-          <svg viewBox="0 0 8 8" width="7" height="7" fill="currentColor">
-            <polygon points="2,1 6,4 2,7"></polygon>
-          </svg>
+        <button class="tool-caret-btn" type="button" title="Projection, Volume &amp; Measurer">
+          <svg viewBox="0 0 8 8" width="7" height="7" fill="currentColor"><polygon points="2,1 6,4 2,7"></polygon></svg>
         </button>
-        <div class="tool-flyout">
-          <div class="tool-flyout-title">Forecasting &amp; Position</div>
-          <button class="tool-flyout-item" data-tool="long">
-            <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
-              <circle cx="7.5" cy="7" r="2"></circle>
-              <line x1="9.5" y1="7" x2="22.5" y2="7"></line>
-              <polyline points="12.5 10.2 12.5 14 16.5 14"></polyline>
-              <line x1="7.5" y1="16.8" x2="22" y2="16.8"></line>
-              <circle cx="7.5" cy="21" r="2"></circle>
-              <line x1="9.5" y1="21" x2="22.5" y2="21"></line>
-            </svg>
-            <span>Long Position R:R</span>
-            <span class="tool-flyout-kbd">L</span>
-          </button>
-          <button class="tool-flyout-item" data-tool="short">
-            <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
-              <circle cx="7.5" cy="7" r="2"></circle>
-              <line x1="9.5" y1="7" x2="22.5" y2="7"></line>
-              <line x1="7.5" y1="11.2" x2="22" y2="11.2"></line>
-              <polyline points="12.5 14 12.5 17.8 16.5 17.8"></polyline>
-              <circle cx="7.5" cy="21" r="2"></circle>
-              <line x1="9.5" y1="21" x2="22.5" y2="21"></line>
-            </svg>
-            <span>Short Position R:R</span>
-            <span class="tool-flyout-kbd">S</span>
-          </button>
-        </div>
+        <div class="tool-flyout" data-flyout-group="projection"></div>
       </div>
 
-      <!-- 6. Brush & Shapes -->
+      <!-- 6. Brushes, Arrows & Geometric Shapes -->
       <div class="tool-slot" data-group="brush">
-        <button class="tool-btn" data-tool="brush" data-tip="Brush &amp; Rectangle (B / R)">
-          <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"
-            stroke-linejoin="round">
-            <path d="M6.8 20.6 C9.6 21 12.8 19.7 13.4 17.1 C13.9 15 12.3 13.5 10.5 14 C8.4 14.5 7.9 18.1 6.8 20.6 Z">
-            </path>
+        <button class="tool-btn" data-tool="brush" data-tip="Brushes, Arrows &amp; Shapes (B / R)">
+          <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6.8 20.6 C9.6 21 12.8 19.7 13.4 17.1 C13.9 15 12.3 13.5 10.5 14 C8.4 14.5 7.9 18.1 6.8 20.6 Z"></path>
             <path d="M13.6 12.4 C15.2 14 16.9 14.1 18.4 11.9 L21.4 7.5"></path>
           </svg>
         </button>
-        <button class="tool-caret-btn" type="button" title="Brush &amp; Shapes">
-          <svg viewBox="0 0 8 8" width="7" height="7" fill="currentColor">
-            <polygon points="2,1 6,4 2,7"></polygon>
-          </svg>
+        <button class="tool-caret-btn" type="button" title="Brushes, Arrows &amp; Shapes">
+          <svg viewBox="0 0 8 8" width="7" height="7" fill="currentColor"><polygon points="2,1 6,4 2,7"></polygon></svg>
         </button>
-        <div class="tool-flyout">
-          <div class="tool-flyout-title">Geometric Shapes</div>
-          <button class="tool-flyout-item" data-tool="brush">
-            <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
-              stroke-linejoin="round">
-              <path d="M6.8 20.6 C9.6 21 12.8 19.7 13.4 17.1 C13.9 15 12.3 13.5 10.5 14 C8.4 14.5 7.9 18.1 6.8 20.6 Z">
-              </path>
-              <path d="M13.6 12.4 C15.2 14 16.9 14.1 18.4 11.9 L21.4 7.5"></path>
-            </svg>
-            <span>Brush</span>
-            <span class="tool-flyout-kbd">B</span>
-          </button>
-          <button class="tool-flyout-item" data-tool="rect">
-            <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
-              <rect x="6" y="7.5" width="16" height="13" rx="1"></rect>
-            </svg>
-            <span>Rectangle / Zone</span>
-            <span class="tool-flyout-kbd">R</span>
-          </button>
-          <button class="tool-flyout-item" data-tool="circle"><span>◯</span><span>Circle</span></button>
-          <button class="tool-flyout-item" data-tool="ellipse"><span>⬭</span><span>Ellipse</span></button>
-          <button class="tool-flyout-item" data-tool="triangle"><span>△</span><span>Triangle</span></button>
-          <button class="tool-flyout-item" data-tool="arrow"><span>➔</span><span>Arrow Marker</span></button>
-          <button class="tool-flyout-item" data-tool="pricerange"><span>↕</span><span>Price Range</span></button>
-          <button class="tool-flyout-item" data-tool="daterange"><span>↔</span><span>Date Range</span></button>
-          <button class="tool-flyout-item" data-tool="pricedaterange"><span>◰</span><span>Date &amp; Price Range</span></button>
-          <button class="tool-flyout-item" data-tool="callout"><span>💬</span><span>Callout Note</span></button>
-          <button class="tool-flyout-item" data-tool="frvp"><span>📊</span><span>Fixed Range Volume Profile</span></button>
-        </div>
+        <div class="tool-flyout" data-flyout-group="brush"></div>
       </div>
 
-      <!-- 7. Text Note -->
+      <!-- 7. Text & Notes -->
       <div class="tool-slot" data-group="text">
-        <button class="tool-btn" data-tool="text" data-tip="Text Note (N)">
-          <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"
-            stroke-linejoin="round">
+        <button class="tool-btn" data-tool="text" data-tip="Text &amp; Annotation Tools (N)">
+          <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round">
             <path d="M7.5 8.8 V6.5 H20.5 V8.8"></path>
             <line x1="14" y1="6.5" x2="14" y2="21.5"></line>
             <line x1="11" y1="21.5" x2="17" y2="21.5"></line>
           </svg>
         </button>
+        <button class="tool-caret-btn" type="button" title="Text &amp; Notes">
+          <svg viewBox="0 0 8 8" width="7" height="7" fill="currentColor"><polygon points="2,1 6,4 2,7"></polygon></svg>
+        </button>
+        <div class="tool-flyout" data-flyout-group="text"></div>
       </div>
 
       <!-- 8. Stickers / Icons -->
@@ -14658,13 +14566,13 @@ sell = crossunder(ema9, ema21);
         canvas.addEventListener('touchcancel', e => this.onTouchEnd(e), { passive: false });
 
         window.addEventListener('mouseup', () => {
-          if (this.tempDrawing && this.tempDrawing.type === 'brush' && this.tempDrawing.isPainting) {
+          if (this.tempDrawing && (this.tempDrawing.type === 'brush' || this.tempDrawing.type === 'highlighter') && this.tempDrawing.isPainting) {
             if (this.tempDrawing.pts && this.tempDrawing.pts.length >= 2) {
-              this.drawings.push({ type: 'brush', pts: this.tempDrawing.pts });
+              this.drawings.push({ type: this.tempDrawing.type, pts: this.tempDrawing.pts });
               if (typeof saveDrawingsForChart === 'function') saveDrawingsForChart(this);
             }
             this.tempDrawing = null;
-            if (!app.stayInDrawingMode) setActiveTool('cursor');
+            if (!app.stayInDrawingMode && typeof setActiveTool === 'function') setActiveTool(app.activeCursorTool || 'cursor');
             this.render();
           } else if (this.tempDrawing && this.tempDrawing.type === 'zoom' && this.tempDrawing.isZoomDragging) {
             const dx = Math.abs((this.tempDrawing.currentX ?? this.tempDrawing.startX) - this.tempDrawing.startX);
@@ -15209,7 +15117,7 @@ sell = crossunder(ema9, ema21);
           this.canvas.style.cursor = 'grabbing';
           return;
         }
-        if (app.activeTool === 'cursor') {
+        if (typeof isCursorTool === 'function' ? isCursorTool(app.activeTool) : app.activeTool === 'cursor') {
           if (typeof window.__findPaperActionTarget === 'function') {
             const hitAct = window.__findPaperActionTarget(this, this.mouseX, this.mouseY);
             if (hitAct) {
@@ -15225,6 +15133,7 @@ sell = crossunder(ema9, ema21);
         const zone = this.getAxisZone(this.mouseX, this.mouseY);
         if (zone === 'price') this.canvas.style.cursor = 'ns-resize';
         else if (zone === 'time') this.canvas.style.cursor = 'ew-resize';
+        else if (app.activeTool === 'cursor_arrow') this.canvas.style.cursor = 'default';
         else this.canvas.style.cursor = 'crosshair';
       }
 
@@ -15253,6 +15162,14 @@ sell = crossunder(ema9, ema21);
       }
 
       onDoubleClick(e) {
+        if (this.tempDrawing && (this.tempDrawing.type === 'path' || this.tempDrawing.type === 'polyline') && Array.isArray(this.tempDrawing.pts) && this.tempDrawing.pts.length >= 2) {
+          this.drawings.push({ type: this.tempDrawing.type, pts: [...this.tempDrawing.pts] });
+          this.tempDrawing = null;
+          if (typeof saveDrawingsForChart === 'function') saveDrawingsForChart(this);
+          if (!app.stayInDrawingMode) setActiveTool(app.activeCursorTool || 'cursor');
+          this.render();
+          return;
+        }
         const rect = this.canvas.getBoundingClientRect();
         const mx = e.clientX - rect.left;
         const my = e.clientY - rect.top;
@@ -15315,7 +15232,7 @@ sell = crossunder(ema9, ema21);
         if (this.tempDrawing) {
           const snapPt = this.getSnapPoint(this.mouseX, this.mouseY, activeCandles);
           this.tempDrawing.current = snapPt;
-          if (this.tempDrawing.type === 'brush' && this.tempDrawing.isPainting) {
+          if ((this.tempDrawing.type === 'brush' || this.tempDrawing.type === 'highlighter') && this.tempDrawing.isPainting) {
             const pts = this.tempDrawing.pts;
             const prev = pts[pts.length - 1];
             const dist = prev ? Math.hypot((snapPt.mouseX || 0) - (prev.mouseX || 0), (snapPt.mouseY || 0) - (prev.mouseY || 0)) : 99;
@@ -15371,7 +15288,7 @@ sell = crossunder(ema9, ema21);
         }
 
         // Feature #1: Click action buttons (x, reverse, confirm, remove SL/TP) or drag SL/TP/Limit handles
-        if (app.activeTool === 'cursor') {
+        if (typeof isCursorTool === 'function' ? isCursorTool(app.activeTool) : app.activeTool === 'cursor') {
           if (typeof window.__handlePaperActionClick === 'function' && window.__handlePaperActionClick(this, mx, my)) {
             this.render();
             return;
@@ -15413,53 +15330,38 @@ sell = crossunder(ema9, ema21);
           return;
         }
 
-        if (app.activeTool !== 'cursor' && app.hideDrawings && typeof setHideDrawingsMode === 'function') {
+        if ((typeof isCursorTool === 'function' ? !isCursorTool(app.activeTool) : app.activeTool !== 'cursor') && app.hideDrawings && typeof setHideDrawingsMode === 'function') {
           setHideDrawingsMode(false);
         }
 
-        if (app.activeTool === 'hline') {
-          this.drawings.push({ type: 'hline', price: pt.price });
+        const returnToCursor = () => {
+          if (!app.stayInDrawingMode) setActiveTool(app.activeCursorTool || 'cursor');
+        };
+        const toolMeta = (typeof window.TV_TOOL_MAP !== 'undefined' && window.TV_TOOL_MAP[app.activeTool]) || null;
+        const mode = toolMeta ? toolMeta.clickMode : null;
+
+        if (mode === 'single' || app.activeTool === 'sticker') {
+          const item = { type: app.activeTool, point: pt, price: pt.price };
+          if (app.activeTool === 'sticker') item.emoji = app.activeSticker || '🎯';
+          if (app.activeTool === 'pricelabel') item.text = formatPrice(pt.price, this.symbol);
+          this.drawings.push(item);
           if (typeof saveDrawingsForChart === 'function') saveDrawingsForChart(this);
-          if (!app.stayInDrawingMode) setActiveTool('cursor');
+          returnToCursor();
           this.render();
           return;
         }
 
-        if (app.activeTool === 'vline') {
-          this.drawings.push({ type: 'vline', point: pt });
-          if (typeof saveDrawingsForChart === 'function') saveDrawingsForChart(this);
-          if (!app.stayInDrawingMode) setActiveTool('cursor');
-          this.render();
-          return;
-        }
-
-        if (app.activeTool === 'avwap') {
-          this.drawings.push({ type: 'avwap', point: pt });
-          if (typeof saveDrawingsForChart === 'function') saveDrawingsForChart(this);
-          if (!app.stayInDrawingMode) setActiveTool('cursor');
-          this.render();
-          return;
-        }
-
-        if (app.activeTool === 'text') {
+        if (mode === 'text') {
           if (typeof openTextNoteModal === 'function') {
-            openTextNoteModal(this, pt);
+            openTextNoteModal(this, pt, app.activeTool);
           }
-          if (!app.stayInDrawingMode) setActiveTool('cursor');
+          returnToCursor();
           return;
         }
 
-        if (app.activeTool === 'sticker') {
-          this.drawings.push({ type: 'sticker', point: pt, emoji: app.activeSticker || '🎯' });
-          if (typeof saveDrawingsForChart === 'function') saveDrawingsForChart(this);
-          if (!app.stayInDrawingMode) setActiveTool('cursor');
-          this.render();
-          return;
-        }
-
-        if (app.activeTool === 'brush') {
+        if (mode === 'brush') {
           this.tempDrawing = {
-            type: 'brush',
+            type: app.activeTool,
             isPainting: true,
             pts: [pt],
             current: pt
@@ -15468,24 +15370,24 @@ sell = crossunder(ema9, ema21);
           return;
         }
 
-        if (app.activeTool === 'pattern') {
-          if (!this.tempDrawing || this.tempDrawing.type !== 'pattern') {
-            this.tempDrawing = { type: 'pattern', pts: [pt], current: pt };
+        if (mode === 'multi3' || mode === 'multi4' || mode === 'multi5' || mode === 'multi6' || mode === 'poly') {
+          const reqPts = mode === 'multi3' ? 3 : (mode === 'multi4' ? 4 : (mode === 'multi5' ? 5 : (mode === 'multi6' ? 6 : 99)));
+          if (!this.tempDrawing || this.tempDrawing.type !== app.activeTool) {
+            this.tempDrawing = { type: app.activeTool, pts: [pt], current: pt, need: reqPts };
           } else {
             this.tempDrawing.pts.push(pt);
-            if (this.tempDrawing.pts.length >= 5) {
-              this.drawings.push({ type: 'pattern', pts: [...this.tempDrawing.pts] });
+            if (reqPts < 99 && this.tempDrawing.pts.length >= reqPts) {
+              this.drawings.push({ type: app.activeTool, pts: [...this.tempDrawing.pts] });
               this.tempDrawing = null;
               if (typeof saveDrawingsForChart === 'function') saveDrawingsForChart(this);
-              if (!app.stayInDrawingMode) setActiveTool('cursor');
+              returnToCursor();
             }
           }
           this.render();
           return;
         }
 
-        const twoClickTools = ['trendline', 'measure', 'rect', 'fib', 'long', 'short', 'ray', 'extended', 'hray', 'infoline', 'channel', 'pitchfork', 'fibext', 'fibtime', 'gannbox', 'gannfan', 'circle', 'ellipse', 'triangle', 'arrow', 'pricerange', 'daterange', 'pricedaterange', 'callout', 'frvp'];
-        if (twoClickTools.includes(app.activeTool)) {
+        if (mode === 'two' || app.activeTool === 'measure') {
           if (!this.tempDrawing) {
             this.tempDrawing = {
               type: app.activeTool,
@@ -15500,7 +15402,7 @@ sell = crossunder(ema9, ema21);
             });
             this.tempDrawing = null;
             if (typeof saveDrawingsForChart === 'function') saveDrawingsForChart(this);
-            if (!app.stayInDrawingMode) setActiveTool('cursor');
+            returnToCursor();
           }
           this.render();
           return;
@@ -17193,7 +17095,7 @@ sell = crossunder(ema9, ema21);
             ctx.strokeStyle = 'rgba(209, 212, 220, 0.4)';
             ctx.lineWidth = 1;
 
-            if (this.indicators.crosshair !== false) {
+            if (this.indicators.crosshair !== false && app.activeTool !== 'cursor_arrow') {
               ctx.beginPath();
               ctx.moveTo(snapX, 0);
               ctx.lineTo(snapX, h - this.timeScaleHeight);
@@ -17202,6 +17104,13 @@ sell = crossunder(ema9, ema21);
                 ctx.lineTo(canvasChartW, snapY);
               }
               ctx.stroke();
+              if (app.activeTool === 'cursor_dot' && inMainY) {
+                ctx.setLineDash([]);
+                ctx.fillStyle = '#e2e8f0';
+                ctx.beginPath();
+                ctx.arc(snapX, snapY, 3.5, 0, Math.PI * 2);
+                ctx.fill();
+              }
             }
             ctx.setLineDash([]);
 
@@ -17368,19 +17277,21 @@ sell = crossunder(ema9, ema21);
 
           ctx.restore();
 
-          // Outside clip badges: vline (bottom axis) & hline (price scale)
+          // Outside clip badges: vline (bottom axis) & hline / crossline (price/time axes)
           this.drawings.forEach(d => {
-            if (d.type === 'hline') {
-              const ly = Math.round(this.priceToY(d.price));
+            if (d.type === 'hline' || (d.type === 'crossline' && d.point)) {
+              const pLvl = d.type === 'crossline' ? d.point.price : d.price;
+              const ly = Math.round(this.priceToY(pLvl));
               if (ly >= 0 && ly <= chartH) {
                 ctx.fillStyle = '#0284c7';
                 ctx.fillRect(canvasChartW, ly - 9, this.priceScaleWidth, 18);
                 ctx.fillStyle = '#ffffff';
                 ctx.font = 'bold 10px monospace';
                 ctx.textAlign = 'left';
-                ctx.fillText(this.formatScaleValue(d.price), canvasChartW + 5, ly + 4);
+                ctx.fillText(this.formatScaleValue(pLvl), canvasChartW + 5, ly + 4);
               }
-            } else if (d.type === 'vline' && d.point) {
+            }
+            if ((d.type === 'vline' || d.type === 'crossline') && d.point) {
               const vx = this.resolvePointX(d.point, candles);
               if (vx >= 0 && vx <= canvasChartW) {
                 ctx.save();
@@ -17470,11 +17381,19 @@ sell = crossunder(ema9, ema21);
           ctx.clip();
 
           const endPt = this.tempDrawing.current || this.getSnapPoint(this.mouseX, this.mouseY, candles);
-          if (this.tempDrawing.type === 'brush') {
-            this.drawShape(ctx, { type: 'brush', pts: this.tempDrawing.pts || [] }, candles, lastCandle, chartW, chartH, step, true);
-          } else if (this.tempDrawing.type === 'pattern') {
-            const pts = [...(this.tempDrawing.pts || []), endPt];
-            this.drawShape(ctx, { type: 'pattern', pts }, candles, lastCandle, chartW, chartH, step, true);
+          if (this.tempDrawing.type === 'brush' || this.tempDrawing.type === 'highlighter') {
+            this.drawShape(ctx, { type: this.tempDrawing.type, pts: this.tempDrawing.pts || [] }, candles, lastCandle, chartW, chartH, step, true);
+          } else if (Array.isArray(this.tempDrawing.pts)) {
+            const pts = [...this.tempDrawing.pts, endPt];
+            this.drawShape(ctx, { type: this.tempDrawing.type, pts }, candles, lastCandle, chartW, chartH, step, true);
+            const need = this.tempDrawing.need || 99;
+            const hint = need < 99 ? `Point ${this.tempDrawing.pts.length}/${need}` : `Points: ${this.tempDrawing.pts.length} (Double-click / Enter)`;
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+            ctx.fillRect(10, 10, ctx.measureText(hint).width + 16, 20);
+            ctx.fillStyle = '#38bdf8';
+            ctx.font = 'bold 10.5px monospace';
+            ctx.textAlign = 'left';
+            ctx.fillText(hint, 18, 23);
           } else if (this.tempDrawing.type === 'zoom') {
             this.drawShape(ctx, this.tempDrawing, candles, lastCandle, chartW, chartH, step, true);
           } else if (this.tempDrawing.start) {
@@ -17530,94 +17449,146 @@ sell = crossunder(ema9, ema21);
         ctx.save();
         if (isPreview) ctx.setLineDash([4, 3]);
 
+        const clipReplayPt = (pt) => !!(app.replay && app.replay.active && !app.replay.isSelectingCut && lastCandle && pt && pt.ts > lastCandle[0]);
+        const drawArrowHead = (fx, fy, tx, ty, size = 10, filled = false) => {
+          const ang = Math.atan2(ty - fy, tx - fx);
+          ctx.beginPath();
+          if (filled) {
+            ctx.moveTo(tx, ty);
+            ctx.lineTo(tx - size * Math.cos(ang - 0.42), ty - size * Math.sin(ang - 0.42));
+            ctx.lineTo(tx - size * Math.cos(ang + 0.42), ty - size * Math.sin(ang + 0.42));
+            ctx.closePath();
+            ctx.fill();
+          } else {
+            ctx.moveTo(tx, ty);
+            ctx.lineTo(tx - size * Math.cos(ang - 0.45), ty - size * Math.sin(ang - 0.45));
+            ctx.moveTo(tx, ty);
+            ctx.lineTo(tx - size * Math.cos(ang + 0.45), ty - size * Math.sin(ang + 0.45));
+            ctx.stroke();
+          }
+        };
+        const drawInfiniteRay = (sx, sy, dx, dy, both = false) => {
+          const len = Math.hypot(dx, dy);
+          if (len < 0.5) return;
+          const ux = dx / len, uy = dy / len;
+          const reach = Math.max(chartW, chartH) * 2.2;
+          ctx.beginPath();
+          ctx.moveTo(both ? sx - ux * reach : sx, both ? sy - uy * reach : sy);
+          ctx.lineTo(sx + ux * reach, sy + uy * reach);
+          ctx.stroke();
+        };
+
         if (d.type === 'hline') {
           const ly = Math.round(this.priceToY(d.price));
           if (ly >= 0 && ly <= chartH) {
             ctx.setLineDash([4, 4]);
             ctx.strokeStyle = '#38bdf8';
             ctx.lineWidth = 1.5;
-            ctx.beginPath();
-            ctx.moveTo(0, ly);
-            ctx.lineTo(chartW, ly);
-            ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(0, ly); ctx.lineTo(chartW, ly); ctx.stroke();
           }
           ctx.restore();
           return;
         }
 
-        if (d.type === 'vline' && d.point) {
+        if ((d.type === 'vline' || d.type === 'crossline') && d.point) {
           const vx = Math.round(this.resolvePointX(d.point, candles));
+          const vy = Math.round(this.priceToY(d.point.price));
+          ctx.setLineDash([4, 4]);
+          ctx.lineWidth = 1.5;
           if (vx >= 0 && vx <= chartW) {
-            ctx.setLineDash([4, 4]);
-            ctx.strokeStyle = '#a855f7';
-            ctx.lineWidth = 1.5;
-            ctx.beginPath();
-            ctx.moveTo(vx, 0);
-            ctx.lineTo(vx, chartH);
-            ctx.stroke();
+            ctx.strokeStyle = d.type === 'crossline' ? '#38bdf8' : '#a855f7';
+            ctx.beginPath(); ctx.moveTo(vx, 0); ctx.lineTo(vx, chartH); ctx.stroke();
+          }
+          if (d.type === 'crossline' && vy >= 0 && vy <= chartH) {
+            ctx.strokeStyle = '#38bdf8';
+            ctx.beginPath(); ctx.moveTo(0, vy); ctx.lineTo(chartW, vy); ctx.stroke();
           }
           ctx.restore();
           return;
         }
 
-        if (d.type === 'text' && d.point) {
-          if (app.replay && app.replay.active && !app.replay.isSelectingCut && lastCandle && d.point.ts > lastCandle[0]) {
-            ctx.restore();
-            return;
-          }
+        // Single-point directional markers, flags, pins & text/note annotations
+        const textTypes = ['text', 'anchoredtext', 'note', 'pricenote', 'callout', 'comment', 'signpost', 'pricelabel', 'pin', 'flagmark', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'];
+        if (textTypes.includes(d.type) && d.point) {
+          if (clipReplayPt(d.point)) { ctx.restore(); return; }
           const tx = Math.round(this.resolvePointX(d.point, candles));
           const ty = Math.round(this.priceToY(d.point.price));
-          const label = d.text || 'Note';
+          if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(d.type)) {
+            const up = d.type === 'arrowup', dn = d.type === 'arrowdown', lf = d.type === 'arrowleft';
+            ctx.fillStyle = up ? '#10b981' : (dn ? '#f43f5e' : '#38bdf8');
+            ctx.strokeStyle = '#0f172a';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            if (up) { ctx.moveTo(tx, ty - 11); ctx.lineTo(tx + 9, ty); ctx.lineTo(tx + 4, ty); ctx.lineTo(tx + 4, ty + 10); ctx.lineTo(tx - 4, ty + 10); ctx.lineTo(tx - 4, ty); ctx.lineTo(tx - 9, ty); }
+            else if (dn) { ctx.moveTo(tx, ty + 11); ctx.lineTo(tx + 9, ty); ctx.lineTo(tx + 4, ty); ctx.lineTo(tx + 4, ty - 10); ctx.lineTo(tx - 4, ty - 10); ctx.lineTo(tx - 4, ty); ctx.lineTo(tx - 9, ty); }
+            else if (lf) { ctx.moveTo(tx - 11, ty); ctx.lineTo(tx, ty - 9); ctx.lineTo(tx, ty - 4); ctx.lineTo(tx + 10, ty - 4); ctx.lineTo(tx + 10, ty + 4); ctx.lineTo(tx, ty + 4); ctx.lineTo(tx, ty + 9); }
+            else { ctx.moveTo(tx + 11, ty); ctx.lineTo(tx, ty - 9); ctx.lineTo(tx, ty - 4); ctx.lineTo(tx - 10, ty - 4); ctx.lineTo(tx - 10, ty + 4); ctx.lineTo(tx, ty + 4); ctx.lineTo(tx, ty + 9); }
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+            ctx.restore(); return;
+          }
+          if (d.type === 'pin' || d.type === 'flagmark') {
+            ctx.fillStyle = d.type === 'pin' ? '#38bdf8' : '#f59e0b';
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1.3;
+            if (d.type === 'pin') {
+              ctx.beginPath(); ctx.arc(tx, ty - 12, 7, Math.PI, 0); ctx.lineTo(tx, ty); ctx.closePath(); ctx.fill(); ctx.stroke();
+              ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(tx, ty - 12, 2.4, 0, Math.PI * 2); ctx.fill();
+            } else {
+              ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(tx, ty - 22); ctx.stroke();
+              ctx.beginPath(); ctx.moveTo(tx, ty - 22); ctx.lineTo(tx + 16, ty - 22); ctx.lineTo(tx + 12, ty - 17); ctx.lineTo(tx + 16, ty - 12); ctx.lineTo(tx, ty - 12); ctx.closePath(); ctx.fill();
+            }
+            ctx.restore(); return;
+          }
+          const rawLabel = d.type === 'pricelabel'
+            ? (d.text || formatPrice(d.point.price, this.symbol))
+            : (d.type === 'pricenote' ? `${formatPrice(d.point.price, this.symbol)} • ${d.text || 'Note'}` : (d.text || 'Note'));
           ctx.font = 'bold 11px -apple-system, sans-serif';
-          const tw = ctx.measureText(label).width + 16;
-          const bx = Math.max(4, Math.min(chartW - tw - 4, tx + 6));
-          const by = Math.max(4, Math.min(chartH - 26, ty - 11));
-          ctx.fillStyle = '#38bdf8';
+          const tw = ctx.measureText(rawLabel).width + 18;
+          const bx = d.type === 'callout' ? Math.max(4, Math.min(chartW - tw - 4, tx + 18)) : Math.max(4, Math.min(chartW - tw - 4, tx + 6));
+          const by = d.type === 'callout' ? Math.max(4, Math.min(chartH - 26, ty - 34)) : Math.max(4, Math.min(chartH - 26, ty - 12));
+          if (d.type === 'callout' || d.type === 'signpost' || d.type === 'pricelabel' || d.type === 'pricenote') {
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.2;
+            ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(bx + (d.type === 'signpost' ? tw / 2 : 0), by + (d.type === 'signpost' ? 22 : 11)); ctx.stroke();
+          }
+          ctx.fillStyle = d.type === 'pricelabel' ? '#2962ff' : (d.type === 'note' ? '#f59e0b' : '#38bdf8');
+          ctx.beginPath(); ctx.arc(tx, ty, 3.2, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = d.type === 'pricelabel' ? '#2962ff' : 'rgba(17, 24, 39, 0.94)';
+          const rRad = d.type === 'comment' ? 11 : 4;
           ctx.beginPath();
-          ctx.arc(tx, ty, 3.5, 0, Math.PI * 2);
+          if (ctx.roundRect) ctx.roundRect(bx, by, tw, 22, rRad);
+          else ctx.rect(bx, by, tw, 22);
           ctx.fill();
-          ctx.fillStyle = 'rgba(11, 14, 20, 0.92)';
-          ctx.fillRect(bx, by, tw, 22);
-          ctx.strokeStyle = '#38bdf8';
+          ctx.strokeStyle = d.type === 'note' || d.type === 'pricenote' ? '#f59e0b' : '#38bdf8';
           ctx.lineWidth = 1.2;
-          ctx.strokeRect(bx, by, tw, 22);
-          ctx.fillStyle = '#e2e8f0';
+          ctx.stroke();
+          ctx.fillStyle = d.type === 'pricelabel' ? '#ffffff' : '#e2e8f0';
           ctx.textAlign = 'left';
-          ctx.fillText(label, bx + 8, by + 14.5);
+          ctx.fillText(rawLabel, bx + 9, by + 14.5);
           ctx.restore();
           return;
         }
 
         if (d.type === 'sticker' && d.point) {
-          if (app.replay && app.replay.active && !app.replay.isSelectingCut && lastCandle && d.point.ts > lastCandle[0]) {
-            ctx.restore();
-            return;
-          }
+          if (clipReplayPt(d.point)) { ctx.restore(); return; }
           const sx = Math.round(this.resolvePointX(d.point, candles));
           const sy = Math.round(this.priceToY(d.point.price));
           ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
           ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
           ctx.lineWidth = 1.2;
-          ctx.beginPath();
-          ctx.arc(sx, sy, 13, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.stroke();
+          ctx.beginPath(); ctx.arc(sx, sy, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
           ctx.font = '15px -apple-system, BlinkMacSystemFont, "Segoe UI Emoji", sans-serif';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'middle';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
           ctx.fillText(d.emoji || '🎯', sx, sy + 1);
           ctx.restore();
           return;
         }
 
-        if (d.type === 'brush' && Array.isArray(d.pts) && d.pts.length >= 2) {
-          if (app.replay && app.replay.active && !app.replay.isSelectingCut && lastCandle && d.pts[0].ts > lastCandle[0]) {
-            ctx.restore();
-            return;
-          }
+        if ((d.type === 'brush' || d.type === 'highlighter') && Array.isArray(d.pts) && d.pts.length >= 2) {
+          if (clipReplayPt(d.pts[0])) { ctx.restore(); return; }
           ctx.setLineDash([]);
-          ctx.strokeStyle = d.color || '#38bdf8';
-          ctx.lineWidth = 2.2;
+          const isHl = d.type === 'highlighter';
+          ctx.strokeStyle = isHl ? 'rgba(250, 204, 21, 0.36)' : (d.color || '#38bdf8');
+          ctx.lineWidth = isHl ? 14 : 2.2;
           ctx.lineCap = 'round';
           ctx.lineJoin = 'round';
           const coords = d.pts.map(p => ({ x: this.resolvePointX(p, candles), y: this.priceToY(p.price) }));
@@ -17635,365 +17606,433 @@ sell = crossunder(ema9, ema21);
           return;
         }
 
-        if (d.type === 'pattern' && Array.isArray(d.pts) && d.pts.length >= 1) {
-          if (app.replay && app.replay.active && !app.replay.isSelectingCut && lastCandle && d.pts[0].ts > lastCandle[0]) {
-            ctx.restore();
-            return;
+        // Multi-point tools (Patterns, Elliott Waves, Pitchforks, Polyline, Path, Triangle, Curve)
+        const multiTools = ['pattern', 'cypher', 'headshoulders', 'abcd', 'trianglepattern', 'threedrives', 'elliott12345', 'elliottabc', 'elliottabcde', 'elliottwxy', 'elliottwxyxz', 'pitchfork', 'schiff', 'modschiff', 'insidepitchfork', 'path', 'polyline', 'triangle', 'curve'];
+        if (multiTools.includes(d.type) && Array.isArray(d.pts) && d.pts.length >= 1) {
+          if (clipReplayPt(d.pts[0])) { ctx.restore(); return; }
+          const coords = d.pts.map(p => ({ x: this.resolvePointX(p, candles), y: this.priceToY(p.price), price: p.price }));
+
+          if (['pitchfork', 'schiff', 'modschiff', 'insidepitchfork'].includes(d.type)) {
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.5;
+            coords.forEach(c => { ctx.beginPath(); ctx.arc(c.x, c.y, 3.5, 0, Math.PI * 2); ctx.fillStyle = '#38bdf8'; ctx.fill(); });
+            if (coords.length >= 3) {
+              const p0 = coords[0], p1 = coords[1], p2 = coords[2];
+              const mid12 = { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 };
+              let origX = p0.x, origY = p0.y;
+              if (d.type === 'schiff') { origX = p0.x; origY = (p0.y + p1.y) / 2; }
+              else if (d.type === 'modschiff' || d.type === 'insidepitchfork') { origX = (p0.x + p1.x) / 2; origY = (p0.y + p1.y) / 2; }
+              const dx = mid12.x - origX, dy = mid12.y - origY;
+              ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+              drawInfiniteRay(origX, origY, dx, dy, false);
+              if (d.type === 'insidepitchfork') {
+                drawInfiniteRay((origX + p1.x) / 2, (origY + p1.y) / 2, dx, dy, false);
+                drawInfiniteRay((origX + p2.x) / 2, (origY + p2.y) / 2, dx, dy, false);
+              } else {
+                drawInfiniteRay(p1.x, p1.y, dx, dy, false);
+                drawInfiniteRay(p2.x, p2.y, dx, dy, false);
+              }
+              ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = 'rgba(56,189,248,0.45)';
+              drawInfiniteRay((p1.x + mid12.x) / 2, (p1.y + mid12.y) / 2, dx, dy, false);
+              drawInfiniteRay((p2.x + mid12.x) / 2, (p2.y + mid12.y) / 2, dx, dy, false);
+              ctx.restore();
+            } else if (coords.length === 2) {
+              ctx.beginPath(); ctx.moveTo(coords[0].x, coords[0].y); ctx.lineTo(coords[1].x, coords[1].y); ctx.stroke();
+            }
+            ctx.restore(); return;
           }
-          const tags = ['X', 'A', 'B', 'C', 'D'];
-          const coords = d.pts.map(p => ({
-            x: this.resolvePointX(p, candles),
-            y: this.priceToY(p.price),
-            price: p.price
-          }));
-          if (coords.length >= 3) {
-            ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
-            ctx.beginPath();
-            ctx.moveTo(coords[0].x, coords[0].y);
-            ctx.lineTo(coords[1].x, coords[1].y);
-            ctx.lineTo(coords[2].x, coords[2].y);
-            ctx.closePath();
-            ctx.fill();
+
+          if (d.type === 'triangle' || d.type === 'polyline' || d.type === 'path' || d.type === 'curve') {
+            ctx.strokeStyle = d.type === 'triangle' ? '#10b981' : '#38bdf8';
+            ctx.fillStyle = d.type === 'triangle' ? 'rgba(16,185,129,0.14)' : 'rgba(56,189,248,0.10)';
+            ctx.lineWidth = 1.7;
+            if (d.type === 'curve' && coords.length >= 2) {
+              ctx.beginPath();
+              if (coords.length === 2) { ctx.moveTo(coords[0].x, coords[0].y); ctx.lineTo(coords[1].x, coords[1].y); }
+              else { ctx.moveTo(coords[0].x, coords[0].y); ctx.quadraticCurveTo(coords[1].x, coords[1].y, coords[2].x, coords[2].y); }
+              ctx.stroke();
+            } else if (coords.length >= 2) {
+              ctx.beginPath();
+              ctx.moveTo(coords[0].x, coords[0].y);
+              for (let i = 1; i < coords.length; i++) ctx.lineTo(coords[i].x, coords[i].y);
+              if (d.type === 'triangle' || (d.type === 'polyline' && coords.length >= 3 && !isPreview)) {
+                ctx.closePath(); ctx.fill();
+              }
+              ctx.stroke();
+              if (d.type === 'path' && coords.length >= 2) {
+                const a = coords[coords.length - 2], b = coords[coords.length - 1];
+                drawArrowHead(a.x, a.y, b.x, b.y, 10, false);
+              }
+            }
+            coords.forEach(c => { ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(c.x, c.y, 3.2, 0, Math.PI * 2); ctx.fill(); });
+            ctx.restore(); return;
           }
-          if (coords.length >= 5) {
-            ctx.fillStyle = 'rgba(41, 98, 255, 0.16)';
-            ctx.beginPath();
-            ctx.moveTo(coords[2].x, coords[2].y);
-            ctx.lineTo(coords[3].x, coords[3].y);
-            ctx.lineTo(coords[4].x, coords[4].y);
-            ctx.closePath();
-            ctx.fill();
+
+          // Harmonic Patterns & Elliott Waves
+          const tagMap = {
+            pattern: ['X', 'A', 'B', 'C', 'D'],
+            cypher: ['X', 'A', 'B', 'C', 'D'],
+            headshoulders: ['0', 'LS', 'N1', 'H', 'N2', 'RS'],
+            abcd: ['A', 'B', 'C', 'D'],
+            trianglepattern: ['A', 'B', 'C', 'D'],
+            threedrives: ['0', '1', 'A', '2', 'B', '3'],
+            elliott12345: ['1', '2', '3', '4', '5'],
+            elliottabc: ['0', 'A', 'B', 'C'],
+            elliottabcde: ['0', 'A', 'B', 'C', 'D', 'E'],
+            elliottwxy: ['0', 'W', 'X', 'Y'],
+            elliottwxyxz: ['0', 'W', 'X', 'Y', 'X2', 'Z']
+          };
+          const tags = tagMap[d.type] || ['X', 'A', 'B', 'C', 'D'];
+          const isEll = d.type.startsWith('elliott');
+          const strokeCol = isEll ? '#a855f7' : (d.type === 'cypher' ? '#ec4899' : '#38bdf8');
+          if (!isEll && coords.length >= 3) {
+            ctx.fillStyle = d.type === 'cypher' ? 'rgba(236,72,153,0.14)' : 'rgba(56,189,248,0.14)';
+            ctx.beginPath(); ctx.moveTo(coords[0].x, coords[0].y); ctx.lineTo(coords[1].x, coords[1].y); ctx.lineTo(coords[2].x, coords[2].y); ctx.closePath(); ctx.fill();
+          }
+          if (!isEll && coords.length >= 5) {
+            ctx.fillStyle = d.type === 'cypher' ? 'rgba(168,85,247,0.16)' : 'rgba(41,98,255,0.16)';
+            ctx.beginPath(); ctx.moveTo(coords[2].x, coords[2].y); ctx.lineTo(coords[3].x, coords[3].y); ctx.lineTo(coords[4].x, coords[4].y); ctx.closePath(); ctx.fill();
           }
           if (coords.length >= 2) {
-            ctx.strokeStyle = '#38bdf8';
-            ctx.lineWidth = 1.8;
-            ctx.beginPath();
-            ctx.moveTo(coords[0].x, coords[0].y);
+            ctx.strokeStyle = strokeCol; ctx.lineWidth = 1.8;
+            ctx.beginPath(); ctx.moveTo(coords[0].x, coords[0].y);
             for (let i = 1; i < coords.length; i++) ctx.lineTo(coords[i].x, coords[i].y);
             ctx.stroke();
-
-            // Inner Fib leg ratios
-            ctx.save();
-            ctx.setLineDash([4, 3]);
-            ctx.strokeStyle = 'rgba(148, 163, 184, 0.55)';
-            ctx.lineWidth = 1;
-            const drawLegRatio = (p0, p1, num, den) => {
-              if (!p0 || !p1 || Math.abs(den) < 1e-9) return;
-              ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
-              const ratio = (Math.abs(num) / Math.abs(den)).toFixed(3);
-              ctx.font = 'bold 9.5px monospace';
-              ctx.fillStyle = '#93c5fd';
-              ctx.textAlign = 'center';
-              ctx.fillText(ratio, (p0.x + p1.x) / 2, (p0.y + p1.y) / 2 - 4);
-            };
-            if (coords.length >= 3) drawLegRatio(coords[0], coords[2], coords[2].price - coords[1].price, coords[1].price - coords[0].price);
-            if (coords.length >= 4) drawLegRatio(coords[1], coords[3], coords[3].price - coords[2].price, coords[2].price - coords[1].price);
-            if (coords.length >= 5) drawLegRatio(coords[2], coords[4], coords[4].price - coords[3].price, coords[3].price - coords[2].price);
-            ctx.restore();
+            if (d.type === 'headshoulders' && coords.length >= 5) {
+              ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = '#f59e0b';
+              ctx.beginPath(); ctx.moveTo(coords[2].x, coords[2].y); ctx.lineTo(coords[4].x, coords[4].y); ctx.stroke();
+              ctx.restore();
+            } else if (!isEll && coords.length >= 3) {
+              ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = 'rgba(148,163,184,0.55)'; ctx.lineWidth = 1;
+              const leg = (p0, p1, num, den) => {
+                if (!p0 || !p1 || Math.abs(den) < 1e-9) return;
+                ctx.beginPath(); ctx.moveTo(p0.x, p0.y); ctx.lineTo(p1.x, p1.y); ctx.stroke();
+                ctx.font = 'bold 9.5px monospace'; ctx.fillStyle = '#93c5fd'; ctx.textAlign = 'center';
+                ctx.fillText((Math.abs(num) / Math.abs(den)).toFixed(3), (p0.x + p1.x) / 2, (p0.y + p1.y) / 2 - 4);
+              };
+              if (coords.length >= 3) leg(coords[0], coords[2], coords[2].price - coords[1].price, coords[1].price - coords[0].price);
+              if (coords.length >= 4) leg(coords[1], coords[3], coords[3].price - coords[2].price, coords[2].price - coords[1].price);
+              if (coords.length >= 5) leg(coords[2], coords[4], coords[4].price - coords[3].price, coords[3].price - coords[2].price);
+              ctx.restore();
+            }
           }
           ctx.setLineDash([]);
           coords.forEach((c, idx) => {
-            ctx.fillStyle = '#0b0e14';
-            ctx.strokeStyle = '#38bdf8';
-            ctx.lineWidth = 1.8;
-            ctx.beginPath();
-            ctx.arc(c.x, c.y, 4, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.stroke();
-            ctx.font = 'bold 10px monospace';
-            ctx.fillStyle = '#e2e8f0';
-            ctx.textAlign = 'center';
-            const isPeak = idx > 0 && coords[idx - 1].y > c.y;
-            ctx.fillText(tags[idx] || String(idx), c.x, c.y + (isPeak ? -8 : 14));
+            ctx.fillStyle = '#0b0e14'; ctx.strokeStyle = strokeCol; ctx.lineWidth = 1.8;
+            ctx.beginPath(); ctx.arc(c.x, c.y, isEll ? 8.5 : 4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.font = 'bold 10px monospace'; ctx.fillStyle = '#e2e8f0'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            if (isEll) {
+              ctx.fillText(tags[idx] || String(idx + 1), c.x, c.y + 0.5);
+            } else {
+              const isPeak = idx > 0 && coords[idx - 1].y > c.y;
+              ctx.fillText(tags[idx] || String(idx), c.x, c.y + (isPeak ? -10 : 12));
+            }
           });
-          ctx.restore();
-          return;
+          ctx.restore(); return;
         }
 
         if (d.type === 'zoom') {
           const xStart = d.startX !== undefined ? d.startX : this.resolvePointX(d.start, candles);
           const xEnd = d.currentX !== undefined ? d.currentX : this.resolvePointX(d.current || d.end, candles);
-          const lx = Math.min(xStart, xEnd);
-          const rw = Math.max(2, Math.abs(xEnd - xStart));
-          ctx.fillStyle = 'rgba(41, 98, 255, 0.16)';
-          ctx.fillRect(lx, 0, rw, chartH);
-          ctx.setLineDash([4, 3]);
-          ctx.strokeStyle = '#38bdf8';
-          ctx.lineWidth = 1.5;
-          ctx.strokeRect(lx, 0, rw, chartH);
-          ctx.restore();
-          return;
+          const lx = Math.min(xStart, xEnd), rw = Math.max(2, Math.abs(xEnd - xStart));
+          ctx.fillStyle = 'rgba(41, 98, 255, 0.16)'; ctx.fillRect(lx, 0, rw, chartH);
+          ctx.setLineDash([4, 3]); ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.5; ctx.strokeRect(lx, 0, rw, chartH);
+          ctx.restore(); return;
         }
 
-        if (!d.start || !d.end) {
-          ctx.restore();
-          return;
-        }
-
-        if (app.replay && app.replay.active && !app.replay.isSelectingCut && lastCandle) {
-          if (d.start.ts > lastCandle[0] && d.end.ts > lastCandle[0]) {
-            ctx.restore();
-            return;
+        if (d.type === 'avwap' && d.point && candles && candles.length > 0) {
+          const anchorIdx = Math.max(0, Math.min(candles.length - 1, Math.round(d.point.ci ?? (d.point.ts ? this.getTsCandleIndex(d.point.ts, candles) : 0))));
+          const ax = this.candleIndexToX(anchorIdx);
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)'; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
+          ctx.beginPath(); ctx.moveTo(ax, 0); ctx.lineTo(ax, chartH); ctx.stroke(); ctx.setLineDash([]);
+          let cumPV = 0, cumV = 0, lastVwap = candles[anchorIdx][4];
+          ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2; ctx.beginPath();
+          for (let i = anchorIdx; i < candles.length; i++) {
+            const c = candles[i], tp = (c[2] + c[3] + c[4]) / 3, vol = Math.max(1, Number(c[5]) || 1);
+            cumPV += tp * vol; cumV += vol; lastVwap = cumPV / cumV;
+            const px = this.candleIndexToX(i), py = this.priceToY(lastVwap);
+            if (i === anchorIdx) ctx.moveTo(px, py); else ctx.lineTo(px, py);
           }
+          ctx.stroke();
+          const ay = this.priceToY((candles[anchorIdx][2] + candles[anchorIdx][3] + candles[anchorIdx][4]) / 3);
+          ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(ax, ay, 4, 0, Math.PI * 2); ctx.fill();
+          const endY = this.priceToY(lastVwap), endX = Math.min(chartW - 95, this.candleIndexToX(candles.length - 1) + 6);
+          ctx.fillStyle = 'rgba(14, 165, 233, 0.9)'; ctx.fillRect(endX, endY - 9, 88, 17);
+          ctx.fillStyle = '#fff'; ctx.font = 'bold 10px monospace'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+          ctx.fillText(`AVWAP ${formatPrice(lastVwap, this.symbol)}`, endX + 4, endY);
+          ctx.restore(); return;
         }
 
-        const x1 = this.resolvePointX(d.start, candles);
-        const y1 = this.priceToY(d.start.price);
-        const x2 = this.resolvePointX(d.end, candles);
-        const y2 = this.priceToY(d.end.price);
+        if (!d.start || !d.end) { ctx.restore(); return; }
+        if (clipReplayPt(d.start) && clipReplayPt(d.end)) { ctx.restore(); return; }
 
-        if (d.type === 'trendline' || d.type === 'measure') {
-          ctx.strokeStyle = d.type === 'measure' ? '#f59e0b' : '#38bdf8';
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.moveTo(x1, y1);
-          ctx.lineTo(x2, y2);
-          ctx.stroke();
+        const x1 = this.resolvePointX(d.start, candles), y1 = this.priceToY(d.start.price);
+        const x2 = this.resolvePointX(d.end, candles), y2 = this.priceToY(d.end.price);
 
-          ctx.setLineDash([]);
-          ctx.fillStyle = ctx.strokeStyle;
+        if (d.type === 'trendline' || d.type === 'measure' || d.type === 'trendangle') {
+          ctx.strokeStyle = d.type === 'measure' ? '#f59e0b' : '#38bdf8'; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+          ctx.setLineDash([]); ctx.fillStyle = ctx.strokeStyle;
           ctx.beginPath(); ctx.arc(x1, y1, 3.5, 0, Math.PI * 2); ctx.fill();
           ctx.beginPath(); ctx.arc(x2, y2, 3.5, 0, Math.PI * 2); ctx.fill();
-
-          if (d.type === 'measure') {
+          if (d.type === 'trendangle') {
+            ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = 'rgba(56,189,248,0.55)'; ctx.lineWidth = 1.2;
+            ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 + 52, y1); ctx.stroke(); ctx.restore();
+            const deg = ((-Math.atan2(y2 - y1, x2 - x1)) * 180 / Math.PI).toFixed(1);
+            ctx.fillStyle = '#38bdf8'; ctx.font = 'bold 10.5px monospace'; ctx.textAlign = 'left';
+            ctx.fillText(`${deg}°`, x1 + 26, y1 + (y2 < y1 ? -8 : 14));
+          } else if (d.type === 'measure') {
             const diff = d.end.price - d.start.price;
             const pct = d.start.price ? ((diff / d.start.price) * 100).toFixed(2) : '0.00';
             const barDiff = Math.abs(Math.round((d.end.ci || 0) - (d.start.ci || 0)));
             const label = `${diff >= 0 ? '+' : ''}${pct}% (${barDiff}b)`;
             ctx.font = 'bold 10px monospace';
-            const boxW = Math.max(84, ctx.measureText(label).width + 14);
-            const midX = (x1 + x2) / 2;
-            const midY = (y1 + y2) / 2;
-            ctx.fillStyle = 'rgba(0,0,0,0.88)';
-            ctx.fillRect(midX - boxW / 2, midY - 12, boxW, 20);
-            ctx.strokeStyle = '#f59e0b';
-            ctx.strokeRect(midX - boxW / 2, midY - 12, boxW, 20);
-            ctx.fillStyle = diff >= 0 ? '#34d399' : '#f87171';
-            ctx.textAlign = 'center';
-            ctx.fillText(label, midX, midY + 1.5);
+            const boxW = Math.max(84, ctx.measureText(label).width + 14), midX = (x1 + x2) / 2, midY = (y1 + y2) / 2;
+            ctx.fillStyle = 'rgba(0,0,0,0.88)'; ctx.fillRect(midX - boxW / 2, midY - 12, boxW, 20);
+            ctx.strokeStyle = '#f59e0b'; ctx.strokeRect(midX - boxW / 2, midY - 12, boxW, 20);
+            ctx.fillStyle = diff >= 0 ? '#34d399' : '#f87171'; ctx.textAlign = 'center'; ctx.fillText(label, midX, midY + 1.5);
           }
-        } else if (['ray', 'extended', 'hray', 'infoline', 'arrow'].includes(d.type)) {
-          ctx.strokeStyle = d.type === 'infoline' ? '#f59e0b' : '#38bdf8';
-          ctx.lineWidth = 1.8;
-          ctx.beginPath();
-          if (d.type === 'hray') {
-            ctx.moveTo(x1, y1); ctx.lineTo(chartW, y1);
-          } else if (d.type === 'ray' || d.type === 'extended') {
-            const dx = x2 - x1, dy = y2 - y1;
-            const slope = Math.abs(dx) > 0.5 ? dy / dx : 0;
-            const startX = d.type === 'extended' ? 0 : x1;
-            const startY = d.type === 'extended' ? y1 - slope * x1 : y1;
-            const endX = (dx >= 0 || d.type === 'extended') ? chartW : 0;
-            const endY = startY + slope * (endX - startX);
-            ctx.moveTo(startX, startY); ctx.lineTo(endX, endY);
-          } else {
-            ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
-          }
-          ctx.stroke();
-          if (d.type === 'arrow') {
-            const ang = Math.atan2(y2 - y1, x2 - x1);
-            ctx.beginPath();
-            ctx.moveTo(x2, y2);
-            ctx.lineTo(x2 - 10 * Math.cos(ang - 0.45), y2 - 10 * Math.sin(ang - 0.45));
-            ctx.moveTo(x2, y2);
-            ctx.lineTo(x2 - 10 * Math.cos(ang + 0.45), y2 - 10 * Math.sin(ang + 0.45));
-            ctx.stroke();
-          } else if (d.type === 'infoline') {
-            const diff = d.end.price - d.start.price;
-            const pct = d.start.price ? ((diff / d.start.price) * 100).toFixed(2) : '0.00';
+        } else if (['ray', 'extended', 'hray', 'infoline', 'arrow', 'arrowmarker'].includes(d.type)) {
+          ctx.strokeStyle = d.type === 'infoline' ? '#f59e0b' : (d.type === 'arrowmarker' ? '#10b981' : '#38bdf8');
+          ctx.fillStyle = ctx.strokeStyle;
+          ctx.lineWidth = d.type === 'arrowmarker' ? 3 : 1.8;
+          if (d.type === 'hray') { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(chartW, y1); ctx.stroke(); }
+          else if (d.type === 'ray' || d.type === 'extended') drawInfiniteRay(x1, y1, x2 - x1, y2 - y1, d.type === 'extended');
+          else { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); }
+          if (d.type === 'arrow' || d.type === 'arrowmarker') drawArrowHead(x1, y1, x2, y2, d.type === 'arrowmarker' ? 14 : 10, d.type === 'arrowmarker');
+          else if (d.type === 'infoline') {
+            const diff = d.end.price - d.start.price, pct = d.start.price ? ((diff / d.start.price) * 100).toFixed(2) : '0.00';
             const bars = Math.abs(Math.round((d.end.ci || 0) - (d.start.ci || 0)));
-            ctx.fillStyle = '#0f172a'; ctx.fillRect((x1 + x2) / 2 - 42, (y1 + y2) / 2 - 18, 92, 16);
+            ctx.fillStyle = '#0f172a'; ctx.fillRect((x1 + x2) / 2 - 46, (y1 + y2) / 2 - 18, 96, 17);
             ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 10px monospace'; ctx.textAlign = 'center';
-            ctx.fillText(`${diff >= 0 ? '+' : ''}${pct}% • ${bars}b`, (x1 + x2) / 2 + 4, (y1 + y2) / 2 - 7);
+            ctx.fillText(`${diff >= 0 ? '+' : ''}${pct}% • ${bars}b`, (x1 + x2) / 2 + 2, (y1 + y2) / 2 - 6);
           }
-        } else if (d.type === 'channel' || d.type === 'pitchfork') {
-          ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.6;
-          ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
-          const off = 38;
-          ctx.setLineDash(d.type === 'pitchfork' ? [4, 3] : []);
-          ctx.beginPath(); ctx.moveTo(x1, y1 - off); ctx.lineTo(x2, y2 - off); ctx.stroke();
-          ctx.beginPath(); ctx.moveTo(x1, y1 + off); ctx.lineTo(x2, y2 + off); ctx.stroke();
-          ctx.setLineDash([]);
-          ctx.fillStyle = 'rgba(56,189,248,0.08)';
-          ctx.beginPath(); ctx.moveTo(x1, y1 - off); ctx.lineTo(x2, y2 - off); ctx.lineTo(x2, y2 + off); ctx.lineTo(x1, y1 + off); ctx.closePath(); ctx.fill();
-        } else if (d.type === 'circle' || d.type === 'ellipse') {
+        } else if (['channel', 'regression', 'flatchannel', 'disjoint'].includes(d.type)) {
+          ctx.strokeStyle = d.type === 'regression' ? '#f59e0b' : '#38bdf8'; ctx.lineWidth = 1.5;
+          if (d.type === 'regression' && candles && candles.length > 4) {
+            const i1 = Math.max(0, Math.min(candles.length - 1, Math.round(Math.min(d.start.ci, d.end.ci))));
+            const i2 = Math.max(i1 + 1, Math.min(candles.length - 1, Math.round(Math.max(d.start.ci, d.end.ci))));
+            const n = i2 - i1 + 1;
+            let sx = 0, sy = 0, sxx = 0, sxy = 0;
+            for (let i = i1; i <= i2; i++) { const x = i - i1, y = candles[i][4]; sx += x; sy += y; sxx += x * x; sxy += x * y; }
+            const denom = Math.max(1e-9, n * sxx - sx * sx), m = (n * sxy - sx * sy) / denom, b = (sy - m * sx) / n;
+            let ss = 0; for (let i = i1; i <= i2; i++) ss += Math.pow(candles[i][4] - (m * (i - i1) + b), 2);
+            const sigma = Math.sqrt(ss / Math.max(1, n)) * 2;
+            const lx1 = this.candleIndexToX(i1), lx2 = this.candleIndexToX(i2);
+            const ym1 = this.priceToY(b), ym2 = this.priceToY(m * (i2 - i1) + b);
+            const yu1 = this.priceToY(b + sigma), yu2 = this.priceToY(m * (i2 - i1) + b + sigma);
+            const yd1 = this.priceToY(b - sigma), yd2 = this.priceToY(m * (i2 - i1) + b - sigma);
+            ctx.fillStyle = 'rgba(245,158,11,0.10)';
+            ctx.beginPath(); ctx.moveTo(lx1, yu1); ctx.lineTo(lx2, yu2); ctx.lineTo(lx2, yd2); ctx.lineTo(lx1, yd1); ctx.closePath(); ctx.fill();
+            ctx.beginPath(); ctx.moveTo(lx1, ym1); ctx.lineTo(lx2, ym2); ctx.stroke();
+            ctx.setLineDash([4, 3]);
+            ctx.beginPath(); ctx.moveTo(lx1, yu1); ctx.lineTo(lx2, yu2); ctx.moveTo(lx1, yd1); ctx.lineTo(lx2, yd2); ctx.stroke();
+          } else if (d.type === 'flatchannel') {
+            const topY = Math.min(y1, y2), botY = Math.max(y1, y2);
+            ctx.fillStyle = 'rgba(56,189,248,0.10)';
+            ctx.beginPath(); ctx.moveTo(x1, botY); ctx.lineTo(x2, topY); ctx.lineTo(x2, botY); ctx.closePath(); ctx.fill();
+            ctx.beginPath(); ctx.moveTo(x1, botY); ctx.lineTo(x2, botY); ctx.moveTo(x1, botY); ctx.lineTo(x2, topY); ctx.stroke();
+          } else if (d.type === 'disjoint') {
+            const off = Math.max(24, Math.abs(y2 - y1) * 0.45);
+            ctx.fillStyle = 'rgba(56,189,248,0.10)';
+            ctx.beginPath(); ctx.moveTo(x1, y1 - off); ctx.lineTo(x2, y2); ctx.lineTo(x2, y2 + off); ctx.lineTo(x1, y1); ctx.closePath(); ctx.fill();
+            ctx.beginPath(); ctx.moveTo(x1, y1 - off); ctx.lineTo(x2, y2); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2 + off); ctx.stroke();
+          } else {
+            const off = 38;
+            ctx.fillStyle = 'rgba(56,189,248,0.08)';
+            ctx.beginPath(); ctx.moveTo(x1, y1 - off); ctx.lineTo(x2, y2 - off); ctx.lineTo(x2, y2 + off); ctx.lineTo(x1, y1 + off); ctx.closePath(); ctx.fill();
+            ctx.beginPath(); ctx.moveTo(x1, y1 - off); ctx.lineTo(x2, y2 - off); ctx.moveTo(x1, y1 + off); ctx.lineTo(x2, y2 + off); ctx.stroke();
+            ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+          }
+        } else if (['circle', 'ellipse', 'arc', 'doublecurve'].includes(d.type)) {
           const cx = (x1 + x2) / 2, cy = (y1 + y2) / 2;
-          const rx = d.type === 'circle' ? Math.hypot(x2 - x1, y2 - y1) / 2 : Math.max(4, Math.abs(x2 - x1) / 2);
-          const ry = d.type === 'circle' ? rx : Math.max(4, Math.abs(y2 - y1) / 2);
-          ctx.fillStyle = 'rgba(168,85,247,0.14)'; ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 1.5;
-          ctx.beginPath(); ctx.ellipse(cx, cy, Math.max(4, rx), Math.max(4, ry), 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        } else if (d.type === 'triangle') {
-          ctx.fillStyle = 'rgba(16,185,129,0.14)'; ctx.strokeStyle = '#10b981'; ctx.lineWidth = 1.6;
-          ctx.beginPath(); ctx.moveTo((x1 + x2) / 2, Math.min(y1, y2)); ctx.lineTo(x1, Math.max(y1, y2)); ctx.lineTo(x2, Math.max(y1, y2)); ctx.closePath(); ctx.fill(); ctx.stroke();
-        } else if (['pricerange', 'daterange', 'pricedaterange', 'callout'].includes(d.type)) {
+          ctx.fillStyle = 'rgba(168,85,247,0.14)'; ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 1.6;
+          if (d.type === 'arc') {
+            ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo(cx, Math.min(y1, y2) - Math.max(30, Math.abs(x2 - x1) * 0.35), x2, y2); ctx.stroke();
+          } else if (d.type === 'doublecurve') {
+            ctx.beginPath(); ctx.moveTo(x1, y1); ctx.bezierCurveTo(x1 + (x2 - x1) * 0.3, y2, x1 + (x2 - x1) * 0.7, y1, x2, y2); ctx.stroke();
+          } else {
+            const rx = d.type === 'circle' ? Math.hypot(x2 - x1, y2 - y1) / 2 : Math.max(4, Math.abs(x2 - x1) / 2);
+            const ry = d.type === 'circle' ? rx : Math.max(4, Math.abs(y2 - y1) / 2);
+            ctx.beginPath(); ctx.ellipse(cx, cy, Math.max(4, rx), Math.max(4, ry), 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          }
+        } else if (d.type === 'rotatedrect') {
+          const dx = x2 - x1, dy = y2 - y1, len = Math.max(12, Math.hypot(dx, dy)), nx = (-dy / len) * 26, ny = (dx / len) * 26;
+          ctx.fillStyle = 'rgba(56,189,248,0.14)'; ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.5;
+          ctx.beginPath(); ctx.moveTo(x1 - nx, y1 - ny); ctx.lineTo(x2 - nx, y2 - ny); ctx.lineTo(x2 + nx, y2 + ny); ctx.lineTo(x1 + nx, y1 + ny); ctx.closePath(); ctx.fill(); ctx.stroke();
+        } else if (d.type === 'table') {
+          const rx = Math.min(x1, x2), ry = Math.min(y1, y2), rw = Math.max(96, Math.abs(x2 - x1)), rh = Math.max(66, Math.abs(y2 - y1));
+          ctx.fillStyle = 'rgba(15,23,42,0.88)'; ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.3; ctx.fillRect(rx, ry, rw, rh); ctx.strokeRect(rx, ry, rw, rh);
+          for (let r = 1; r < 3; r++) { ctx.beginPath(); ctx.moveTo(rx, ry + (rh * r) / 3); ctx.lineTo(rx + rw, ry + (rh * r) / 3); ctx.stroke(); }
+          for (let c = 1; c < 3; c++) { ctx.beginPath(); ctx.moveTo(rx + (rw * c) / 3, ry); ctx.lineTo(rx + (rw * c) / 3, ry + rh); ctx.stroke(); }
+        } else if (['pricerange', 'daterange', 'pricedaterange', 'forecast', 'projection', 'barspattern', 'ghostfeed'].includes(d.type)) {
           const rx = Math.min(x1, x2), ry = Math.min(y1, y2), rw = Math.max(6, Math.abs(x2 - x1)), rh = Math.max(6, Math.abs(y2 - y1));
-          ctx.fillStyle = d.type === 'callout' ? 'rgba(245,158,11,0.16)' : 'rgba(56,189,248,0.14)';
-          ctx.strokeStyle = d.type === 'callout' ? '#f59e0b' : '#38bdf8';
-          ctx.lineWidth = 1.4; ctx.fillRect(rx, ry, rw, rh); ctx.strokeRect(rx, ry, rw, rh);
-          const diff = d.end.price - d.start.price;
-          const pct = d.start.price ? ((diff / d.start.price) * 100).toFixed(2) : '0.00';
+          const diff = d.end.price - d.start.price, pct = d.start.price ? ((diff / d.start.price) * 100).toFixed(2) : '0.00';
           const bars = Math.abs(Math.round((d.end.ci || 0) - (d.start.ci || 0)));
-          const tag = d.type === 'callout' ? '📌 Note' : (d.type === 'daterange' ? `${bars} bars` : `${diff >= 0 ? '+' : ''}${pct}% (${bars}b)`);
-          ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 10px monospace'; ctx.textAlign = 'center';
-          ctx.fillText(tag, rx + rw / 2, ry + rh / 2 + 3);
-        } else if (['fibext', 'fibtime', 'gannbox', 'gannfan'].includes(d.type)) {
+          if (d.type === 'forecast' || d.type === 'projection') {
+            ctx.strokeStyle = diff >= 0 ? '#10b981' : '#f43f5e'; ctx.lineWidth = 1.8;
+            ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+            if (d.type === 'projection') {
+              const rad = Math.max(20, Math.hypot(x2 - x1, y2 - y1));
+              const ang = Math.atan2(y2 - y1, x2 - x1);
+              ctx.fillStyle = 'rgba(56,189,248,0.12)';
+              ctx.beginPath(); ctx.moveTo(x1, y1); ctx.arc(x1, y1, rad, ang - 0.3, ang + 0.3); ctx.closePath(); ctx.fill(); ctx.stroke();
+            }
+            ctx.fillStyle = ctx.strokeStyle; ctx.font = 'bold 10px monospace'; ctx.textAlign = 'left';
+            ctx.fillText(`${diff >= 0 ? '+' : ''}${pct}%`, x2 + 6, y2);
+          } else if (d.type === 'barspattern' || d.type === 'ghostfeed') {
+            const countBars = Math.max(6, Math.min(24, bars || 12));
+            const i1 = candles && candles.length ? Math.max(0, Math.min(candles.length - 1, Math.round(Math.min(d.start.ci, d.end.ci)))) : 0;
+            const bStep = Math.max(4, step);
+            ctx.strokeStyle = '#38bdf8'; ctx.fillStyle = 'rgba(56,189,248,0.35)'; ctx.lineWidth = 1;
+            for (let k = 0; k < countBars; k++) {
+              const gx = x2 + k * bStep + 6;
+              let go = d.end.price, gc = d.end.price, gh = d.end.price, gl = d.end.price;
+              if (d.type === 'barspattern' && candles && candles[i1 + k] && candles[i1]) {
+                const ref = candles[i1][4] || 1, sr = candles[i1 + k];
+                const mult = (d.end.price || 1) / ref;
+                go = sr[1] * mult; gh = sr[2] * mult; gl = sr[3] * mult; gc = sr[4] * mult;
+              } else {
+                const wave = Math.sin(k * 0.85) * (Math.abs(diff) * 0.25 || d.end.price * 0.004);
+                go = d.start.price + (diff * k) / countBars; gc = go + wave; gh = Math.max(go, gc) + Math.abs(wave) * 0.4; gl = Math.min(go, gc) - Math.abs(wave) * 0.4;
+              }
+              const yo = this.priceToY(go), yc = this.priceToY(gc), yh = this.priceToY(gh), yl = this.priceToY(gl);
+              ctx.strokeStyle = gc >= go ? 'rgba(16,185,129,0.75)' : 'rgba(244,63,94,0.75)';
+              ctx.fillStyle = gc >= go ? 'rgba(16,185,129,0.35)' : 'rgba(244,63,94,0.35)';
+              ctx.beginPath(); ctx.moveTo(gx, yh); ctx.lineTo(gx, yl); ctx.stroke();
+              ctx.fillRect(gx - Math.max(1.5, bStep * 0.3), Math.min(yo, yc), Math.max(3, bStep * 0.6), Math.max(2, Math.abs(yc - yo)));
+            }
+          } else {
+            ctx.fillStyle = diff >= 0 ? 'rgba(41,98,255,0.16)' : 'rgba(244,63,94,0.16)';
+            ctx.strokeStyle = diff >= 0 ? '#3b82f6' : '#f43f5e';
+            ctx.lineWidth = 1.4; ctx.fillRect(rx, ry, rw, rh); ctx.strokeRect(rx, ry, rw, rh);
+            const tag = d.type === 'daterange' ? `${bars} bars` : (d.type === 'pricerange' ? `${formatPrice(diff, this.symbol)} (${pct}%)` : `${diff >= 0 ? '+' : ''}${pct}% • ${bars}b`);
+            ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 10px monospace'; ctx.textAlign = 'center';
+            ctx.fillText(tag, rx + rw / 2, ry + rh / 2 + 3);
+          }
+        } else if (['cycliclines', 'timecycles', 'sineline'].includes(d.type)) {
+          const span = Math.max(18, Math.abs(x2 - x1)), startC = Math.min(x1, x2);
+          ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.3;
+          if (d.type === 'sineline') {
+            const amp = Math.max(12, Math.abs(y2 - y1) * 0.5), midY = (y1 + y2) / 2;
+            ctx.beginPath();
+            for (let px = Math.max(0, startC - span); px <= chartW; px += 4) {
+              const py = midY + Math.sin(((px - startC) / span) * Math.PI * 2) * amp;
+              if (px <= Math.max(0, startC - span) + 1) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            }
+            ctx.stroke();
+          } else {
+            ctx.setLineDash([4, 3]);
+            for (let cxPos = startC % span; cxPos <= chartW; cxPos += span) {
+              ctx.beginPath(); ctx.moveTo(cxPos, 0); ctx.lineTo(cxPos, chartH); ctx.stroke();
+              if (d.type === 'timecycles') {
+                ctx.beginPath(); ctx.arc(cxPos + span / 2, chartH - 18, span / 2, Math.PI, 0); ctx.stroke();
+              }
+            }
+          }
+        } else if (['fibext', 'fibchannel', 'fibtime', 'fibfan', 'trendfibtime', 'fibcircles', 'fibspiral', 'fibarcs', 'fibwedge', 'pitchfan', 'gannbox', 'gannsquarefixed', 'gannsquare', 'gannfan'].includes(d.type)) {
           const rx = Math.min(x1, x2), ry = Math.min(y1, y2), rw = Math.max(10, Math.abs(x2 - x1)), rh = Math.max(10, Math.abs(y2 - y1));
           ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 1.2;
-          if (d.type === 'gannbox') {
-            ctx.strokeRect(rx, ry, rw, rh);
-            ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx + rw, ry + rh); ctx.moveTo(rx, ry + rh); ctx.lineTo(rx + rw, ry); ctx.stroke();
-          } else if (d.type === 'gannfan') {
-            [0.25, 0.5, 1, 2, 4].forEach(m => { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y1 + (y2 - y1) * m); ctx.stroke(); });
-          } else if (d.type === 'fibtime') {
-            [1, 2, 3, 5, 8, 13].forEach(f => { const fx = x1 + (x2 - x1) * f * 0.25; ctx.beginPath(); ctx.moveTo(fx, 0); ctx.lineTo(fx, chartH); ctx.stroke(); });
+          if (d.type === 'gannbox' || d.type === 'gannsquarefixed' || d.type === 'gannsquare') {
+            const boxH = d.type === 'gannsquarefixed' ? rw : rh;
+            ctx.strokeRect(rx, ry, rw, boxH);
+            [0.25, 0.5, 0.75].forEach(r => {
+              ctx.beginPath(); ctx.moveTo(rx + rw * r, ry); ctx.lineTo(rx + rw * r, ry + boxH);
+              ctx.moveTo(rx, ry + boxH * r); ctx.lineTo(rx + rw, ry + boxH * r); ctx.stroke();
+            });
+            ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx + rw, ry + boxH); ctx.moveTo(rx, ry + boxH); ctx.lineTo(rx + rw, ry); ctx.stroke();
+            if (d.type === 'gannsquare' || d.type === 'gannsquarefixed') {
+              ctx.beginPath(); ctx.ellipse(rx + rw / 2, ry + boxH / 2, rw / 2, boxH / 2, 0, 0, Math.PI * 2); ctx.stroke();
+            }
+          } else if (d.type === 'gannfan' || d.type === 'fibfan' || d.type === 'pitchfan') {
+            const mults = d.type === 'gannfan' ? [0.125, 0.25, 0.33, 0.5, 1, 2, 3, 4, 8] : [0.236, 0.382, 0.5, 0.618, 0.786, 1];
+            mults.forEach(m => { drawInfiniteRay(x1, y1, (x2 - x1) || 40, ((y2 - y1) || -40) * m, false); });
+          } else if (d.type === 'fibtime' || d.type === 'trendfibtime') {
+            const seq = d.type === 'fibtime' ? [0, 1, 2, 3, 5, 8, 13, 21] : [0, 0.382, 0.618, 1, 1.618, 2.618];
+            const baseSpan = d.type === 'fibtime' ? ((x2 - x1) * 0.25 || 20) : ((x2 - x1) || 40);
+            seq.forEach(f => { const fx = x1 + baseSpan * f; ctx.beginPath(); ctx.moveTo(fx, 0); ctx.lineTo(fx, chartH); ctx.stroke(); });
+          } else if (d.type === 'fibcircles' || d.type === 'fibarcs') {
+            const rad = Math.max(16, Math.hypot(x2 - x1, y2 - y1));
+            [0.236, 0.382, 0.5, 0.618, 0.786, 1, 1.618].forEach(r => {
+              ctx.beginPath();
+              if (d.type === 'fibarcs') ctx.arc(x1, y1, rad * r, 0, Math.PI);
+              else ctx.arc(x1, y1, rad * r, 0, Math.PI * 2);
+              ctx.stroke();
+            });
+          } else if (d.type === 'fibspiral') {
+            ctx.beginPath();
+            for (let t = 0; t < Math.PI * 6; t += 0.12) {
+              const rr = 4 * Math.exp(0.30635 * t);
+              const px = x1 + rr * Math.cos(t), py = y1 + rr * Math.sin(t);
+              if (t === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            }
+            ctx.stroke();
+          } else if (d.type === 'fibwedge') {
+            const rad = Math.max(24, Math.hypot(x2 - x1, y2 - y1));
+            ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.moveTo(x1, y1); ctx.lineTo(x2, y1); ctx.stroke();
+            [0.382, 0.5, 0.618, 0.786, 1].forEach(r => { ctx.beginPath(); ctx.arc(x1, y1, rad * r, -Math.PI / 2, 0.2); ctx.stroke(); });
+          } else if (d.type === 'fibchannel') {
+            [0, 0.382, 0.618, 1, 1.618].forEach(r => {
+              const off = r * 44;
+              ctx.beginPath(); ctx.moveTo(x1, y1 + off); ctx.lineTo(x2, y2 + off); ctx.stroke();
+            });
           } else {
-            [0, 0.618, 1, 1.618, 2.618].forEach(r => { const ly = this.priceToY(d.start.price + (d.end.price - d.start.price) * r); ctx.beginPath(); ctx.moveTo(rx, ly); ctx.lineTo(rx + Math.max(80, rw), ly); ctx.stroke(); });
+            [0, 0.382, 0.618, 1, 1.618, 2.618].forEach(r => {
+              const ly = this.priceToY(d.start.price + (d.end.price - d.start.price) * r);
+              ctx.beginPath(); ctx.moveTo(rx, ly); ctx.lineTo(rx + Math.max(80, rw), ly); ctx.stroke();
+              ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 9.5px monospace'; ctx.fillText(String(r), rx + 4, ly - 3);
+            });
           }
         } else if (d.type === 'rect') {
-          const rx = Math.min(x1, x2);
-          const ry = Math.min(y1, y2);
-          const rw = Math.max(4, Math.abs(x2 - x1));
-          const rh = Math.max(4, Math.abs(y2 - y1));
-          ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
-          ctx.fillRect(rx, ry, rw, rh);
-          ctx.strokeStyle = '#38bdf8';
-          ctx.lineWidth = 1.5;
-          ctx.strokeRect(rx, ry, rw, rh);
-          ctx.setLineDash([]);
-          ctx.fillStyle = '#38bdf8';
+          const rx = Math.min(x1, x2), ry = Math.min(y1, y2), rw = Math.max(4, Math.abs(x2 - x1)), rh = Math.max(4, Math.abs(y2 - y1));
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.14)'; ctx.fillRect(rx, ry, rw, rh);
+          ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.5; ctx.strokeRect(rx, ry, rw, rh);
+          ctx.setLineDash([]); ctx.fillStyle = '#38bdf8';
           ctx.beginPath(); ctx.arc(x1, y1, 3, 0, Math.PI * 2); ctx.fill();
           ctx.beginPath(); ctx.arc(x2, y2, 3, 0, Math.PI * 2); ctx.fill();
         } else if (d.type === 'fib') {
-          const leftX = Math.min(x1, x2);
-          const spanW = Math.max(80, Math.abs(x2 - x1));
-          const ratios = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
-          const pStart = d.start.price;
-          const pEnd = d.end.price;
-          const yGoldenTop = this.priceToY(pEnd + (pStart - pEnd) * 0.618);
-          const yGoldenBot = this.priceToY(pEnd + (pStart - pEnd) * 0.382);
+          const leftX = Math.min(x1, x2), spanW = Math.max(80, Math.abs(x2 - x1)), ratios = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
+          const pStart = d.start.price, pEnd = d.end.price;
+          const yGoldenTop = this.priceToY(pEnd + (pStart - pEnd) * 0.618), yGoldenBot = this.priceToY(pEnd + (pStart - pEnd) * 0.382);
           ctx.fillStyle = 'rgba(251, 191, 36, 0.08)';
           ctx.fillRect(leftX, Math.min(yGoldenTop, yGoldenBot), spanW, Math.abs(yGoldenBot - yGoldenTop));
-
-          ctx.strokeStyle = 'rgba(148, 163, 184, 0.5)';
-          ctx.lineWidth = 1;
-          ctx.setLineDash([3, 3]);
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.5)'; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
           ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
-
           ctx.font = 'bold 10px monospace';
           ratios.forEach(r => {
-            const lvlP = pEnd + (pStart - pEnd) * r;
-            const ly = Math.round(this.priceToY(lvlP));
+            const lvlP = pEnd + (pStart - pEnd) * r, ly = Math.round(this.priceToY(lvlP));
             const col = r === 0.618 ? '#fbbf24' : (r === 0.5 ? '#34d399' : (r === 0 || r === 1 ? '#38bdf8' : '#94a3b8'));
-            ctx.strokeStyle = col;
-            ctx.setLineDash(r === 0 || r === 1 ? [] : [4, 3]);
-            ctx.beginPath();
-            ctx.moveTo(leftX, ly);
-            ctx.lineTo(leftX + spanW, ly);
-            ctx.stroke();
-            ctx.fillStyle = col;
-            ctx.textAlign = 'left';
+            ctx.strokeStyle = col; ctx.setLineDash(r === 0 || r === 1 ? [] : [4, 3]);
+            ctx.beginPath(); ctx.moveTo(leftX, ly); ctx.lineTo(leftX + spanW, ly); ctx.stroke();
+            ctx.fillStyle = col; ctx.textAlign = 'left';
             ctx.fillText(`${r} (${formatPrice(lvlP, this.symbol)})`, leftX + 4, ly - 3);
           });
         } else if (d.type === 'long' || d.type === 'short') {
           const entry = d.start.price;
-          let target = d.end.price;
-          let stop = entry;
-          if (Math.abs(target - entry) < 1e-8) {
-            target = entry * (d.type === 'long' ? 1.01 : 0.99);
-          }
+          let target = d.end.price, stop = entry;
+          if (Math.abs(target - entry) < 1e-8) target = entry * (d.type === 'long' ? 1.01 : 0.99);
           if (d.type === 'long') {
-            if (target >= entry) {
-              stop = entry - (target - entry) / 2;
-            } else {
-              stop = target;
-              target = entry + (entry - stop) * 2;
-            }
+            if (target >= entry) stop = entry - (target - entry) / 2;
+            else { stop = target; target = entry + (entry - stop) * 2; }
           } else {
-            if (target <= entry) {
-              stop = entry + (entry - target) / 2;
-            } else {
-              stop = target;
-              target = entry - (stop - entry) * 2;
-            }
+            if (target <= entry) stop = entry + (entry - target) / 2;
+            else { stop = target; target = entry - (stop - entry) * 2; }
           }
-
-          const rx = Math.min(x1, x2);
-          const rw = Math.max(70, Math.abs(x2 - x1));
-          const yEntry = this.priceToY(entry);
-          const yTp = this.priceToY(target);
-          const ySl = this.priceToY(stop);
-
+          const rx = Math.min(x1, x2), rw = Math.max(70, Math.abs(x2 - x1));
+          const yEntry = this.priceToY(entry), yTp = this.priceToY(target), ySl = this.priceToY(stop);
           const tpTop = Math.min(yEntry, yTp), tpH = Math.max(4, Math.abs(yEntry - yTp));
           const slTop = Math.min(yEntry, ySl), slH = Math.max(4, Math.abs(yEntry - ySl));
-
-          ctx.fillStyle = 'rgba(8, 153, 129, 0.22)';
-          ctx.fillRect(rx, tpTop, rw, tpH);
-          ctx.strokeStyle = '#089981';
-          ctx.lineWidth = 1;
-          ctx.strokeRect(rx, tpTop, rw, tpH);
-
-          ctx.fillStyle = 'rgba(242, 54, 69, 0.22)';
-          ctx.fillRect(rx, slTop, rw, slH);
-          ctx.strokeStyle = '#f23645';
-          ctx.strokeRect(rx, slTop, rw, slH);
-
-          ctx.setLineDash([]);
-          ctx.strokeStyle = '#ffffff';
-          ctx.lineWidth = 1.5;
+          ctx.fillStyle = 'rgba(8, 153, 129, 0.22)'; ctx.fillRect(rx, tpTop, rw, tpH);
+          ctx.strokeStyle = '#089981'; ctx.lineWidth = 1; ctx.strokeRect(rx, tpTop, rw, tpH);
+          ctx.fillStyle = 'rgba(242, 54, 69, 0.22)'; ctx.fillRect(rx, slTop, rw, slH);
+          ctx.strokeStyle = '#f23645'; ctx.strokeRect(rx, slTop, rw, slH);
+          ctx.setLineDash([]); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5;
           ctx.beginPath(); ctx.moveTo(rx, yEntry); ctx.lineTo(rx + rw, yEntry); ctx.stroke();
-
-          const reward = Math.abs(target - entry);
-          const risk = Math.max(1e-9, Math.abs(entry - stop));
-          const rr = (reward / risk).toFixed(2);
-          const tpPct = ((reward / (entry || 1)) * 100).toFixed(2);
-          const slPct = ((risk / (entry || 1)) * 100).toFixed(2);
-
-          ctx.font = 'bold 10px monospace';
-          ctx.textAlign = 'left';
-          ctx.fillStyle = '#34d399';
-          ctx.fillText(`TP ${formatPrice(target, this.symbol)} (+${tpPct}%)`, rx + 6, yTp + (d.type === 'long' ? 12 : -4));
-          ctx.fillStyle = '#ffffff';
-          ctx.fillText(`${d.type === 'long' ? 'LONG' : 'SHORT'} R:R 1:${rr}`, rx + 6, yEntry - 4);
-          ctx.fillStyle = '#f87171';
-          ctx.fillText(`SL ${formatPrice(stop, this.symbol)} (-${slPct}%)`, rx + 6, ySl + (d.type === 'long' ? -4 : 12));
-        } else if (d.type === 'avwap' && candles && candles.length > 0) {
-          const anchorIdx = Math.max(0, Math.min(candles.length - 1, Math.round(d.point?.ci ?? (d.point?.ts ? this.getTsCandleIndex(d.point.ts, candles) : 0))));
-          const ax = this.candleIndexToX(anchorIdx);
-          ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
-          ctx.lineWidth = 1;
-          ctx.setLineDash([3, 3]);
-          ctx.beginPath(); ctx.moveTo(ax, 0); ctx.lineTo(ax, chartH); ctx.stroke();
-          ctx.setLineDash([]);
-
-          let cumPV = 0, cumV = 0, lastVwap = candles[anchorIdx][4];
-          ctx.strokeStyle = '#38bdf8';
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          for (let i = anchorIdx; i < candles.length; i++) {
-            const c = candles[i];
-            const tp = (c[2] + c[3] + c[4]) / 3;
-            const vol = Math.max(1, Number(c[5]) || 1);
-            cumPV += tp * vol;
-            cumV += vol;
-            lastVwap = cumPV / cumV;
-            const px = this.candleIndexToX(i);
-            const py = this.priceToY(lastVwap);
-            if (i === anchorIdx) ctx.moveTo(px, py);
-            else ctx.lineTo(px, py);
-          }
-          ctx.stroke();
-          const ay = this.priceToY((candles[anchorIdx][2] + candles[anchorIdx][3] + candles[anchorIdx][4]) / 3);
-          ctx.fillStyle = '#38bdf8';
-          ctx.beginPath(); ctx.arc(ax, ay, 4, 0, Math.PI * 2); ctx.fill();
-          const endY = this.priceToY(lastVwap);
-          const endX = Math.min(chartW - 95, this.candleIndexToX(candles.length - 1) + 6);
-          ctx.fillStyle = 'rgba(14, 165, 233, 0.9)';
-          ctx.fillRect(endX, endY - 9, 88, 17);
-          ctx.fillStyle = '#fff';
-          ctx.font = 'bold 10px monospace';
-          ctx.textAlign = 'left';
-          ctx.textBaseline = 'middle';
-          ctx.fillText(`AVWAP ${formatPrice(lastVwap, this.symbol)}`, endX + 4, endY);
+          const reward = Math.abs(target - entry), risk = Math.max(1e-9, Math.abs(entry - stop)), rr = (reward / risk).toFixed(2);
+          const tpPct = ((reward / (entry || 1)) * 100).toFixed(2), slPct = ((risk / (entry || 1)) * 100).toFixed(2);
+          ctx.font = 'bold 10px monospace'; ctx.textAlign = 'left';
+          ctx.fillStyle = '#34d399'; ctx.fillText(`TP ${formatPrice(target, this.symbol)} (+${tpPct}%)`, rx + 6, yTp + (d.type === 'long' ? 12 : -4));
+          ctx.fillStyle = '#ffffff'; ctx.fillText(`${d.type === 'long' ? 'LONG' : 'SHORT'} R:R 1:${rr}`, rx + 6, yEntry - 4);
+          ctx.fillStyle = '#f87171'; ctx.fillText(`SL ${formatPrice(stop, this.symbol)} (-${slPct}%)`, rx + 6, ySl + (d.type === 'long' ? -4 : 12));
         } else if (d.type === 'frvp' && candles && candles.length > 0) {
           const i1 = Math.max(0, Math.min(candles.length - 1, Math.round(Math.min(d.start.ci, d.end.ci))));
           const i2 = Math.max(0, Math.min(candles.length - 1, Math.round(Math.max(d.start.ci, d.end.ci))));
@@ -19727,23 +19766,243 @@ sell = crossunder(ema9, ema21);
       if (typeof saveUserProfile === 'function') saveUserProfile();
     }
 
+    window.isCursorTool = (t) => t === 'cursor' || t === 'cursor_dot' || t === 'cursor_arrow';
+
+    const TV_ICONS = {
+      cursor: '<line x1="14" y1="4.5" x2="14" y2="11"/><line x1="14" y1="17" x2="14" y2="23.5"/><line x1="4.5" y1="14" x2="11" y2="14"/><line x1="17" y1="14" x2="23.5" y2="14"/>',
+      cursor_dot: '<circle cx="14" cy="14" r="2.2" fill="currentColor" stroke="none"/>',
+      cursor_arrow: '<polygon points="9,6 9,21 13.2,17.2 16,22.5 18.2,21.4 15.4,16 20.5,16"/>',
+      trendline: '<line x1="8.5" y1="19.5" x2="19.5" y2="8.5"/><circle cx="7" cy="21" r="2"/><circle cx="21" cy="7" r="2"/>',
+      ray: '<line x1="8" y1="20" x2="22" y2="6"/><circle cx="7" cy="21" r="2"/><circle cx="15.5" cy="12.5" r="2"/>',
+      infoline: '<line x1="7" y1="20" x2="19" y2="8"/><circle cx="6" cy="21" r="1.8"/><rect x="14" y="14" width="8" height="6" rx="1"/>',
+      extended: '<line x1="5" y1="23" x2="23" y2="5"/><circle cx="10.5" cy="17.5" r="1.8"/><circle cx="17.5" cy="10.5" r="1.8"/>',
+      trendangle: '<line x1="7" y1="20" x2="21" y2="20"/><line x1="7" y1="20" x2="19" y2="8"/><path d="M12.5 20 A5.5 5.5 0 0 0 11 16"/>',
+      hline: '<line x1="4" y1="14" x2="11.5" y2="14"/><line x1="16.5" y1="14" x2="24" y2="14"/><circle cx="14" cy="14" r="2"/>',
+      hray: '<line x1="8" y1="14" x2="24" y2="14"/><circle cx="6.5" cy="14" r="2"/>',
+      vline: '<line x1="14" y1="4" x2="14" y2="11.5"/><line x1="14" y1="16.5" x2="14" y2="24"/><circle cx="14" cy="14" r="2"/>',
+      crossline: '<line x1="5" y1="14" x2="23" y2="14"/><line x1="14" y1="5" x2="14" y2="23"/><circle cx="14" cy="14" r="2"/>',
+      channel: '<line x1="6" y1="15" x2="18" y2="6"/><line x1="10" y1="22" x2="22" y2="13"/><circle cx="10" cy="12" r="1.7"/><circle cx="16" cy="17.5" r="1.7"/>',
+      regression: '<line x1="6" y1="19" x2="22" y2="9"/><line x1="6" y1="14" x2="22" y2="4" stroke-dasharray="2 2"/><line x1="6" y1="24" x2="22" y2="14" stroke-dasharray="2 2"/>',
+      flatchannel: '<line x1="6" y1="20" x2="22" y2="20"/><line x1="6" y1="16" x2="22" y2="7"/><circle cx="8" cy="20" r="1.6"/><circle cx="20" cy="8" r="1.6"/>',
+      disjoint: '<line x1="6" y1="12" x2="22" y2="7"/><line x1="6" y1="16" x2="22" y2="21"/><circle cx="8" cy="11.5" r="1.6"/><circle cx="20" cy="20.5" r="1.6"/>',
+      pitchfork: '<line x1="6" y1="22" x2="22" y2="6"/><line x1="8" y1="14" x2="19" y2="3"/><line x1="11" y1="23" x2="22" y2="12"/><circle cx="6" cy="22" r="1.6"/>',
+      schiff: '<line x1="6" y1="21" x2="22" y2="21"/><line x1="9" y1="15" x2="20" y2="6"/><line x1="13" y1="19" x2="23" y2="10"/><circle cx="6" cy="21" r="1.6"/>',
+      modschiff: '<line x1="6" y1="21" x2="21" y2="21"/><line x1="10" y1="16" x2="22" y2="6"/><line x1="14" y1="21" x2="24" y2="12"/>',
+      insidepitchfork: '<line x1="6" y1="21" x2="22" y2="21"/><line x1="9" y1="17" x2="15" y2="6"/><line x1="14" y1="19" x2="20" y2="8"/>',
+      fib: '<line x1="5" y1="7" x2="23" y2="7"/><line x1="5" y1="11.5" x2="23" y2="11.5"/><line x1="5" y1="16" x2="23" y2="16"/><line x1="5" y1="20.5" x2="23" y2="20.5"/><circle cx="18" cy="11.5" r="1.8"/><circle cx="9" cy="20.5" r="1.8"/>',
+      fibext: '<polyline points="6,19 12,10 17,15"/><line x1="6" y1="22" x2="22" y2="22"/><line x1="6" y1="15" x2="22" y2="15"/><line x1="6" y1="8" x2="22" y2="8"/>',
+      fibchannel: '<line x1="6" y1="14" x2="20" y2="6"/><line x1="7" y1="18" x2="21" y2="10"/><line x1="8" y1="22" x2="22" y2="14"/>',
+      fibtime: '<line x1="7" y1="5" x2="7" y2="23"/><line x1="11" y1="5" x2="11" y2="23"/><line x1="16" y1="5" x2="16" y2="23"/><line x1="22" y1="5" x2="22" y2="23"/>',
+      fibfan: '<line x1="6" y1="21" x2="22" y2="7"/><line x1="6" y1="21" x2="22" y2="13"/><line x1="6" y1="21" x2="22" y2="19"/><rect x="6" y="7" width="16" height="14" stroke-dasharray="2 2"/>',
+      trendfibtime: '<polyline points="6,17 10,21 15,15"/><line x1="15" y1="5" x2="15" y2="23"/><line x1="19" y1="5" x2="19" y2="23"/><line x1="23" y1="5" x2="23" y2="23"/>',
+      fibcircles: '<circle cx="14" cy="14" r="3"/><circle cx="14" cy="14" r="6"/><circle cx="14" cy="14" r="9.5"/>',
+      fibspiral: '<path d="M14 14 A2 2 0 0 1 16 12 A4 4 0 0 1 20 16 A6.5 6.5 0 0 1 7.5 16 A9 9 0 0 1 22 9"/>',
+      fibarcs: '<path d="M7 9 A7 7 0 0 0 21 9"/><path d="M10 9 A4 4 0 0 0 18 9"/><line x1="6" y1="9" x2="22" y2="9"/>',
+      fibwedge: '<line x1="7" y1="21" x2="22" y2="21"/><line x1="7" y1="21" x2="7" y2="6"/><path d="M7 10 A11 11 0 0 1 18 21"/><path d="M7 14 A7 7 0 0 1 14 21"/>',
+      pitchfan: '<line x1="6" y1="21" x2="20" y2="7"/><line x1="6" y1="21" x2="22" y2="12"/><line x1="6" y1="21" x2="14" y2="5"/>',
+      gannbox: '<rect x="6" y="6" width="16" height="16"/><line x1="11.3" y1="6" x2="11.3" y2="22"/><line x1="16.6" y1="6" x2="16.6" y2="22"/><line x1="6" y1="11.3" x2="22" y2="11.3"/><line x1="6" y1="16.6" x2="22" y2="16.6"/>',
+      gannsquarefixed: '<rect x="6" y="6" width="16" height="16"/><line x1="6" y1="22" x2="22" y2="6"/><line x1="6" y1="22" x2="22" y2="14"/><line x1="6" y1="22" x2="14" y2="6"/><circle cx="14" cy="14" r="8"/>',
+      gannsquare: '<rect x="6" y="6" width="16" height="16"/><line x1="6" y1="6" x2="22" y2="22"/><line x1="6" y1="22" x2="22" y2="6"/><line x1="14" y1="6" x2="14" y2="22"/><line x1="6" y1="14" x2="22" y2="14"/>',
+      gannfan: '<line x1="6" y1="21" x2="22" y2="21"/><line x1="6" y1="21" x2="22" y2="6"/><line x1="6" y1="21" x2="22" y2="13"/><line x1="6" y1="21" x2="14" y2="6"/>',
+      pattern: '<polyline points="6,19 9.5,8 13,14 19,9.5 21,19.5"/><circle cx="6" cy="19" r="1.6"/><circle cx="9.5" cy="8" r="1.6"/><circle cx="13" cy="14" r="1.6"/><circle cx="19" cy="9.5" r="1.6"/><circle cx="21" cy="19.5" r="1.6"/>',
+      cypher: '<polyline points="6,18 10,8 14,15 18,7 22,19"/><line x1="6" y1="18" x2="22" y2="19" stroke-dasharray="2 2"/>',
+      headshoulders: '<polyline points="5,20 8,14 10,18 14,7 18,18 20,14 23,20"/><line x1="6" y1="18" x2="22" y2="18" stroke-dasharray="2 2"/>',
+      abcd: '<polyline points="6,19 11,9 16,17 22,8"/><circle cx="6" cy="19" r="1.6"/><circle cx="22" cy="8" r="1.6"/>',
+      trianglepattern: '<polygon points="6,19 14,7 22,17"/><line x1="6" y1="19" x2="17" y2="11"/>',
+      threedrives: '<polyline points="5,20 8,12 11,17 14,9 17,15 20,6 23,13"/>',
+      elliott12345: '<polyline points="5,20 9,14 12,17 16,9 19,13 23,6"/>',
+      elliottabc: '<polyline points="6,18 11,9 16,15 21,7"/>',
+      elliottabcde: '<polyline points="5,18 9,9 13,17 17,11 21,15 24,12"/>',
+      elliottwxy: '<polyline points="6,19 11,10 16,16 22,8"/>',
+      elliottwxyxz: '<polyline points="5,18 8.5,11 12,16 16,9 19.5,14 23,8"/>',
+      cycliclines: '<line x1="7" y1="6" x2="7" y2="22"/><line x1="11.5" y1="6" x2="11.5" y2="22"/><line x1="16" y1="6" x2="16" y2="22"/><line x1="20.5" y1="6" x2="20.5" y2="22"/><circle cx="7" cy="14" r="1.6"/><circle cx="11.5" cy="14" r="1.6"/>',
+      timecycles: '<path d="M5 17 A4.5 4.5 0 0 1 14 17 A4.5 4.5 0 0 1 23 17"/><circle cx="9.5" cy="18" r="1.5"/><circle cx="18.5" cy="18" r="1.5"/>',
+      sineline: '<path d="M5 14 Q9.5 6 14 14 T23 14"/><circle cx="8" cy="10" r="1.6"/><circle cx="20" cy="18" r="1.6"/>',
+      long: '<circle cx="7.5" cy="7" r="1.8"/><line x1="9.5" y1="7" x2="22.5" y2="7"/><line x1="7.5" y1="15" x2="22" y2="15"/><circle cx="7.5" cy="21" r="1.8"/><line x1="9.5" y1="21" x2="22.5" y2="21"/>',
+      short: '<circle cx="7.5" cy="7" r="1.8"/><line x1="9.5" y1="7" x2="22.5" y2="7"/><line x1="7.5" y1="12" x2="22" y2="12"/><circle cx="7.5" cy="21" r="1.8"/><line x1="9.5" y1="21" x2="22.5" y2="21"/>',
+      forecast: '<line x1="6" y1="19" x2="20" y2="9" stroke-dasharray="2 2"/><circle cx="6" cy="19" r="1.8"/><circle cx="20" cy="9" r="1.8"/>',
+      barspattern: '<line x1="8" y1="10" x2="8" y2="20"/><line x1="12" y1="7" x2="12" y2="18"/><line x1="16" y1="11" x2="16" y2="21"/><line x1="20" y1="8" x2="20" y2="17"/>',
+      ghostfeed: '<polyline points="5,18 9,15 12,17 16,11 19,13 23,8"/><line x1="16" y1="8" x2="16" y2="14"/><line x1="19" y1="10" x2="19" y2="16"/>',
+      projection: '<path d="M7 20 V7 A13 13 0 0 1 20 20 Z"/><circle cx="7" cy="20" r="1.6"/>',
+      avwap: '<line x1="6" y1="6" x2="6" y2="22"/><path d="M6 17 Q14 15 22 9"/><circle cx="6" cy="17" r="1.8"/>',
+      frvp: '<line x1="8" y1="6" x2="8" y2="22"/><line x1="20" y1="6" x2="20" y2="22"/><rect x="8" y="9" width="7" height="2.5"/><rect x="8" y="13" width="10" height="2.5"/><rect x="8" y="17" width="5" height="2.5"/>',
+      pricerange: '<line x1="8" y1="7" x2="20" y2="7"/><line x1="8" y1="21" x2="20" y2="21"/><line x1="14" y1="7" x2="14" y2="21"/>',
+      daterange: '<line x1="7" y1="8" x2="7" y2="20"/><line x1="21" y1="8" x2="21" y2="20"/><line x1="7" y1="14" x2="21" y2="14"/>',
+      pricedaterange: '<rect x="7" y="7" width="14" height="14"/><line x1="14" y1="7" x2="14" y2="21"/><line x1="7" y1="14" x2="21" y2="14"/>',
+      brush: '<path d="M6.8 20.6 C9.6 21 12.8 19.7 13.4 17.1 C13.9 15 12.3 13.5 10.5 14 C8.4 14.5 7.9 18.1 6.8 20.6 Z"/><path d="M13.6 12.4 L21.4 7.5"/>',
+      highlighter: '<polygon points="8,19 11,22 21,12 18,9"/><line x1="6" y1="22" x2="10" y2="22"/>',
+      arrowmarker: '<line x1="7" y1="21" x2="20" y2="8"/><polygon points="21,7 14,9 19,14"/>',
+      arrow: '<line x1="7" y1="21" x2="20" y2="8"/><polyline points="14,8 20,8 20,14"/>',
+      arrowup: '<polygon points="14,6 20,13 16.5,13 16.5,21 11.5,21 11.5,13 8,13"/>',
+      arrowdown: '<polygon points="14,22 20,15 16.5,15 16.5,7 11.5,7 11.5,15 8,15"/>',
+      arrowleft: '<polygon points="6,14 13,8 13,11.5 21,11.5 21,16.5 13,16.5 13,20"/>',
+      arrowright: '<polygon points="22,14 15,8 15,11.5 7,11.5 7,16.5 15,16.5 15,20"/>',
+      rect: '<rect x="6" y="7.5" width="16" height="13" rx="1"/>',
+      rotatedrect: '<polygon points="14,5 23,14 14,23 5,14"/>',
+      path: '<polyline points="6,19 10,12 15,16 21,8"/><polyline points="17,8 21,8 21,12"/>',
+      circle: '<circle cx="14" cy="14" r="8"/><circle cx="14" cy="14" r="1.4" fill="currentColor"/>',
+      ellipse: '<ellipse cx="14" cy="14" rx="9" ry="5.5"/>',
+      polyline: '<polygon points="8,9 18,7 22,15 15,21 7,18"/>',
+      triangle: '<polygon points="14,6 6,21 22,21"/>',
+      arc: '<path d="M6 20 Q10 8 22 10"/><line x1="6" y1="20" x2="22" y2="10" stroke-dasharray="2 2"/>',
+      curve: '<path d="M6 20 Q11 6 22 11"/><circle cx="6" cy="20" r="1.6"/><circle cx="22" cy="11" r="1.6"/>',
+      doublecurve: '<path d="M6 19 C9 6, 19 22, 22 9"/>',
+      text: '<path d="M7.5 8.8 V6.5 H20.5 V8.8"/><line x1="14" y1="6.5" x2="14" y2="21.5"/><line x1="11" y1="21.5" x2="17" y2="21.5"/>',
+      anchoredtext: '<path d="M7 8 V6 H17 V8"/><line x1="12" y1="6" x2="12" y2="18"/><circle cx="20" cy="19" r="2.2"/><line x1="20" y1="14" x2="20" y2="17"/>',
+      note: '<rect x="6" y="6" width="16" height="12" rx="1.5"/><line x1="14" y1="18" x2="14" y2="22"/><circle cx="14" cy="22" r="1.2"/>',
+      pricenote: '<rect x="6" y="6" width="16" height="12" rx="1.5"/><text x="14" y="15" font-size="9" text-anchor="middle" fill="currentColor" stroke="none">$</text><line x1="14" y1="18" x2="14" y2="22"/>',
+      pin: '<path d="M14 22 C14 22 8 15.5 8 11 A6 6 0 0 1 20 11 C20 15.5 14 22 14 22 Z"/><circle cx="14" cy="11" r="2"/>',
+      table: '<rect x="6" y="7" width="16" height="14" rx="1"/><line x1="6" y1="12" x2="22" y2="12"/><line x1="6" y1="16.5" x2="22" y2="16.5"/><line x1="11.5" y1="7" x2="11.5" y2="21"/>',
+      callout: '<path d="M6 7 H22 V17 H12 L8 21 V17 H6 Z"/>',
+      comment: '<rect x="6" y="8" width="16" height="11" rx="5.5"/>',
+      pricelabel: '<path d="M7 9 H21 V17 H7 Z"/><line x1="7" y1="17" x2="7" y2="22"/>',
+      signpost: '<circle cx="14" cy="11" r="6"/><line x1="14" y1="17" x2="14" y2="23"/>',
+      flagmark: '<line x1="8" y1="6" x2="8" y2="22"/><polygon points="8,7 21,7 17,11.5 21,16 8,16"/>'
+    };
+
+    window.TV_DRAWING_TOOLS = [
+      // Group 1: Cursors
+      { group: 'cursor', section: '', id: 'cursor', name: 'Cross', kbd: 'V', clickMode: 'cursor' },
+      { group: 'cursor', section: '', id: 'cursor_dot', name: 'Dot', kbd: '', clickMode: 'cursor' },
+      { group: 'cursor', section: '', id: 'cursor_arrow', name: 'Arrow', kbd: '', clickMode: 'cursor' },
+      // Group 2: Lines, Channels, Pitchforks
+      { group: 'trendline', section: 'LINES', id: 'trendline', name: 'Trend Line', kbd: 'T', clickMode: 'two' },
+      { group: 'trendline', section: 'LINES', id: 'ray', name: 'Ray', kbd: '', clickMode: 'two' },
+      { group: 'trendline', section: 'LINES', id: 'infoline', name: 'Info Line', kbd: '', clickMode: 'two' },
+      { group: 'trendline', section: 'LINES', id: 'extended', name: 'Extended Line', kbd: '', clickMode: 'two' },
+      { group: 'trendline', section: 'LINES', id: 'trendangle', name: 'Trend Angle', kbd: '', clickMode: 'two' },
+      { group: 'trendline', section: 'LINES', id: 'hline', name: 'Horizontal Line', kbd: 'H', clickMode: 'single' },
+      { group: 'trendline', section: 'LINES', id: 'hray', name: 'Horizontal Ray', kbd: '', clickMode: 'two' },
+      { group: 'trendline', section: 'LINES', id: 'vline', name: 'Vertical Line', kbd: 'I', clickMode: 'single' },
+      { group: 'trendline', section: 'LINES', id: 'crossline', name: 'Cross Line', kbd: '', clickMode: 'single' },
+      { group: 'trendline', section: 'CHANNELS', id: 'channel', name: 'Parallel Channel', kbd: '', clickMode: 'two' },
+      { group: 'trendline', section: 'CHANNELS', id: 'regression', name: 'Regression Trend', kbd: '', clickMode: 'two' },
+      { group: 'trendline', section: 'CHANNELS', id: 'flatchannel', name: 'Flat Top/Bottom', kbd: '', clickMode: 'two' },
+      { group: 'trendline', section: 'CHANNELS', id: 'disjoint', name: 'Disjoint Channel', kbd: '', clickMode: 'two' },
+      { group: 'trendline', section: 'PITCHFORKS', id: 'pitchfork', name: 'Pitchfork', kbd: '', clickMode: 'multi3' },
+      { group: 'trendline', section: 'PITCHFORKS', id: 'schiff', name: 'Schiff Pitchfork', kbd: '', clickMode: 'multi3' },
+      { group: 'trendline', section: 'PITCHFORKS', id: 'modschiff', name: 'Modified Schiff Pitchfork', kbd: '', clickMode: 'multi3' },
+      { group: 'trendline', section: 'PITCHFORKS', id: 'insidepitchfork', name: 'Inside Pitchfork', kbd: '', clickMode: 'multi3' },
+      // Group 3: Fibonacci & Gann
+      { group: 'fib', section: 'FIBONACCI', id: 'fib', name: 'Fib Retracement', kbd: 'F', clickMode: 'two' },
+      { group: 'fib', section: 'FIBONACCI', id: 'fibext', name: 'Trend-Based Fib Extension', kbd: '', clickMode: 'two' },
+      { group: 'fib', section: 'FIBONACCI', id: 'fibchannel', name: 'Fib Channel', kbd: '', clickMode: 'two' },
+      { group: 'fib', section: 'FIBONACCI', id: 'fibtime', name: 'Fib Time Zone', kbd: '', clickMode: 'two' },
+      { group: 'fib', section: 'FIBONACCI', id: 'fibfan', name: 'Fib Speed Resistance Fan', kbd: '', clickMode: 'two' },
+      { group: 'fib', section: 'FIBONACCI', id: 'trendfibtime', name: 'Trend-Based Fib Time', kbd: '', clickMode: 'two' },
+      { group: 'fib', section: 'FIBONACCI', id: 'fibcircles', name: 'Fib Circles', kbd: '', clickMode: 'two' },
+      { group: 'fib', section: 'FIBONACCI', id: 'fibspiral', name: 'Fib Spiral', kbd: '', clickMode: 'two' },
+      { group: 'fib', section: 'FIBONACCI', id: 'fibarcs', name: 'Fib Speed Resistance Arcs', kbd: '', clickMode: 'two' },
+      { group: 'fib', section: 'FIBONACCI', id: 'fibwedge', name: 'Fib Wedge', kbd: '', clickMode: 'two' },
+      { group: 'fib', section: 'FIBONACCI', id: 'pitchfan', name: 'Pitchfan', kbd: '', clickMode: 'two' },
+      { group: 'fib', section: 'GANN', id: 'gannbox', name: 'Gann Box', kbd: '', clickMode: 'two' },
+      { group: 'fib', section: 'GANN', id: 'gannsquarefixed', name: 'Gann Square Fixed', kbd: '', clickMode: 'two' },
+      { group: 'fib', section: 'GANN', id: 'gannsquare', name: 'Gann Square', kbd: '', clickMode: 'two' },
+      { group: 'fib', section: 'GANN', id: 'gannfan', name: 'Gann Fan', kbd: '', clickMode: 'two' },
+      // Group 4: Patterns, Elliott Waves, Cycles
+      { group: 'pattern', section: 'PATTERNS', id: 'pattern', name: 'XABCD Pattern', kbd: 'P', clickMode: 'multi5' },
+      { group: 'pattern', section: 'PATTERNS', id: 'cypher', name: 'Cypher Pattern', kbd: '', clickMode: 'multi5' },
+      { group: 'pattern', section: 'PATTERNS', id: 'headshoulders', name: 'Head and Shoulders', kbd: '', clickMode: 'multi6' },
+      { group: 'pattern', section: 'PATTERNS', id: 'abcd', name: 'ABCD Pattern', kbd: '', clickMode: 'multi4' },
+      { group: 'pattern', section: 'PATTERNS', id: 'trianglepattern', name: 'Triangle Pattern', kbd: '', clickMode: 'multi4' },
+      { group: 'pattern', section: 'PATTERNS', id: 'threedrives', name: 'Three Drives Pattern', kbd: '', clickMode: 'multi6' },
+      { group: 'pattern', section: 'ELLIOTT WAVES', id: 'elliott12345', name: 'Elliott Impulse Wave (12345)', kbd: '', clickMode: 'multi5' },
+      { group: 'pattern', section: 'ELLIOTT WAVES', id: 'elliottabc', name: 'Elliott Correction Wave (ABC)', kbd: '', clickMode: 'multi4' },
+      { group: 'pattern', section: 'ELLIOTT WAVES', id: 'elliottabcde', name: 'Elliott Triangle Wave (ABCDE)', kbd: '', clickMode: 'multi6' },
+      { group: 'pattern', section: 'ELLIOTT WAVES', id: 'elliottwxy', name: 'Elliott Double Combo Wave (WXY)', kbd: '', clickMode: 'multi4' },
+      { group: 'pattern', section: 'ELLIOTT WAVES', id: 'elliottwxyxz', name: 'Elliott Triple Combo Wave (WXYXZ)', kbd: '', clickMode: 'multi6' },
+      { group: 'pattern', section: 'CYCLES', id: 'cycliclines', name: 'Cyclic Lines', kbd: '', clickMode: 'two' },
+      { group: 'pattern', section: 'CYCLES', id: 'timecycles', name: 'Time Cycles', kbd: '', clickMode: 'two' },
+      { group: 'pattern', section: 'CYCLES', id: 'sineline', name: 'Sine Line', kbd: '', clickMode: 'two' },
+      // Group 5: Projection, Volume-Based, Measurer
+      { group: 'projection', section: 'PROJECTION', id: 'long', name: 'Long Position', kbd: 'L', clickMode: 'two' },
+      { group: 'projection', section: 'PROJECTION', id: 'short', name: 'Short Position', kbd: 'S', clickMode: 'two' },
+      { group: 'projection', section: 'PROJECTION', id: 'forecast', name: 'Forecast', kbd: '', clickMode: 'two' },
+      { group: 'projection', section: 'PROJECTION', id: 'barspattern', name: 'Bars Pattern', kbd: '', clickMode: 'two' },
+      { group: 'projection', section: 'PROJECTION', id: 'ghostfeed', name: 'Ghost Feed', kbd: '', clickMode: 'two' },
+      { group: 'projection', section: 'PROJECTION', id: 'projection', name: 'Projection', kbd: '', clickMode: 'two' },
+      { group: 'projection', section: 'VOLUME-BASED', id: 'avwap', name: 'Anchored VWAP', kbd: '', clickMode: 'single' },
+      { group: 'projection', section: 'VOLUME-BASED', id: 'frvp', name: 'Fixed Range Volume Profile', kbd: '', clickMode: 'two' },
+      { group: 'projection', section: 'MEASURER', id: 'pricerange', name: 'Price Range', kbd: '', clickMode: 'two' },
+      { group: 'projection', section: 'MEASURER', id: 'daterange', name: 'Date Range', kbd: '', clickMode: 'two' },
+      { group: 'projection', section: 'MEASURER', id: 'pricedaterange', name: 'Date and Price Range', kbd: '', clickMode: 'two' },
+      // Group 6: Brushes, Arrows, Shapes
+      { group: 'brush', section: 'BRUSHES', id: 'brush', name: 'Brush', kbd: 'B', clickMode: 'brush' },
+      { group: 'brush', section: 'BRUSHES', id: 'highlighter', name: 'Highlighter', kbd: '', clickMode: 'brush' },
+      { group: 'brush', section: 'ARROWS', id: 'arrowmarker', name: 'Arrow Marker', kbd: '', clickMode: 'two' },
+      { group: 'brush', section: 'ARROWS', id: 'arrow', name: 'Arrow', kbd: '', clickMode: 'two' },
+      { group: 'brush', section: 'ARROWS', id: 'arrowup', name: 'Arrow Mark Up', kbd: '', clickMode: 'single' },
+      { group: 'brush', section: 'ARROWS', id: 'arrowdown', name: 'Arrow Mark Down', kbd: '', clickMode: 'single' },
+      { group: 'brush', section: 'ARROWS', id: 'arrowleft', name: 'Arrow Mark Left', kbd: '', clickMode: 'single' },
+      { group: 'brush', section: 'ARROWS', id: 'arrowright', name: 'Arrow Mark Right', kbd: '', clickMode: 'single' },
+      { group: 'brush', section: 'SHAPES', id: 'rect', name: 'Rectangle', kbd: 'R', clickMode: 'two' },
+      { group: 'brush', section: 'SHAPES', id: 'rotatedrect', name: 'Rotated Rectangle', kbd: '', clickMode: 'two' },
+      { group: 'brush', section: 'SHAPES', id: 'path', name: 'Path', kbd: '', clickMode: 'poly' },
+      { group: 'brush', section: 'SHAPES', id: 'circle', name: 'Circle', kbd: '', clickMode: 'two' },
+      { group: 'brush', section: 'SHAPES', id: 'ellipse', name: 'Ellipse', kbd: '', clickMode: 'two' },
+      { group: 'brush', section: 'SHAPES', id: 'polyline', name: 'Polyline', kbd: '', clickMode: 'poly' },
+      { group: 'brush', section: 'SHAPES', id: 'triangle', name: 'Triangle', kbd: '', clickMode: 'multi3' },
+      { group: 'brush', section: 'SHAPES', id: 'arc', name: 'Arc', kbd: '', clickMode: 'two' },
+      { group: 'brush', section: 'SHAPES', id: 'curve', name: 'Curve', kbd: '', clickMode: 'multi3' },
+      { group: 'brush', section: 'SHAPES', id: 'doublecurve', name: 'Double Curve', kbd: '', clickMode: 'two' },
+      // Group 7: Text & Notes
+      { group: 'text', section: 'TEXT & NOTES', id: 'text', name: 'Text', kbd: 'N', clickMode: 'text' },
+      { group: 'text', section: 'TEXT & NOTES', id: 'anchoredtext', name: 'Anchored Text', kbd: '', clickMode: 'text' },
+      { group: 'text', section: 'TEXT & NOTES', id: 'note', name: 'Note', kbd: '', clickMode: 'text' },
+      { group: 'text', section: 'TEXT & NOTES', id: 'pricenote', name: 'Price Note', kbd: '', clickMode: 'text' },
+      { group: 'text', section: 'TEXT & NOTES', id: 'pin', name: 'Pin', kbd: '', clickMode: 'single' },
+      { group: 'text', section: 'TEXT & NOTES', id: 'table', name: 'Table', kbd: '', clickMode: 'two' },
+      { group: 'text', section: 'TEXT & NOTES', id: 'callout', name: 'Callout', kbd: '', clickMode: 'text' },
+      { group: 'text', section: 'TEXT & NOTES', id: 'comment', name: 'Comment', kbd: '', clickMode: 'text' },
+      { group: 'text', section: 'TEXT & NOTES', id: 'pricelabel', name: 'Price Label', kbd: '', clickMode: 'single' },
+      { group: 'text', section: 'TEXT & NOTES', id: 'signpost', name: 'Signpost', kbd: '', clickMode: 'text' },
+      { group: 'text', section: 'TEXT & NOTES', id: 'flagmark', name: 'Flag Mark', kbd: '', clickMode: 'single' }
+    ];
+
+    window.TV_TOOL_MAP = {};
+    window.TV_DRAWING_TOOLS.forEach(t => { window.TV_TOOL_MAP[t.id] = t; });
+
+    function initTradingViewToolFlyouts() {
+      document.querySelectorAll('.tool-flyout[data-flyout-group]').forEach(fly => {
+        const g = fly.dataset.flyoutGroup;
+        const items = window.TV_DRAWING_TOOLS.filter(t => t.group === g);
+        let html = '';
+        let prevSec = null;
+        items.forEach((it, idx) => {
+          if (it.section && it.section !== prevSec) {
+            if (idx > 0) html += '<div class="tool-flyout-sep"></div>';
+            html += `<div class="tool-flyout-title">${it.section}</div>`;
+            prevSec = it.section;
+          }
+          const svgInner = TV_ICONS[it.id] || TV_ICONS.trendline;
+          html += `<button type="button" class="tool-flyout-item" data-tool="${it.id}">` +
+            `<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">${svgInner}</svg>` +
+            `<span>${it.name}</span>` +
+            (it.kbd ? `<span class="tool-flyout-kbd">${it.kbd}</span>` : '') +
+            `</button>`;
+        });
+        fly.innerHTML = html;
+      });
+    }
+    initTradingViewToolFlyouts();
+
     function setActiveTool(tool) {
       app.activeTool = tool;
-      const groupForTool = (t) => {
-        if (t === 'hline' || t === 'vline' || t === 'trendline') return 'trendline';
-        if (t === 'short' || t === 'long') return 'projection';
-        if (t === 'rect' || t === 'brush') return 'brush';
-        return t;
-      };
-      const targetGroup = groupForTool(tool);
+      if (isCursorTool(tool)) app.activeCursorTool = tool;
+      const meta = window.TV_TOOL_MAP[tool];
+      const targetGroup = meta ? meta.group : tool;
 
       document.querySelectorAll('.drawing-sidebar .tool-slot').forEach(slot => {
         const mainBtn = slot.querySelector('.tool-btn[data-tool]');
         if (!mainBtn) return;
         const isGroupMatch = slot.dataset.group === targetGroup || mainBtn.dataset.tool === tool;
         mainBtn.classList.toggle('active', isGroupMatch);
-        if (isGroupMatch && (slot.dataset.group === 'trendline' || slot.dataset.group === 'projection' || slot.dataset.group === 'brush')) {
+        if (isGroupMatch && meta) {
           slot.dataset.lastTool = tool;
+          mainBtn.dataset.tool = tool;
+          mainBtn.setAttribute('data-tip', meta.name + (meta.kbd ? ` (${meta.kbd})` : ''));
+          const svgEl = mainBtn.querySelector('svg');
+          if (svgEl && TV_ICONS[tool]) svgEl.innerHTML = TV_ICONS[tool];
         }
       });
 
@@ -21083,11 +21342,11 @@ sell = crossunder(ema9, ema21);
 
       if (e.key === 'Enter' && !isTyping) {
         const activeChart = app.charts[app.activeChartIndex];
-        if (activeChart && activeChart.tempDrawing && activeChart.tempDrawing.type === 'pattern' && activeChart.tempDrawing.pts && activeChart.tempDrawing.pts.length >= 3) {
-          activeChart.drawings.push({ type: 'pattern', pts: [...activeChart.tempDrawing.pts] });
+        if (activeChart && activeChart.tempDrawing && Array.isArray(activeChart.tempDrawing.pts) && activeChart.tempDrawing.pts.length >= 2) {
+          activeChart.drawings.push({ type: activeChart.tempDrawing.type, pts: [...activeChart.tempDrawing.pts] });
           activeChart.tempDrawing = null;
           if (typeof saveDrawingsForChart === 'function') saveDrawingsForChart(activeChart);
-          if (!app.stayInDrawingMode) setActiveTool('cursor');
+          if (!app.stayInDrawingMode) setActiveTool(app.activeCursorTool || 'cursor');
           activeChart.render();
           return;
         }
@@ -26144,8 +26403,8 @@ sell = crossunder(ema9, ema21);
       pendingTextNote = null;
     }
 
-    function openTextNoteModal(chart, pt) {
-      pendingTextNote = { chart, pt };
+    function openTextNoteModal(chart, pt, noteType = 'text') {
+      pendingTextNote = { chart, pt, type: noteType || 'text' };
       const m = document.getElementById('textNoteModal');
       const input = document.getElementById('textNoteInput');
       if (input) input.value = '';
@@ -26253,7 +26512,7 @@ sell = crossunder(ema9, ema21);
           const txt = (document.getElementById('textNoteInput')?.value || '').trim();
           if (!txt || !pendingTextNote || !pendingTextNote.chart) return;
           pendingTextNote.chart.drawings.push({
-            type: 'text',
+            type: pendingTextNote.type || 'text',
             point: pendingTextNote.pt,
             text: txt
           });
