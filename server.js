@@ -80,6 +80,30 @@ const optionChainCache = new Map();
 const rateLimitStore = new Map();
 const ALLOWED_PRO_AMOUNTS_PAISE = new Set([49900, 199900]);
 
+function getManualUpiConfig() {
+  loadLocalEnv();
+  return {
+    enabled: true,
+    upiId: String(process.env.MANUAL_UPI_ID || '7764862715@ibl').trim() || '7764862715@ibl',
+    payeeName: String(process.env.MANUAL_UPI_PAYEE || 'ChartPhisher Pro').trim(),
+    bankLabel: String(process.env.MANUAL_UPI_BANK || 'India Post Payment Bank - 1007').trim(),
+    qrUrl: '/upi-qr.png',
+    plans: {
+      monthly: 499,
+      annual: 1999
+    }
+  };
+}
+
+function getPaymentMode() {
+  loadLocalEnv();
+  const rawMode = String(process.env.PAYMENT_MODE || 'manual_upi').trim().toLowerCase();
+  if (rawMode === 'razorpay' && getRazorpayClient()) {
+    return 'razorpay';
+  }
+  return 'manual_upi';
+}
+
 function setBoundedCache(map, key, val, maxSize = 350) {
   if (map.has(key)) map.delete(key);
   map.set(key, val);
@@ -579,7 +603,7 @@ const server = http.createServer((req, res) => {
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Auth-Token');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Auth-Token, X-Admin-Key');
 
   if (req.method === 'OPTIONS') {
     res.writeHead(204);
@@ -1707,8 +1731,10 @@ const server = http.createServer((req, res) => {
       picture: u.picture || '',
       provider: u.provider || 'email',
       plan: u.plan === 'pro' ? 'pro' : 'free',
+      proTier: u.proTier || null,
       createdAt: u.createdAt,
       proSince: u.proSince || null,
+      lastPaymentId: u.lastPaymentId || null,
       watchlist: Array.isArray(u.watchlist) ? u.watchlist : null,
       journal: Array.isArray(u.journal) ? u.journal : null,
       drawingsBySymbol: (u.drawingsBySymbol && typeof u.drawingsBySymbol === 'object') ? u.drawingsBySymbol : null,
@@ -1867,6 +1893,18 @@ const server = http.createServer((req, res) => {
       res.writeHead(500, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ ok: false, error: err.message }));
     });
+    return;
+  }
+
+  // Payment Mode & Manual UPI Config
+  if (pathname === '/api/payment/config' && req.method === 'GET') {
+    const mode = getPaymentMode();
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
+    res.end(JSON.stringify({
+      ok: true,
+      mode,
+      manualUpi: getManualUpiConfig()
+    }));
     return;
   }
 
@@ -2316,6 +2354,123 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  let cachedTelegramBotInfo = null;
+  async function getManagedTelegramBotInfo() {
+    loadLocalEnv();
+    const token = String(process.env.TELEGRAM_BOT_TOKEN || '').trim();
+    if (!token) return null;
+    if (process.env.TELEGRAM_BOT_USERNAME) {
+      return { token, username: String(process.env.TELEGRAM_BOT_USERNAME).replace(/^@/, '').trim() };
+    }
+    if (cachedTelegramBotInfo && cachedTelegramBotInfo.token === token) return cachedTelegramBotInfo;
+    try {
+      const me = await fetchHttpsJson(`https://api.telegram.org/bot${token.replace(/[^0-9A-Za-z:_-]/g, '')}/getMe`);
+      if (me && me.ok && me.result && me.result.username) {
+        cachedTelegramBotInfo = { token, username: String(me.result.username).trim() };
+        return cachedTelegramBotInfo;
+      }
+    } catch {}
+    return { token, username: '' };
+  }
+
+  if (pathname === '/api/alerts/capabilities' && req.method === 'GET') {
+    getManagedTelegramBotInfo().then((tgInfo) => {
+      loadLocalEnv();
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
+      res.end(JSON.stringify({
+        ok: true,
+        emailConfigured: Boolean(String(process.env.RESEND_API_KEY || '').trim()),
+        telegramBotConfigured: Boolean(tgInfo && tgInfo.token),
+        telegramBotUsername: (tgInfo && tgInfo.username) || '',
+        discordConfigured: Boolean(String(process.env.DISCORD_WEBHOOK_URL || '').trim())
+      }));
+    }).catch((err) => {
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
+      res.end(JSON.stringify({ ok: true, emailConfigured: false, telegramBotConfigured: false, telegramBotUsername: '', discordConfigured: false, note: err.message }));
+    });
+    return;
+  }
+
+  if (pathname === '/api/alerts/telegram/pair' && req.method === 'GET') {
+    getManagedTelegramBotInfo().then((tgInfo) => {
+      if (!tgInfo || !tgInfo.token) {
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
+        res.end(JSON.stringify({ ok: false, configured: false, error: 'Add TELEGRAM_BOT_TOKEN in .env for global 1-click bot connect, or use Smart Paste / Custom Bot Token.' }));
+        return;
+      }
+      const code = 'cp_' + crypto.randomBytes(4).toString('hex');
+      const deepLink = tgInfo.username ? `https://t.me/${encodeURIComponent(tgInfo.username)}?start=${code}` : '';
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
+      res.end(JSON.stringify({ ok: true, configured: true, code, botUsername: tgInfo.username, deepLink }));
+    }).catch((err) => {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: false, error: err.message }));
+    });
+    return;
+  }
+
+  if (pathname === '/api/alerts/telegram/poll' && req.method === 'GET') {
+    const code = String(reqUrl.searchParams.get('code') || '').trim();
+    getManagedTelegramBotInfo().then(async (tgInfo) => {
+      if (!tgInfo || !tgInfo.token) throw new Error('TELEGRAM_BOT_TOKEN not configured on server');
+      const cleanToken = tgInfo.token.replace(/[^0-9A-Za-z:_-]/g, '');
+      const upd = await fetchHttpsJson(`https://api.telegram.org/bot${cleanToken}/getUpdates?limit=30`);
+      const list = Array.isArray(upd && upd.result) ? upd.result : [];
+      let matched = null;
+      for (let i = list.length - 1; i >= 0; i--) {
+        const msg = list[i]?.message || list[i]?.edited_message;
+        const txt = String(msg?.text || '').trim();
+        if (code && txt.includes(code) && msg?.chat?.id) {
+          matched = msg;
+          break;
+        }
+      }
+      if (!matched && !code && list.length > 0) {
+        const lastMsg = list[list.length - 1]?.message;
+        if (lastMsg?.chat?.id) matched = lastMsg;
+      }
+      if (!matched) {
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
+        res.end(JSON.stringify({ ok: true, connected: false }));
+        return;
+      }
+      const chatId = String(matched.chat.id);
+      const label = matched.chat.username ? ('@' + matched.chat.username) : (matched.chat.first_name || chatId);
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
+      res.end(JSON.stringify({ ok: true, connected: true, chatId, label }));
+    }).catch((err) => {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: false, error: err.message }));
+    });
+    return;
+  }
+
+  if (pathname === '/api/alerts/telegram/detect' && req.method === 'POST') {
+    readJsonBody(req).then(async (body) => {
+      loadLocalEnv();
+      const rawToken = String(body.telegramBotToken || process.env.TELEGRAM_BOT_TOKEN || '').trim();
+      if (!rawToken) throw new Error('Paste a Telegram Bot Token first (or set TELEGRAM_BOT_TOKEN in .env)');
+      const cleanToken = rawToken.replace(/[^0-9A-Za-z:_-]/g, '');
+      const upd = await fetchHttpsJson(`https://api.telegram.org/bot${cleanToken}/getUpdates?limit=20`);
+      const list = Array.isArray(upd && upd.result) ? upd.result : [];
+      for (let i = list.length - 1; i >= 0; i--) {
+        const msg = list[i]?.message || list[i]?.my_chat_member || list[i]?.channel_post;
+        const chat = msg && msg.chat;
+        if (chat && chat.id) {
+          const label = chat.username ? ('@' + chat.username) : (chat.title || chat.first_name || String(chat.id));
+          res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
+          res.end(JSON.stringify({ ok: true, chatId: String(chat.id), label }));
+          return;
+        }
+      }
+      throw new Error('No recent message found — open your bot in Telegram and tap Start first!');
+    }).catch((err) => {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: false, error: err.message }));
+    });
+    return;
+  }
+
   if (pathname === '/api/alerts/email' && req.method === 'POST') {
     const rl = checkRateLimit('alerts:' + getClientIp(req), 12, 60000);
     if (!rl.allowed) {
@@ -2348,8 +2503,9 @@ const server = http.createServer((req, res) => {
       return;
     }
     readJsonBody(req).then(async (body) => {
-      const discordUrl = String(body.discordWebhookUrl || '').trim();
-      const tgToken = String(body.telegramBotToken || '').trim();
+      loadLocalEnv();
+      const discordUrl = String(body.discordWebhookUrl || (body.useManagedDiscord ? (process.env.DISCORD_WEBHOOK_URL || '') : '')).trim();
+      const tgToken = String(body.telegramBotToken || (body.useManagedTelegram ? (process.env.TELEGRAM_BOT_TOKEN || '') : '')).trim();
       const tgChatId = String(body.telegramChatId || '').trim();
       const emailTo = String(body.emailTo || '').trim();
       const title = String(body.title || 'ChartPhisher Price Alert').trim().slice(0, 120);
@@ -2606,6 +2762,7 @@ const server = http.createServer((req, res) => {
     'sw.js': 'sw.js',
     'icon-192.png': 'icon-192.png',
     'icon-512.png': 'icon-512.png',
+    'upi-qr.png': 'upi-qr.png',
     'chartphisher_logo_icon.png': 'chartphisher_logo_icon.PNG',
     'favicon.ico': 'chartphisher_logo_icon.PNG'
   };

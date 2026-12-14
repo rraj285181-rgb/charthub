@@ -26,6 +26,10 @@
       "use": "@vercel/static"
     },
     {
+      "src": "upi-qr.png",
+      "use": "@vercel/static"
+    },
+    {
       "src": "chartphisher_logo_icon.PNG",
       "use": "@vercel/static"
     }
@@ -64,6 +68,13 @@
         "Content-Type": "image/png"
       },
       "dest": "/icon-512.png"
+    },
+    {
+      "src": "/upi-qr\\.png",
+      "headers": {
+        "Content-Type": "image/png"
+      },
+      "dest": "/upi-qr.png"
     },
     {
       "src": "/chartphisher_logo_icon\\.png",

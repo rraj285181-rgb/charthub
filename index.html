@@ -508,16 +508,38 @@
       min-width: 232px;
       max-height: 76vh;
       overflow-y: auto;
-      scrollbar-width: thin;
-      background: #1e222d;
-      border: 1px solid #2a2e39;
+      background: var(--tv-panel);
+      border: 1px solid var(--tv-border);
       border-radius: 6px;
       padding: 6px 0;
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.85);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.9);
       z-index: 140;
       display: none;
       flex-direction: column;
       gap: 1px;
+    }
+
+    .tool-flyout::-webkit-scrollbar {
+      width: 3px;
+    }
+
+    .tool-flyout::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .tool-flyout::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.25);
+      border-radius: 999px;
+    }
+
+    .tool-flyout::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.5);
+    }
+
+    .tool-flyout::-webkit-scrollbar-button {
+      display: none;
+      width: 0;
+      height: 0;
     }
 
     .tool-slot.flyout-open .tool-flyout {
@@ -529,13 +551,13 @@
       font-weight: 600;
       text-transform: uppercase;
       letter-spacing: 0.7px;
-      color: #787b86;
+      color: var(--tv-muted);
       padding: 8px 14px 4px;
       margin: 0;
     }
 
     .tool-flyout-sep {
-      border-top: 1px solid #2a2e39;
+      border-top: 1px solid var(--tv-border);
       margin: 4px 0;
     }
 
@@ -548,7 +570,7 @@
       border-radius: 0;
       border: none;
       background: transparent;
-      color: #d1d4dc;
+      color: var(--tv-text);
       font-size: 12.5px;
       font-weight: 400;
       cursor: pointer;
@@ -560,11 +582,11 @@
       width: 20px;
       height: 20px;
       flex-shrink: 0;
-      color: #b2b5be;
+      color: #9ca3af;
     }
 
     .tool-flyout-item:hover {
-      background: #2a2e39;
+      background: var(--tv-hover);
       color: #ffffff;
     }
 
@@ -584,7 +606,7 @@
     .tool-flyout-kbd {
       margin-left: auto;
       font-size: 10px;
-      color: #787b86;
+      color: var(--tv-muted);
       font-family: monospace;
     }
 
@@ -8468,6 +8490,9 @@
       .cp-plans-grid {
         grid-template-columns: 1fr;
       }
+      .cp-upi-grid {
+        grid-template-columns: 1fr !important;
+      }
       .tv-compound-inputs {
         grid-template-columns: 1fr;
       }
@@ -8567,6 +8592,80 @@
       gap: 8px;
     }
     .cp-wh-panel.open {
+      display: flex;
+    }
+    .cp-1click-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+    }
+    .cp-1click-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 7px;
+      border: 1px solid #1e2330;
+      background: #0d121c;
+      color: #e2e8f0;
+      cursor: pointer;
+      text-align: left;
+      transition: border-color .15s, background .15s;
+    }
+    .cp-1click-btn:hover {
+      border-color: #2962ff;
+      background: #121927;
+    }
+    .cp-1click-btn.connected {
+      border-color: rgba(8, 153, 129, 0.7);
+      background: rgba(8, 153, 129, 0.12);
+    }
+    .cp-1click-title {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #f8fafc;
+      line-height: 1.2;
+    }
+    .cp-1click-ico {
+      width: 15px;
+      height: 15px;
+      flex-shrink: 0;
+      display: inline-block;
+    }
+    .cp-1click-sub {
+      font-size: 10px;
+      color: #94a3b8;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 145px;
+    }
+    .cp-1click-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: #182032;
+      color: #38bdf8;
+      flex-shrink: 0;
+    }
+    .cp-1click-btn.connected .cp-1click-badge {
+      background: #089981;
+      color: #ffffff;
+    }
+    .cp-manual-wh-box {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed #1e2330;
+    }
+    .cp-manual-wh-box.open {
       display: flex;
     }
     @media (max-width: 640px) {
@@ -12166,7 +12265,6 @@
               <path d="M20 20v-7a4 4 0 0 0-4-4H4"></path>
             </svg>
             <span>Undo Last Drawing</span>
-            <span class="tool-flyout-kbd">Ctrl+Z</span>
           </button>
           <button class="tool-flyout-item" id="btnFlyoutClearDrawings">
             <svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
@@ -12813,6 +12911,10 @@
                 <button type="button" class="tv-btn" id="btnPaperSell" style="flex:1;background:#f23645;color:#fff;justify-content:center;">Sell</button>
               </div>
             </div>
+            <label style="display:flex;align-items:center;gap:6px;font-size:11px;color:#94a3b8;margin-bottom:8px;cursor:pointer;user-select:none;">
+              <input type="checkbox" id="paperAutoBracketChk" checked style="accent-color:#2962ff;">
+              <span>Auto SL &amp; TP by Buy/Sell direction (or Chart Long/Short tool)</span>
+            </label>
             <div style="font-size:11px;font-weight:700;color:#94a3b8;margin-bottom:4px;">OPEN POSITIONS &amp; ORDERS</div>
             <div class="cp-bt-trades-wrap" style="max-height:175px;">
               <table class="cp-bt-table"><thead><tr><th>Symbol</th><th>Side</th><th>Qty</th><th>Entry</th><th>P&amp;L</th><th></th></tr></thead><tbody id="paperPosBody"></tbody></table>
@@ -13515,34 +13617,109 @@ sell = crossunder(ema9, ema21);
         </div>
       </form>
 
-      <!-- Feature #5 & #8: Email, Push, Telegram & Discord Alert Channels -->
+      <!-- Feature #5 & #8: Zero-Typing 1-Click Email, Push, Telegram & Discord Alert Channels -->
       <div class="cp-wh-panel" id="alertWebhookPanel">
-        <div style="font-size:11.5px;font-weight:700;color:#38bdf8;">Email, Browser Push &amp; Webhook Alerts</div>
-        <div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+          <span style="display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;color:#38bdf8;">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg>
+            1-Click Instant Alert Setup (No Typing Needed)
+          </span>
+          <button type="button" class="alert-mini-btn" id="btnToggleManualWh" style="display:inline-flex;align-items:center;gap:4px;font-size:10.5px;">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            Manual Setup
+          </button>
+        </div>
+
+        <div class="cp-1click-grid">
+          <button type="button" class="cp-1click-btn" id="btnEnableBrowserPush">
+            <div style="min-width:0;">
+              <div class="cp-1click-title">
+                <svg class="cp-1click-ico" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9z" fill="#fbbf24" stroke="#f59e0b" stroke-width="1.5" stroke-linejoin="round"/>
+                  <path d="M13.73 21a2 2 0 0 1-3.46 0" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+                <span>Browser Push</span>
+              </div>
+              <div class="cp-1click-sub" id="ocPushSub">1-tap desktop &amp; mobile popup</div>
+            </div>
+            <span class="cp-1click-badge" id="ocPushBadge">Enable</span>
+          </button>
+
+          <button type="button" class="cp-1click-btn" id="btnOneClickEmail">
+            <div style="min-width:0;">
+              <div class="cp-1click-title">
+                <svg class="cp-1click-ico" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M2 6.5V18a2 2 0 0 0 2 2h2.5v-8.8L12 15.4l5.5-4.2V20H20a2 2 0 0 0 2-2V6.5a2.5 2.5 0 0 0-4-2l-6 4.5-6-4.5a2.5 2.5 0 0 0-4 2z" fill="#EA4335"/>
+                  <path d="M2 6.5V18a2 2 0 0 0 2 2h2.5v-8.8L2 7.8z" fill="#4285F4"/>
+                  <path d="M22 6.5V18a2 2 0 0 1-2 2h-2.5v-8.8l4.5-3.4z" fill="#34A853"/>
+                  <path d="M17.5 11.2V4.5l4.5 2a2.5 2.5 0 0 1 0 4l-4.5.7z" fill="#FBBC05"/>
+                </svg>
+                <span>Google Email</span>
+              </div>
+              <div class="cp-1click-sub" id="ocEmailSub">Auto-uses signed-in email</div>
+            </div>
+            <span class="cp-1click-badge" id="ocEmailBadge">Connect</span>
+          </button>
+
+          <button type="button" class="cp-1click-btn" id="btnOneClickTelegram">
+            <div style="min-width:0;">
+              <div class="cp-1click-title">
+                <svg class="cp-1click-ico" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="11" fill="#26A5E4"/>
+                  <path d="M17.4 7.4L5.6 11.9c-.8.3-.8.8-.1 1l3 .9 7-4.4c.3-.2.6-.1.4.2l-5.7 5.1-.2 3.1c.3 0 .5-.1.7-.3l1.6-1.6 3.3 2.4c.6.3 1 .2 1.2-.5l2.1-9.9c.2-.9-.3-1.2-1.5-.5z" fill="#ffffff"/>
+                </svg>
+                <span>Telegram Bot</span>
+              </div>
+              <div class="cp-1click-sub" id="ocTgSub">Tap Start in Telegram to pair</div>
+            </div>
+            <span class="cp-1click-badge" id="ocTgBadge">Connect</span>
+          </button>
+
+          <button type="button" class="cp-1click-btn" id="btnOneClickDiscord">
+            <div style="min-width:0;">
+              <div class="cp-1click-title">
+                <svg class="cp-1click-ico" viewBox="0 0 24 24" aria-hidden="true">
+                  <rect width="22" height="22" x="1" y="1" rx="6" fill="#5865F2"/>
+                  <path d="M17.7 7.6a12.3 12.3 0 0 0-3-.9l-.4.8a11 11 0 0 0-4.6 0l-.4-.8a12.3 12.3 0 0 0-3 .9C4.4 10.5 3.9 13.3 4.2 16a12.4 12.4 0 0 0 3.7 1.9l.8-1.1a8 8 0 0 1-1.3-.6l.3-.2a8.9 8.9 0 0 0 8.6 0l.3.2a8 8 0 0 1-1.3.6l.8 1.1a12.4 12.4 0 0 0 3.7-1.9c.3-3.1-.5-5.9-2.1-8.4zM9.7 14.3c-.7 0-1.3-.7-1.3-1.5s.6-1.5 1.3-1.5 1.3.7 1.3 1.5-.6 1.5-1.3 1.5zm4.6 0c-.7 0-1.3-.7-1.3-1.5s.6-1.5 1.3-1.5 1.3.7 1.3 1.5-.6 1.5-1.3 1.5z" fill="#ffffff"/>
+                </svg>
+                <span>Discord / Paste</span>
+              </div>
+              <div class="cp-1click-sub" id="ocDcSub">1-click link or smart paste</div>
+            </div>
+            <span class="cp-1click-badge" id="ocDcBadge">Connect</span>
+          </button>
+        </div>
+
+        <div class="cp-manual-wh-box" id="whManualFields">
           <div class="alert-field" style="margin-bottom:0;">
             <label for="whAlertEmail">Alert Email Address (Real Email via Resend)</label>
             <input type="email" class="alert-input" id="whAlertEmail" placeholder="you@example.com" autocomplete="email" />
           </div>
-          <button type="button" class="tv-btn" id="btnEnableBrowserPush" style="font-size:11px;padding:6px 10px;white-space:nowrap;">Enable Push</button>
-        </div>
-        <div class="alert-field">
-          <label for="whDiscordUrl">Discord Webhook URL</label>
-          <input type="url" class="alert-input" id="whDiscordUrl" placeholder="https://discord.com/api/webhooks/..." autocomplete="off" />
-        </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-          <div class="alert-field">
-            <label for="whTelegramToken">Telegram Bot Token</label>
-            <input type="text" class="alert-input" id="whTelegramToken" placeholder="123456:ABC-DEF..." autocomplete="off" />
+          <div class="alert-field" style="margin-bottom:0;">
+            <label for="whDiscordUrl">Discord Webhook URL</label>
+            <input type="url" class="alert-input" id="whDiscordUrl" placeholder="https://discord.com/api/webhooks/..." autocomplete="off" />
           </div>
-          <div class="alert-field">
-            <label for="whTelegramChatId">Telegram Chat ID</label>
-            <input type="text" class="alert-input" id="whTelegramChatId" placeholder="e.g. 987654321" autocomplete="off" />
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <div class="alert-field" style="margin-bottom:0;">
+              <label for="whTelegramToken">Telegram Bot Token</label>
+              <input type="text" class="alert-input" id="whTelegramToken" placeholder="123456:ABC-DEF..." autocomplete="off" />
+            </div>
+            <div class="alert-field" style="margin-bottom:0;">
+              <div style="display:flex;align-items:center;justify-content:space-between;">
+                <label for="whTelegramChatId">Telegram Chat ID</label>
+                <button type="button" class="alert-mini-btn" id="btnAutoDetectChatId" style="padding:1px 6px;font-size:10px;" title="Auto-detect Chat ID from latest message">Auto Detect</button>
+              </div>
+              <input type="text" class="alert-input" id="whTelegramChatId" placeholder="e.g. 987654321" autocomplete="off" />
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <button type="button" class="tv-btn primary" id="btnSaveWebhooks" style="font-size:11.5px;padding:6px 12px;">Save Channels</button>
           </div>
         </div>
+
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <button type="button" class="tv-btn primary" id="btnSaveWebhooks" style="font-size:11.5px;padding:6px 12px;">Save Channels</button>
-          <button type="button" class="tv-btn" id="btnTestWebhook" style="font-size:11.5px;padding:6px 12px;">Test Webhook ↗</button>
-          <button type="button" class="tv-btn" id="btnTestEmail" style="font-size:11.5px;padding:6px 12px;">Test Email ✉</button>
+          <button type="button" class="tv-btn" id="btnTestWebhook" style="font-size:11.5px;padding:5px 10px;">Test Alerts ↗</button>
+          <button type="button" class="tv-btn" id="btnTestEmail" style="font-size:11.5px;padding:5px 10px;">Test Email ✉</button>
           <span id="whStatusText" style="font-size:11px;color:#94a3b8;"></span>
         </div>
       </div>
@@ -13571,6 +13748,91 @@ sell = crossunder(ema9, ema21);
       <div id="alertToastSubtitle" style="font-size: 11px; color: #cbd5e1; margin-top: 2px;">--</div>
     </div>
     <button class="alert-mini-btn" id="btnDismissAlertToast" title="Dismiss">✕</button>
+  </div>
+
+  <!-- Drawing Settings / Double-Tap Edit Modal -->
+  <div class="modal-backdrop" id="drawingEditModal">
+    <div class="modal-box" style="width: 410px; max-width: calc(100vw - 24px);">
+      <div class="modal-head">
+        <span id="deModalTitle">Edit Drawing</span>
+        <button type="button" class="tv-btn" id="btnCloseDrawingEdit">✕</button>
+      </div>
+      <form id="drawingEditForm" style="padding: 14px 18px; display: flex; flex-direction: column; gap: 11px;">
+        <div id="deTypeBadge" style="display:flex;align-items:center;justify-content:space-between;font-size:11px;color:#94a3b8;background:#0c111b;border:1px solid #1e2330;border-radius:6px;padding:6px 10px;">
+          <span id="deTypeLabel" style="font-weight:700;color:#e2e8f0;">Trend Line</span>
+          <span id="deExtraInfo" style="color:#38bdf8;font-family:monospace;"></span>
+        </div>
+        <div id="deTextGroup" class="alert-field" style="display:none;">
+          <label for="deTextInput" id="deTextLabel">Text / Label</label>
+          <input type="text" class="alert-input" id="deTextInput" placeholder="Enter note or label" autocomplete="off" />
+        </div>
+        <div id="deSinglePriceGroup" class="alert-field" style="display:none;">
+          <label for="dePointPrice">Price Coordinate</label>
+          <input type="number" step="any" class="alert-input" id="dePointPrice" />
+        </div>
+        <div id="deTwoPointGroup" style="display:none;grid-template-columns:1fr 1fr;gap:8px;">
+          <div class="alert-field">
+            <label for="deStartPrice">Start Price</label>
+            <input type="number" step="any" class="alert-input" id="deStartPrice" />
+          </div>
+          <div class="alert-field">
+            <label for="deEndPrice">End Price</label>
+            <input type="number" step="any" class="alert-input" id="deEndPrice" />
+          </div>
+        </div>
+        <div id="dePosGroup" style="display:none;flex-direction:column;gap:8px;">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <div class="alert-field">
+              <label for="deEntryInput">Entry Price</label>
+              <input type="number" step="any" class="alert-input" id="deEntryInput" />
+            </div>
+            <div class="alert-field">
+              <label for="deRiskInput">Risk Amount ($)</label>
+              <input type="number" step="any" min="1" class="alert-input" id="deRiskInput" />
+            </div>
+            <div class="alert-field">
+              <label for="deTpInput" style="color:#34d399;">Take Profit (Target)</label>
+              <input type="number" step="any" class="alert-input" id="deTpInput" />
+            </div>
+            <div class="alert-field">
+              <label for="deSlInput" style="color:#f87171;">Stop Loss</label>
+              <input type="number" step="any" class="alert-input" id="deSlInput" />
+            </div>
+          </div>
+          <button type="button" class="tv-btn" id="btnDeExecutePosOrder" style="justify-content:center;font-weight:700;background:#089981;color:#fff;padding:7px 10px;">⚡ Execute Order with this SL / TP</button>
+        </div>
+        <div id="deStyleGroup" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+          <div class="alert-field">
+            <label for="deColorInput">Color</label>
+            <input type="color" id="deColorInput" value="#38bdf8" style="width:100%;height:34px;background:#0c111b;border:1px solid #1e2330;border-radius:6px;padding:2px;cursor:pointer;" />
+          </div>
+          <div class="alert-field">
+            <label for="deWidthInput">Width</label>
+            <select class="alert-select" id="deWidthInput" style="width:100%;">
+              <option value="1">1 px</option>
+              <option value="2">2 px</option>
+              <option value="3">3 px</option>
+              <option value="4">4 px</option>
+            </select>
+          </div>
+          <div class="alert-field">
+            <label for="deLineStyleInput">Line Style</label>
+            <select class="alert-select" id="deLineStyleInput" style="width:100%;">
+              <option value="solid">Solid</option>
+              <option value="dashed">Dashed</option>
+              <option value="dotted">Dotted</option>
+            </select>
+          </div>
+        </div>
+        <div class="alert-create-row" style="justify-content:space-between;margin-top:4px;">
+          <button type="button" class="alert-mini-btn" id="btnDeDeleteDrawing" style="color:#f87171;border-color:rgba(244,63,94,0.35);">🗑 Delete</button>
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="alert-mini-btn" id="btnCancelDrawingEdit">Cancel</button>
+            <button type="submit" class="tv-btn primary">Save</button>
+          </div>
+        </div>
+      </form>
+    </div>
   </div>
 
   <!-- Text Note Annotation Modal -->
@@ -13831,6 +14093,41 @@ sell = crossunder(ema9, ema21);
             <div>
               <button type="button" class="tv-btn primary" id="btnActivateProPlan" style="width:100%;justify-content:center;background:linear-gradient(135deg,#2962ff,#0ea5e9);">Pay ₹499 &amp; Unlock Pro</button>
               <div id="razorpayStatusMsg" style="font-size:11.5px;margin-top:6px;min-height:16px;text-align:center;color:#94a3b8;"></div>
+            </div>
+          </div>
+        </div>
+        <!-- Manual UPI Payment Panel (Active when Payment Gateway API is off) -->
+        <div id="manualUpiPayBox" style="display:none;margin-top:12px;background:#0a0e17;border:1px solid rgba(56,189,248,0.4);border-radius:10px;padding:14px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+            <div>
+              <strong style="font-size:13.5px;color:#f8fafc;">Pay via UPI QR &amp; Send Screenshot</strong>
+              <div style="font-size:11.5px;color:#94a3b8;">Scan &amp; pay via PhonePe, GPay, Paytm or any UPI app, then send screenshot on WhatsApp.</div>
+            </div>
+            <span id="manualUpiPlanPill" style="font-size:11.5px;font-weight:700;color:#38bdf8;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.35);border-radius:999px;padding:3px 10px;">Pro Monthly · ₹499</span>
+          </div>
+          <div class="cp-upi-grid" style="display:grid;grid-template-columns:210px 1fr;gap:14px;align-items:center;">
+            <div style="text-align:center;">
+              <div style="background:#ffffff;border-radius:10px;padding:8px;max-width:200px;margin:0 auto;box-shadow:0 4px 16px rgba(0,0,0,0.35);">
+                <img src="/upi-qr.png" alt="UPI QR 7764862715@ibl" style="width:100%;height:auto;display:block;border-radius:6px;" />
+              </div>
+              <div style="margin-top:8px;display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;">
+                <code id="manualUpiIdText" style="font-size:12px;color:#f8fafc;background:#111827;border:1px solid #243044;padding:3px 8px;border-radius:6px;">7764862715@ibl</code>
+                <button type="button" class="tv-btn" id="btnCopyManualUpiId" style="font-size:11px;padding:3px 8px;">Copy</button>
+              </div>
+              <a id="btnOpenUpiIntent" href="upi://pay?pa=7764862715@ibl&pn=ChartPhisher%20Pro&am=499&cu=INR&tn=ChartPhisher%20Pro" style="display:inline-flex;align-items:center;justify-content:center;gap:6px;margin-top:8px;padding:6px 10px;border-radius:7px;background:rgba(16,185,129,0.14);border:1px solid rgba(16,185,129,0.45);color:#34d399;font-size:11.5px;font-weight:700;text-decoration:none;">Pay in UPI App ↗</a>
+            </div>
+            <div>
+              <ol style="margin:0 0 12px 16px;padding:0;font-size:12px;color:#cbd5e1;line-height:1.65;">
+                <li>Sign in with Google above so Pro unlocks on your account.</li>
+                <li>Scan the QR or pay <strong id="manualUpiAmountText" style="color:#fbbf24;">₹499</strong> to <strong style="color:#f8fafc;">7764862715@ibl</strong>.</li>
+                <li>Send your payment screenshot on WhatsApp number <strong style="color:#25d366;">7764862715</strong>.</li>
+              </ol>
+              <div style="padding:10px 12px;background:rgba(37,211,102,0.08);border:1px solid rgba(37,211,102,0.35);border-radius:8px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+                <div style="font-size:12px;color:#d1fae5;">
+                  <strong>WhatsApp Number:</strong> <code style="color:#ffffff;background:#0f172a;padding:2px 7px;border-radius:4px;">7764862715</code>
+                </div>
+                <a id="btnSendWhatsappProof" href="https://wa.me/917764862715" target="_blank" rel="noopener noreferrer" style="display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:7px;background:#25d366;color:#052e16;font-size:12px;font-weight:800;text-decoration:none;">Send Screenshot on WhatsApp ↗</a>
+              </div>
             </div>
           </div>
         </div>
@@ -14183,6 +14480,8 @@ sell = crossunder(ema9, ema21);
       <span id="ctxMenuSym">--</span>
       <span id="ctxMenuPrice">--</span>
     </div>
+    <div class="ctx-menu-item" id="ctxExecutePosOrder" style="display:none;color:#34d399;font-weight:700;"><span>⚡ Execute Order from Position Tool</span></div>
+    <div class="ctx-menu-item" id="ctxEditDrawing" style="display:none;color:#38bdf8;font-weight:700;"><span>✏️ Edit Drawing Settings</span></div>
     <div class="ctx-menu-item" id="ctxAddAlert"><span>🔔 Add Alert at Price</span></div>
     <div class="ctx-menu-item" id="ctxAddHLine"><span>━ Draw Horizontal Line</span></div>
     <div class="ctx-menu-item" id="ctxAddTextNote"><span>T Add Text Note Here</span></div>
@@ -14514,6 +14813,14 @@ sell = crossunder(ema9, ema21);
         this.proIndicators = new Set();
         this.drawings = [];
         this.tempDrawing = null;
+        this.selectedDrawing = null;
+        this.movableDrawing = null;
+        this.hoveredDrawing = null;
+        this.draggingDrawingHandle = null;
+        this.draggingDrawingBody = null;
+        this._posHandleBoxes = [];
+        this._posBodyBoxes = [];
+        this._drawHandleBoxes = [];
         this.draggingPaperLine = null;
         this._econHitBoxes = [];
 
@@ -14602,6 +14909,14 @@ sell = crossunder(ema9, ema21);
             document.body.style.cursor = '';
             if (typeof window.__commitPaperDrag === 'function') window.__commitPaperDrag();
             this.updateAxisCursor();
+          }
+          if (this.draggingDrawingHandle || this.draggingDrawingBody) {
+            this.draggingDrawingHandle = null;
+            this.draggingDrawingBody = null;
+            document.body.style.cursor = '';
+            if (typeof saveDrawingsForChart === 'function') saveDrawingsForChart(this);
+            this.updateAxisCursor();
+            this.render();
           }
           if (this.isDragging || this.isDraggingPriceAxis || this.isDraggingTimeAxis) {
             this.isDragging = false;
@@ -14911,12 +15226,48 @@ sell = crossunder(ema9, ema21);
         this.render();
       }
 
+      getBarIntervalSec(candleList = null) {
+        const list = candleList || this.candles;
+        if (list && list.length >= 2) {
+          let minPos = Infinity;
+          const start = Math.max(1, list.length - 60);
+          for (let i = start; i < list.length; i++) {
+            const diff = Number(list[i][0]) - Number(list[i - 1][0]);
+            if (diff > 0 && diff < minPos) minPos = diff;
+          }
+          if (Number.isFinite(minPos) && minPos > 0) return minPos;
+        }
+        return Math.max(1, (Number(this.timeframe) || 15) * 60);
+      }
+
+      ciToTimestamp(ci, candleList = null) {
+        const list = candleList || this.candles;
+        if (!list || list.length === 0 || !Number.isFinite(ci)) return 0;
+        const barSec = this.getBarIntervalSec(list);
+        const lastIdx = list.length - 1;
+        if (ci <= 0) return Math.round(list[0][0] + ci * barSec);
+        if (ci >= lastIdx) return Math.round(list[lastIdx][0] + (ci - lastIdx) * barSec);
+        const baseIdx = Math.floor(ci);
+        const frac = ci - baseIdx;
+        if (frac < 1e-6) return list[baseIdx][0];
+        const t0 = list[baseIdx][0];
+        const t1 = list[baseIdx + 1][0];
+        return Math.round(t0 + frac * (t1 - t0));
+      }
+
       getTsCandleIndex(ts, candleList = null) {
         const list = candleList || this.candles;
-        if (!list || list.length === 0 || !ts) return -1;
-        if (ts <= list[0][0]) return 0;
+        if (!list || list.length === 0 || !ts) return NaN;
+        const barSec = this.getBarIntervalSec(list);
+        if (ts < list[0][0]) {
+          return (ts - list[0][0]) / barSec;
+        }
+        if (ts === list[0][0]) return 0;
         const lastIdx = list.length - 1;
-        if (ts >= list[lastIdx][0]) return lastIdx;
+        if (ts > list[lastIdx][0]) {
+          return lastIdx + (ts - list[lastIdx][0]) / barSec;
+        }
+        if (ts === list[lastIdx][0]) return lastIdx;
 
         let low = 0, high = lastIdx;
         let ans = 0;
@@ -14987,21 +15338,21 @@ sell = crossunder(ema9, ema21);
         this.drawings.forEach(d => {
           if (d.point && d.point.ts) {
             const idx = this.getTsCandleIndex(d.point.ts);
-            if (idx >= 0) d.point.ci = idx;
+            if (Number.isFinite(idx)) d.point.ci = idx;
           }
           if (d.start && d.start.ts) {
             const idx = this.getTsCandleIndex(d.start.ts);
-            if (idx >= 0) d.start.ci = idx;
+            if (Number.isFinite(idx)) d.start.ci = idx;
           }
           if (d.end && d.end.ts) {
             const idx = this.getTsCandleIndex(d.end.ts);
-            if (idx >= 0) d.end.ci = idx;
+            if (Number.isFinite(idx)) d.end.ci = idx;
           }
           if (Array.isArray(d.pts)) {
             d.pts.forEach(pt => {
               if (pt && pt.ts) {
                 const idx = this.getTsCandleIndex(pt.ts);
-                if (idx >= 0) pt.ci = idx;
+                if (Number.isFinite(idx)) pt.ci = idx;
               }
             });
           }
@@ -15066,11 +15417,13 @@ sell = crossunder(ema9, ema21);
 
       getSnapPoint(mouseX, mouseY, activeCandles) {
         const clampedY = Math.max(0, Math.min(this.chartH || this.height, mouseY));
-        const ci = this.xToCandleIndex(mouseX);
+        const rawCi = this.xToCandleIndex(mouseX);
         const list = activeCandles || [];
-        const roundIdx = list.length > 0 ? Math.max(0, Math.min(list.length - 1, Math.round(ci))) : -1;
+        const rounded = Math.round(rawCi);
+        const roundIdx = (list.length > 0 && rounded >= 0 && rounded < list.length) ? rounded : -1;
         const c = roundIdx >= 0 ? list[roundIdx] : null;
-        const ts = c ? c[0] : 0;
+        const ci = c ? roundIdx : rawCi;
+        const ts = c ? c[0] : this.ciToTimestamp(rawCi, list);
         let price = this.yToPrice(clampedY);
         let finalY = clampedY;
         let snapped = false;
@@ -15129,6 +15482,47 @@ sell = crossunder(ema9, ema21);
             this.canvas.style.cursor = 'ns-resize';
             return;
           }
+          if (this.draggingDrawingHandle) {
+            this.canvas.style.cursor = this.draggingDrawingHandle.generic
+              ? 'grabbing'
+              : (this.draggingDrawingHandle.handle === 'width' ? 'ew-resize' : 'ns-resize');
+            return;
+          }
+          if (this.draggingDrawingBody) {
+            this.canvas.style.cursor = 'grabbing';
+            return;
+          }
+          const dhHit = Array.isArray(this._drawHandleBoxes) ? this._drawHandleBoxes.find(h => Math.hypot(this.mouseX - h.x, this.mouseY - h.y) <= 10) : null;
+          if (dhHit) {
+            this.canvas.style.cursor = dhHit.kind === 'hline' ? 'ns-resize' : 'grab';
+            return;
+          }
+          if (this.movableDrawing && typeof this.findDrawingAtPoint === 'function' && this.findDrawingAtPoint(this.mouseX, this.mouseY) === this.movableDrawing) {
+            this.canvas.style.cursor = 'move';
+            return;
+          }
+          const hHit = Array.isArray(this._posHandleBoxes) ? this._posHandleBoxes.find(h => Math.hypot(this.mouseX - h.x, this.mouseY - h.y) <= 9) : null;
+          if (hHit) {
+            this.canvas.style.cursor = hHit.handle === 'width' ? 'ew-resize' : 'ns-resize';
+            return;
+          }
+          const bHit = Array.isArray(this._posBodyBoxes) ? this._posBodyBoxes.find(b => this.mouseX >= b.x1 && this.mouseX <= b.x2 && this.mouseY >= b.y1 && this.mouseY <= b.y2) : null;
+          if (bHit) {
+            this.canvas.style.cursor = 'grab';
+            return;
+          }
+          if (!this.tempDrawing && !app.hideDrawings && this.getAxisZone(this.mouseX, this.mouseY) === 'chart' && typeof this.findDrawingAtPoint === 'function') {
+            const hoverD = this.hoveredDrawing || this.findDrawingAtPoint(this.mouseX, this.mouseY);
+            this.hoveredDrawing = hoverD || null;
+            if (hoverD) {
+              this.canvas.style.cursor = 'default';
+              return;
+            }
+          } else {
+            this.hoveredDrawing = null;
+          }
+        } else {
+          this.hoveredDrawing = null;
         }
         const zone = this.getAxisZone(this.mouseX, this.mouseY);
         if (zone === 'price') this.canvas.style.cursor = 'ns-resize';
@@ -15185,6 +15579,13 @@ sell = crossunder(ema9, ema21);
           this.scrollOffset = 0;
           this.scrollAccum = 0;
           this.render();
+        } else if (zone === 'chart' && typeof this.findDrawingAtPoint === 'function') {
+          const hitD = this.findDrawingAtPoint(mx, my);
+          if (hitD) {
+            this.selectedDrawing = hitD;
+            this.render();
+            if (typeof openDrawingEditModal === 'function') openDrawingEditModal(this, hitD);
+          }
         }
       }
 
@@ -15199,6 +15600,87 @@ sell = crossunder(ema9, ema21);
             window.__updatePaperDrag(this, this.draggingPaperLine, newPrice);
             this.render();
           }
+          return;
+        }
+        if (this.draggingDrawingHandle) {
+          const st = this.draggingDrawingHandle;
+          const d = st.drawing;
+          const activeCandles = (app.replay && app.replay.isSelectingCut) ? this.candles : this.getActiveCandles();
+          const snapPt = this.getSnapPoint(this.mouseX, this.mouseY, activeCandles);
+          const rawP = app.magnetMode ? snapPt.price : this.yToPrice(this.mouseY);
+          if (st.generic) {
+            const hObj = st.handleObj;
+            if (hObj && hObj.kind === 'hline') {
+              if (Number.isFinite(rawP) && rawP > 0) d.price = rawP;
+            } else if (hObj && hObj.ptRef) {
+              const rawCi = (app.magnetMode && snapPt.snapped) ? Math.round(snapPt.ci) : this.xToCandleIndex(this.mouseX);
+              this.updateMovedPoint(hObj.ptRef, rawCi, (Number.isFinite(rawP) && rawP > 0) ? rawP : hObj.ptRef.price, activeCandles);
+            }
+            this.render();
+            this.updateAxisCursor();
+            return;
+          }
+          const norm = this.normalizePositionDrawing(d);
+          const isLong = norm.isLong;
+          const minGap = Math.max(1e-7, Math.abs(norm.entry) * 0.0005);
+          if (st.handle === 'target' && Number.isFinite(rawP) && rawP > 0) {
+            d.tpPrice = isLong ? Math.max(norm.entry + minGap, rawP) : Math.min(norm.entry - minGap, rawP);
+            d.end.price = d.tpPrice;
+          } else if (st.handle === 'stop' && Number.isFinite(rawP) && rawP > 0) {
+            d.slPrice = isLong ? Math.min(Math.max(1e-8, norm.entry - minGap), rawP) : Math.max(norm.entry + minGap, rawP);
+          } else if (st.handle === 'entry' && Number.isFinite(rawP) && rawP > 0) {
+            const lo = Math.min(norm.slPrice, norm.tpPrice) + minGap;
+            const hi = Math.max(norm.slPrice, norm.tpPrice) - minGap;
+            if (hi > lo) d.start.price = Math.max(lo, Math.min(hi, rawP));
+          } else if (st.handle === 'width') {
+            const rawCi = this.xToCandleIndex(this.mouseX);
+            d.end.ci = Math.max((d.start.ci || 0) + 4, rawCi);
+            d.end.ts = this.ciToTimestamp(d.end.ci, activeCandles);
+          }
+          this.render();
+          this.updateAxisCursor();
+          return;
+        }
+        if (this.draggingDrawingBody) {
+          const st = this.draggingDrawingBody;
+          const d = st.drawing;
+          const activeCandles = (app.replay && app.replay.isSelectingCut) ? this.candles : this.getActiveCandles();
+          if (st.generic) {
+            const curCi = this.xToCandleIndex(this.mouseX);
+            const dCi = curCi - st.startCi;
+            const dy = this.mouseY - st.startY;
+            if (d.type === 'hline') {
+              const nextP = this.yToPrice(st.origY + dy);
+              if (Number.isFinite(nextP) && nextP > 0) d.price = nextP;
+            } else if (Array.isArray(st.points)) {
+              for (let i = 0; i < st.points.length; i++) {
+                const item = st.points[i];
+                const nextP = this.yToPrice(item.origY + dy);
+                this.updateMovedPoint(item.pt, item.origCi + dCi, (Number.isFinite(nextP) && nextP > 0) ? nextP : item.pt.price, activeCandles);
+              }
+            }
+            this.render();
+            this.updateAxisCursor();
+            return;
+          }
+          const curCi = this.xToCandleIndex(this.mouseX);
+          const curPrice = this.yToPrice(this.mouseY);
+          const dCi = curCi - st.startCi;
+          const dP = (Number.isFinite(curPrice) && Number.isFinite(st.startPrice)) ? (curPrice - st.startPrice) : 0;
+          d.start.ci = st.origStartCi + dCi;
+          d.end.ci = st.origEndCi + dCi;
+          if (st.origEntry + dP > 0 && st.origTp + dP > 0 && st.origSl + dP > 0) {
+            d.start.price = st.origEntry + dP;
+            d.tpPrice = st.origTp + dP;
+            d.slPrice = st.origSl + dP;
+            d.end.price = d.tpPrice;
+          }
+          if (activeCandles && activeCandles.length) {
+            d.start.ts = this.ciToTimestamp(d.start.ci, activeCandles);
+            d.end.ts = this.ciToTimestamp(d.end.ci, activeCandles);
+          }
+          this.render();
+          this.updateAxisCursor();
           return;
         }
         if (this.isDraggingPriceAxis || this.isDraggingTimeAxis) {
@@ -15287,6 +15769,38 @@ sell = crossunder(ema9, ema21);
           return;
         }
 
+        // Single-click Select & Drag Drawing (handle or body) when Cursor tool is active
+        if ((typeof isCursorTool === 'function' ? isCursorTool(app.activeTool) : app.activeTool === 'cursor') && !app.hideDrawings && !app.lockDrawings) {
+          const dhHit = Array.isArray(this._drawHandleBoxes) ? this._drawHandleBoxes.find(h => Math.hypot(mx - h.x, my - h.y) <= 10) : null;
+          if (dhHit && dhHit.drawing) {
+            this.selectedDrawing = dhHit.drawing;
+            this.movableDrawing = dhHit.drawing;
+            this.draggingDrawingHandle = { drawing: dhHit.drawing, generic: true, handleObj: dhHit };
+            this.canvas.style.cursor = 'grabbing';
+            document.body.style.cursor = 'grabbing';
+            this.render();
+            return;
+          }
+          const hitGeneric = typeof this.findDrawingAtPoint === 'function' ? this.findDrawingAtPoint(mx, my) : null;
+          if (hitGeneric && hitGeneric.type !== 'long' && hitGeneric.type !== 'short') {
+            const activeCandles = (app.replay && app.replay.isSelectingCut) ? this.candles : this.getActiveCandles();
+            this.selectedDrawing = hitGeneric;
+            this.movableDrawing = hitGeneric;
+            this.draggingDrawingBody = this.createGenericDragBodyState(hitGeneric, mx, my, activeCandles);
+            this.canvas.style.cursor = 'grabbing';
+            document.body.style.cursor = 'grabbing';
+            this.render();
+            return;
+          }
+          if (this.movableDrawing) {
+            this.movableDrawing = null;
+            if (this.selectedDrawing && this.selectedDrawing.type !== 'long' && this.selectedDrawing.type !== 'short') {
+              this.selectedDrawing = null;
+            }
+            this.render();
+          }
+        }
+
         // Feature #1: Click action buttons (x, reverse, confirm, remove SL/TP) or drag SL/TP/Limit handles
         if (typeof isCursorTool === 'function' ? isCursorTool(app.activeTool) : app.activeTool === 'cursor') {
           if (typeof window.__handlePaperActionClick === 'function' && window.__handlePaperActionClick(this, mx, my)) {
@@ -15301,6 +15815,46 @@ sell = crossunder(ema9, ema21);
               document.body.style.cursor = 'ns-resize';
               return;
             }
+          }
+          const hHit = Array.isArray(this._posHandleBoxes) ? this._posHandleBoxes.find(h => Math.hypot(mx - h.x, my - h.y) <= 9) : null;
+          if (hHit && hHit.drawing) {
+            const norm = this.normalizePositionDrawing(hHit.drawing);
+            this.selectedDrawing = hHit.drawing;
+            this.draggingDrawingHandle = {
+              drawing: hHit.drawing,
+              handle: hHit.handle,
+              origCi: hHit.drawing.start.ci,
+              origPrice: norm.entry,
+              origEndCi: hHit.drawing.end.ci,
+              origTp: norm.tpPrice,
+              origSl: norm.slPrice
+            };
+            this.canvas.style.cursor = hHit.handle === 'width' ? 'ew-resize' : 'ns-resize';
+            document.body.style.cursor = this.canvas.style.cursor;
+            this.render();
+            return;
+          }
+          const bHit = Array.isArray(this._posBodyBoxes) ? [...this._posBodyBoxes].reverse().find(b => mx >= b.x1 && mx <= b.x2 && my >= b.y1 && my <= b.y2) : null;
+          if (bHit && bHit.drawing) {
+            const norm = this.normalizePositionDrawing(bHit.drawing);
+            this.selectedDrawing = bHit.drawing;
+            this.draggingDrawingBody = {
+              drawing: bHit.drawing,
+              startCi: this.xToCandleIndex(mx),
+              startPrice: this.yToPrice(my),
+              origStartCi: bHit.drawing.start.ci || 0,
+              origEndCi: bHit.drawing.end.ci || ((bHit.drawing.start.ci || 0) + 18),
+              origEntry: norm.entry,
+              origTp: norm.tpPrice,
+              origSl: norm.slPrice
+            };
+            this.canvas.style.cursor = 'grabbing';
+            document.body.style.cursor = 'grabbing';
+            this.render();
+            return;
+          }
+          if (this.selectedDrawing) {
+            this.selectedDrawing = null;
           }
         }
 
@@ -15395,11 +15949,20 @@ sell = crossunder(ema9, ema21);
               current: pt
             };
           } else {
-            this.drawings.push({
+            const created = {
               type: this.tempDrawing.type,
-              start: this.tempDrawing.start,
-              end: pt
-            });
+              start: { ...this.tempDrawing.start },
+              end: { ...pt }
+            };
+            if (created.type === 'long' || created.type === 'short') {
+              if (Math.abs((created.end.ci ?? created.start.ci) - created.start.ci) < 4) {
+                const nextEndCi = (created.start.ci || 0) + 18;
+                created.end = { ...created.end, ci: nextEndCi, ts: this.ciToTimestamp(nextEndCi, activeCandles) };
+              }
+              this.normalizePositionDrawing(created);
+              this.selectedDrawing = created;
+            }
+            this.drawings.push(created);
             this.tempDrawing = null;
             if (typeof saveDrawingsForChart === 'function') saveDrawingsForChart(this);
             returnToCursor();
@@ -15584,8 +16147,23 @@ sell = crossunder(ema9, ema21);
             this.axisDragStartWidth = this.candleWidth;
             return;
           }
+          if (this.movableDrawing && !app.lockDrawings) {
+            const dhHit = Array.isArray(this._drawHandleBoxes) ? this._drawHandleBoxes.find(h => Math.hypot(mx - h.x, my - h.y) <= 14) : null;
+            if (dhHit && dhHit.drawing) {
+              this.draggingDrawingHandle = { drawing: dhHit.drawing, generic: true, handleObj: dhHit };
+              return;
+            }
+            if (typeof this.findDrawingAtPoint === 'function' && this.findDrawingAtPoint(mx, my) === this.movableDrawing) {
+              const activeCandles = (app.replay && app.replay.isSelectingCut) ? this.candles : this.getActiveCandles();
+              this.draggingDrawingBody = this.createGenericDragBodyState(this.movableDrawing, mx, my, activeCandles);
+              return;
+            }
+          }
           this.isTouchPanning = true;
           this.touchStartX = e.touches[0].clientX;
+          this.touchStartY = e.touches[0].clientY;
+          this.touchStartTime = Date.now();
+          this.touchMovedDist = 0;
           this.touchStartOffset = this.scrollOffset;
         } else if (e.touches.length >= 2) {
           this.isTouchPanning = false;
@@ -15616,12 +16194,20 @@ sell = crossunder(ema9, ema21);
         const step = this.candleWidth + (this.candleWidth >= 3 ? this.candleGap : 0);
 
         if (e.touches.length === 1) {
+          if (this.draggingDrawingHandle || this.draggingDrawingBody) {
+            this.mouseX = e.touches[0].clientX - this.canvas.getBoundingClientRect().left;
+            this.mouseY = e.touches[0].clientY - this.canvas.getBoundingClientRect().top;
+            this.onMouseMove({ clientX: e.touches[0].clientX, clientY: e.touches[0].clientY });
+            return;
+          }
           if (this.isDraggingPriceAxis || this.isDraggingTimeAxis) {
             this.handleAxisDrag({ clientX: e.touches[0].clientX, clientY: e.touches[0].clientY });
             return;
           }
           if (this.isTouchPanning) {
             const dx = e.touches[0].clientX - this.touchStartX;
+            const dy = e.touches[0].clientY - (this.touchStartY ?? e.touches[0].clientY);
+            this.touchMovedDist = Math.max(this.touchMovedDist || 0, Math.hypot(dx, dy));
             const minScroll = this.getMinScroll(this.width - this.priceScaleWidth, step);
             const candleDelta = Math.round(dx / Math.max(0.001, step));
             this.scrollOffset = Math.max(minScroll, Math.min(maxScroll, this.touchStartOffset + candleDelta));
@@ -15666,16 +16252,70 @@ sell = crossunder(ema9, ema21);
 
       onTouchEnd(e) {
         if (e.touches.length === 0) {
+          if (this.draggingDrawingHandle || this.draggingDrawingBody) {
+            this.draggingDrawingHandle = null;
+            this.draggingDrawingBody = null;
+            if (typeof saveDrawingsForChart === 'function') saveDrawingsForChart(this);
+            this.render();
+            return;
+          }
+          const wasCleanTap = this.touchZone === 'chart' && (this.touchMovedDist || 0) < 14 && (Date.now() - (this.touchStartTime || 0)) < 320;
           this.isTouchPanning = false;
           this.isTouchTwoFinger = false;
           this.isDraggingPriceAxis = false;
           this.isDraggingTimeAxis = false;
+          if (wasCleanTap && e.changedTouches && e.changedTouches.length === 1) {
+            const rect = this.canvas.getBoundingClientRect();
+            const mx = e.changedTouches[0].clientX - rect.left;
+            const my = e.changedTouches[0].clientY - rect.top;
+            const now = Date.now();
+            if (this._lastTapTime && (now - this._lastTapTime) <= 360 && Math.hypot(mx - this._lastTapX, my - this._lastTapY) <= 34) {
+              this._lastTapTime = 0;
+              const hitD = typeof this.findDrawingAtPoint === 'function' ? this.findDrawingAtPoint(mx, my) : null;
+              if (hitD) {
+                if (e.cancelable) e.preventDefault();
+                this.selectedDrawing = hitD;
+                this.render();
+                if (typeof openDrawingEditModal === 'function') openDrawingEditModal(this, hitD);
+              }
+            } else {
+              this._lastTapTime = now;
+              this._lastTapX = mx;
+              this._lastTapY = my;
+              if (!app.lockDrawings && typeof this.findDrawingAtPoint === 'function') {
+                const tapHit = this.findDrawingAtPoint(mx, my);
+                if (tapHit && tapHit.type !== 'long' && tapHit.type !== 'short') {
+                  this.selectedDrawing = tapHit;
+                  this.movableDrawing = tapHit;
+                  this.render();
+                } else if (this.movableDrawing && (!tapHit || tapHit !== this.movableDrawing)) {
+                  this.movableDrawing = null;
+                  this.render();
+                }
+              }
+            }
+          }
         } else if (e.touches.length === 1) {
           this.isTouchTwoFinger = false;
           this.isDraggingPriceAxis = false;
           this.isDraggingTimeAxis = false;
+          if (this.movableDrawing && !app.lockDrawings) {
+            const dhHit = Array.isArray(this._drawHandleBoxes) ? this._drawHandleBoxes.find(h => Math.hypot(mx - h.x, my - h.y) <= 14) : null;
+            if (dhHit && dhHit.drawing) {
+              this.draggingDrawingHandle = { drawing: dhHit.drawing, generic: true, handleObj: dhHit };
+              return;
+            }
+            if (typeof this.findDrawingAtPoint === 'function' && this.findDrawingAtPoint(mx, my) === this.movableDrawing) {
+              const activeCandles = (app.replay && app.replay.isSelectingCut) ? this.candles : this.getActiveCandles();
+              this.draggingDrawingBody = this.createGenericDragBodyState(this.movableDrawing, mx, my, activeCandles);
+              return;
+            }
+          }
           this.isTouchPanning = true;
           this.touchStartX = e.touches[0].clientX;
+          this.touchStartY = e.touches[0].clientY;
+          this.touchStartTime = Date.now();
+          this.touchMovedDist = 0;
           this.touchStartOffset = this.scrollOffset;
         }
       }
@@ -16080,7 +16720,7 @@ sell = crossunder(ema9, ema21);
         if (app.showCorporateEvents !== false && Array.isArray(this.corporateEvents) && this.corporateEvents.length > 0) {
           this.corporateEvents.forEach(ev => {
             const idx = this.getTsCandleIndex(ev.ts, candles);
-            if (idx < startIndex || idx > endIndex) return;
+            if (!Number.isFinite(idx) || idx < startIndex || idx > endIndex) return;
             const ex = Math.round(chartW - (endIndex - idx + 0.5) * step);
             const ey = chartH - 14;
             ctx.save();
@@ -16111,7 +16751,7 @@ sell = crossunder(ema9, ema21);
             if (!evTs || evTs < minVisTs || evTs > maxVisTs) return;
             if (ev.impact === 'Low') return;
             const idx = this.getTsCandleIndex(evTs, candles);
-            if (idx < startIndex - 1 || idx > endIndex + 1) return;
+            if (!Number.isFinite(idx) || idx < startIndex - 1 || idx > endIndex + 1) return;
             const ex = Math.round(chartW - (endIndex - idx + 0.5) * step);
             const ey = (app.showCorporateEvents !== false && Array.isArray(this.corporateEvents) && this.corporateEvents.length > 0) ? (chartH - 32) : (chartH - 14);
             const isHigh = ev.impact === 'High';
@@ -17263,6 +17903,13 @@ sell = crossunder(ema9, ema21);
         }
 
         // Render Drawings on Canvas (Clipped inside Main Chart Area)
+        this._posHandleBoxes = [];
+        this._posBodyBoxes = [];
+        this._drawHandleBoxes = [];
+        const canHoverDraw = !app.hideDrawings && !this.tempDrawing && this.mouseX >= 0 && this.mouseX <= canvasChartW && this.mouseY >= 0 && this.mouseY <= chartH && (typeof isCursorTool === 'function' ? isCursorTool(app.activeTool) : app.activeTool === 'cursor');
+        this.hoveredDrawing = (canHoverDraw && this.drawings && this.drawings.length > 0 && typeof this.findDrawingAtPoint === 'function')
+          ? (this.findDrawingAtPoint(this.mouseX, this.mouseY) || null)
+          : null;
         if (!app.hideDrawings && this.drawings && this.drawings.length > 0) {
           ctx.save();
           ctx.beginPath();
@@ -17274,6 +17921,32 @@ sell = crossunder(ema9, ema21);
             if (d.hidden || (d.group && hiddenGroups[d.group])) return;
             this.drawShape(ctx, d, candles, lastCandle, canvasChartW, chartH, step, false);
           });
+
+          const drawBlueHandleRing = (hx, hy, isHot) => {
+            ctx.beginPath();
+            ctx.arc(hx, hy, isHot ? 6.5 : 5.5, 0, Math.PI * 2);
+            ctx.fillStyle = '#06090f';
+            ctx.fill();
+            ctx.strokeStyle = isHot ? '#38bdf8' : '#2962ff';
+            ctx.lineWidth = 2.3;
+            ctx.stroke();
+          };
+
+          const activeMove = (this.movableDrawing && !app.lockDrawings && this.drawings.includes(this.movableDrawing) && this.movableDrawing.type !== 'long' && this.movableDrawing.type !== 'short')
+            ? this.movableDrawing
+            : null;
+
+          if (this.hoveredDrawing && this.hoveredDrawing !== activeMove && this.drawings.includes(this.hoveredDrawing) && this.hoveredDrawing.type !== 'long' && this.hoveredDrawing.type !== 'short') {
+            const hoverHandles = this.getDrawingHandlePoints(this.hoveredDrawing, candles, canvasChartW, chartH);
+            if (!app.lockDrawings) this._drawHandleBoxes.push(...hoverHandles);
+            hoverHandles.forEach(h => drawBlueHandleRing(h.x, h.y, Math.hypot(this.mouseX - h.x, this.mouseY - h.y) <= 10));
+          }
+
+          if (activeMove) {
+            const handles = this.getDrawingHandlePoints(activeMove, candles, canvasChartW, chartH);
+            this._drawHandleBoxes.push(...handles);
+            handles.forEach(h => drawBlueHandleRing(h.x, h.y, Math.hypot(this.mouseX - h.x, this.mouseY - h.y) <= 10));
+          }
 
           ctx.restore();
 
@@ -17434,20 +18107,227 @@ sell = crossunder(ema9, ema21);
         this.updateFloatingNav();
       }
 
+      updateMovedPoint(pt, newCi, newPrice, candles) {
+        if (!pt) return;
+        if (Number.isFinite(newPrice) && newPrice > 0) pt.price = newPrice;
+        if (candles && candles.length > 0) {
+          const rIdx = Math.round(newCi);
+          if (rIdx >= 0 && rIdx < candles.length) {
+            pt.ci = rIdx;
+            pt.ts = candles[rIdx][0];
+          } else {
+            pt.ci = newCi;
+            pt.ts = this.ciToTimestamp(newCi, candles);
+          }
+        } else {
+          pt.ci = newCi;
+          pt.ts = 0;
+        }
+      }
+
+      getResolvedCi(pt, candles) {
+        if (!pt) return 0;
+        if (pt.ts && candles && candles.length > 0) {
+          const resolved = this.getTsCandleIndex(pt.ts, candles);
+          if (Number.isFinite(resolved)) return resolved;
+        }
+        return (pt.ci !== undefined && pt.ci !== null) ? pt.ci : 0;
+      }
+
+      createGenericDragBodyState(d, mx, my, candles) {
+        const state = { drawing: d, generic: true, startCi: this.xToCandleIndex(mx), startY: my, points: [] };
+        if (d.type === 'hline') {
+          state.origY = this.priceToY(d.price);
+          return state;
+        }
+        const pushPt = (pt) => {
+          if (!pt) return;
+          state.points.push({
+            pt,
+            origCi: this.getResolvedCi(pt, candles),
+            origY: this.priceToY(pt.price)
+          });
+        };
+        if (d.point) pushPt(d.point);
+        if (d.start) pushPt(d.start);
+        if (d.end) pushPt(d.end);
+        if (Array.isArray(d.pts)) d.pts.forEach(pushPt);
+        return state;
+      }
+
+      getDrawingHandlePoints(d, candles, chartW, chartH) {
+        if (!d) return [];
+        if (d.type === 'hline') {
+          return [{ x: Math.round(chartW * 0.5), y: this.priceToY(d.price), kind: 'hline', drawing: d }];
+        }
+        if (d.type === 'vline' && d.point) {
+          return [{ x: this.resolvePointX(d.point, candles), y: Math.round(chartH * 0.5), kind: 'point', ptRef: d.point, drawing: d }];
+        }
+        if (d.point) {
+          return [{ x: this.resolvePointX(d.point, candles), y: this.priceToY(d.point.price), kind: 'point', ptRef: d.point, drawing: d }];
+        }
+        if (d.start && d.end) {
+          return [
+            { x: this.resolvePointX(d.start, candles), y: this.priceToY(d.start.price), kind: 'pt', ptRef: d.start, drawing: d },
+            { x: this.resolvePointX(d.end, candles), y: this.priceToY(d.end.price), kind: 'pt', ptRef: d.end, drawing: d }
+          ];
+        }
+        if (Array.isArray(d.pts) && d.pts.length > 0) {
+          if (d.type === 'brush' || d.type === 'highlighter') {
+            const first = d.pts[0], last = d.pts[d.pts.length - 1];
+            const out = [{ x: this.resolvePointX(first, candles), y: this.priceToY(first.price), kind: 'pt', ptRef: first, drawing: d }];
+            if (last !== first) out.push({ x: this.resolvePointX(last, candles), y: this.priceToY(last.price), kind: 'pt', ptRef: last, drawing: d });
+            return out;
+          }
+          return d.pts.map(pt => ({ x: this.resolvePointX(pt, candles), y: this.priceToY(pt.price), kind: 'pt', ptRef: pt, drawing: d }));
+        }
+        return [];
+      }
+
       resolvePointX(pt, candles) {
         if (!pt) return 0;
         let ci = pt.ci;
         if (pt.ts && candles && candles.length > 0) {
           const resolved = this.getTsCandleIndex(pt.ts, candles);
-          if (resolved >= 0) ci = resolved;
+          if (Number.isFinite(resolved)) ci = resolved;
         }
         return (ci !== undefined && ci !== null) ? this.candleIndexToX(ci) : (pt.mouseX || 0);
+      }
+
+      normalizePositionDrawing(d) {
+        const isLong = d.type === 'long';
+        const entry = (d && d.start && Number.isFinite(d.start.price) && d.start.price > 0) ? d.start.price : 100;
+        if (!d.start) d.start = { ci: 0, price: entry, ts: 0 };
+        if (!d.end) d.end = { ci: (d.start.ci || 0) + 18, price: entry * (isLong ? 1.03 : 0.97), ts: d.start.ts || 0 };
+        if (!Number.isFinite(d.end.ci) || Math.abs(d.end.ci - (d.start.ci || 0)) < 3) {
+          d.end.ci = (d.start.ci || 0) + 18;
+        }
+        if (!Number.isFinite(d.tpPrice) || !Number.isFinite(d.slPrice)) {
+          const rawP = Number.isFinite(d.end.price) && d.end.price > 0 ? d.end.price : entry;
+          const minMove = Math.max(1e-7, Math.abs(entry) * 0.0008);
+          let tp = entry, sl = entry;
+          if (Math.abs(rawP - entry) < minMove) {
+            tp = isLong ? entry * 1.03 : entry * 0.97;
+            sl = isLong ? entry * 0.985 : entry * 1.015;
+          } else if (isLong) {
+            if (rawP > entry) { tp = rawP; sl = Math.max(1e-8, entry - (rawP - entry) * 0.5); }
+            else { sl = Math.max(1e-8, rawP); tp = entry + (entry - sl) * 2; }
+          } else {
+            if (rawP < entry) { tp = Math.max(1e-8, rawP); sl = entry + (entry - tp) * 0.5; }
+            else { sl = rawP; tp = Math.max(1e-8, entry - (sl - entry) * 2); }
+          }
+          d.tpPrice = tp;
+          d.slPrice = sl;
+        }
+        const minGap = Math.max(1e-7, Math.abs(entry) * 0.0005);
+        if (isLong) {
+          if (d.tpPrice <= entry + minGap) d.tpPrice = entry + minGap;
+          if (d.slPrice >= entry - minGap) d.slPrice = Math.max(1e-8, entry - minGap);
+        } else {
+          if (d.slPrice <= entry + minGap) d.slPrice = entry + minGap;
+          if (d.tpPrice >= entry - minGap) d.tpPrice = Math.max(1e-8, entry - minGap);
+        }
+        const riskAmt = (Number.isFinite(d.riskAmt) && d.riskAmt > 0) ? d.riskAmt : 750;
+        const reward = Math.abs(d.tpPrice - entry);
+        const risk = Math.max(1e-9, Math.abs(entry - d.slPrice));
+        const rr = reward / risk;
+        const qty = riskAmt / risk;
+        const targetAmt = qty * reward;
+        return { isLong, entry, tpPrice: d.tpPrice, slPrice: d.slPrice, reward, risk, rr, riskAmt, targetAmt, qty };
+      }
+
+      findDrawingAtPoint(mx, my) {
+        if (!Array.isArray(this.drawings) || this.drawings.length === 0) return null;
+        const candles = (app.replay && app.replay.isSelectingCut) ? this.candles : this.getActiveCandles();
+        const hiddenGroups = (app && app.hiddenDrawingGroups) || {};
+        const distToSegment = (px, py, x1, y1, x2, y2) => {
+          const dx = x2 - x1, dy = y2 - y1;
+          const lenSq = dx * dx + dy * dy;
+          if (lenSq < 1e-6) return Math.hypot(px - x1, py - y1);
+          const t = Math.max(0, Math.min(1, ((px - x1) * dx + (py - y1) * dy) / lenSq));
+          return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+        };
+        const distToRay = (px, py, x1, y1, x2, y2, both = false) => {
+          const dx = x2 - x1, dy = y2 - y1;
+          const lenSq = dx * dx + dy * dy;
+          if (lenSq < 1e-6) return Math.hypot(px - x1, py - y1);
+          let t = ((px - x1) * dx + (py - y1) * dy) / lenSq;
+          if (!both) t = Math.max(0, t);
+          return Math.hypot(px - (x1 + t * dx), py - (y1 + t * dy));
+        };
+        const tol = 11;
+
+        for (let i = this.drawings.length - 1; i >= 0; i--) {
+          const d = this.drawings[i];
+          if (!d || d.hidden || (d.group && hiddenGroups[d.group])) continue;
+
+          if (d.type === 'hline') {
+            if (Math.abs(my - this.priceToY(d.price)) <= tol) return d;
+          } else if (d.type === 'vline' && d.point) {
+            if (Math.abs(mx - this.resolvePointX(d.point, candles)) <= tol) return d;
+          } else if (d.type === 'crossline' && d.point) {
+            const vx = this.resolvePointX(d.point, candles), vy = this.priceToY(d.point.price);
+            if (Math.abs(mx - vx) <= tol || Math.abs(my - vy) <= tol) return d;
+          } else if (d.type === 'avwap' && d.point && candles && candles.length > 0) {
+            const anchorIdx = Math.max(0, Math.min(candles.length - 1, Math.round(this.getResolvedCi(d.point, candles))));
+            const ax = this.candleIndexToX(anchorIdx);
+            const ay = this.priceToY((candles[anchorIdx][2] + candles[anchorIdx][3] + candles[anchorIdx][4]) / 3);
+            if (Math.abs(mx - ax) <= tol || Math.hypot(mx - ax, my - ay) <= 16) return d;
+          } else if (d.point) {
+            const tx = this.resolvePointX(d.point, candles), ty = this.priceToY(d.point.price);
+            if (d.type === 'sticker' || d.type === 'pin' || d.type === 'flagmark' || ['arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(d.type)) {
+              if (Math.abs(mx - tx) <= 22 && Math.abs(my - (ty - 8)) <= 24) return d;
+            } else {
+              const bx = d.type === 'callout' ? tx + 18 : tx + 6;
+              const by = d.type === 'callout' ? ty - 34 : ty - 12;
+              if ((mx >= bx - 12 && mx <= bx + 180 && my >= by - 10 && my <= by + 32) || Math.hypot(mx - tx, my - ty) <= 16) return d;
+            }
+          } else if (Array.isArray(d.pts) && d.pts.length >= 2) {
+            const coords = d.pts.map(p => ({ x: this.resolvePointX(p, candles), y: this.priceToY(p.price) }));
+            for (let k = 0; k < coords.length - 1; k++) {
+              if (distToSegment(mx, my, coords[k].x, coords[k].y, coords[k + 1].x, coords[k + 1].y) <= tol + 2) return d;
+            }
+          } else if (d.start && d.end) {
+            const x1 = this.resolvePointX(d.start, candles), y1 = this.priceToY(d.start.price);
+            const x2 = this.resolvePointX(d.end, candles), y2 = this.priceToY(d.end.price);
+            if (d.type === 'long' || d.type === 'short') {
+              const norm = this.normalizePositionDrawing(d);
+              const rx = Math.min(x1, x2), xRight = Math.max(rx + 64, Math.max(x1, x2));
+              const ys = [this.priceToY(norm.entry), this.priceToY(norm.tpPrice), this.priceToY(norm.slPrice)];
+              const topY = Math.min(...ys) - 8, botY = Math.max(...ys) + 8;
+              if (mx >= rx - 8 && mx <= xRight + 8 && my >= topY && my <= botY) return d;
+            } else if (['trendline', 'trendangle', 'infoline', 'arrow', 'arrowmarker', 'forecast'].includes(d.type)) {
+              if (distToSegment(mx, my, x1, y1, x2, y2) <= tol) return d;
+            } else if (d.type === 'hray') {
+              if (mx >= x1 - 8 && Math.abs(my - y1) <= tol) return d;
+            } else if (d.type === 'ray' || d.type === 'extended') {
+              if (distToRay(mx, my, x1, y1, x2, y2, d.type === 'extended') <= tol) return d;
+            } else {
+              const rx = Math.min(x1, x2) - 8, rw = Math.max(24, Math.abs(x2 - x1) + 16);
+              const ry = Math.min(y1, y2) - 8, rh = Math.max(24, Math.abs(y2 - y1) + 16);
+              if (mx >= rx && mx <= rx + rw && my >= ry && my <= ry + rh) return d;
+            }
+          }
+        }
+        return null;
       }
 
       drawShape(ctx, d, candles, lastCandle, chartW, chartH, step, isPreview) {
         if (!d) return;
         ctx.save();
         if (isPreview) ctx.setLineDash([4, 3]);
+        const applyStyle = (defCol, defW = 1.6, defDash = []) => {
+          const col = d.color || defCol;
+          const lw = (Number.isFinite(d.lineWidth) && d.lineWidth > 0) ? d.lineWidth : defW;
+          let dash = defDash;
+          if (!isPreview && d.lineStyle) {
+            dash = d.lineStyle === 'dashed' ? [6, 4] : (d.lineStyle === 'dotted' ? [2, 3] : []);
+          }
+          ctx.strokeStyle = col;
+          ctx.lineWidth = lw;
+          if (!isPreview) ctx.setLineDash(dash);
+          return col;
+        };
 
         const clipReplayPt = (pt) => !!(app.replay && app.replay.active && !app.replay.isSelectingCut && lastCandle && pt && pt.ts > lastCandle[0]);
         const drawArrowHead = (fx, fy, tx, ty, size = 10, filled = false) => {
@@ -17481,9 +18361,7 @@ sell = crossunder(ema9, ema21);
         if (d.type === 'hline') {
           const ly = Math.round(this.priceToY(d.price));
           if (ly >= 0 && ly <= chartH) {
-            ctx.setLineDash([4, 4]);
-            ctx.strokeStyle = '#38bdf8';
-            ctx.lineWidth = 1.5;
+            applyStyle('#38bdf8', 1.5, [4, 4]);
             ctx.beginPath(); ctx.moveTo(0, ly); ctx.lineTo(chartW, ly); ctx.stroke();
           }
           ctx.restore();
@@ -17493,14 +18371,13 @@ sell = crossunder(ema9, ema21);
         if ((d.type === 'vline' || d.type === 'crossline') && d.point) {
           const vx = Math.round(this.resolvePointX(d.point, candles));
           const vy = Math.round(this.priceToY(d.point.price));
-          ctx.setLineDash([4, 4]);
-          ctx.lineWidth = 1.5;
+          const col = applyStyle(d.type === 'crossline' ? '#38bdf8' : '#a855f7', 1.5, [4, 4]);
           if (vx >= 0 && vx <= chartW) {
-            ctx.strokeStyle = d.type === 'crossline' ? '#38bdf8' : '#a855f7';
+            ctx.strokeStyle = col;
             ctx.beginPath(); ctx.moveTo(vx, 0); ctx.lineTo(vx, chartH); ctx.stroke();
           }
           if (d.type === 'crossline' && vy >= 0 && vy <= chartH) {
-            ctx.strokeStyle = '#38bdf8';
+            ctx.strokeStyle = col;
             ctx.beginPath(); ctx.moveTo(0, vy); ctx.lineTo(chartW, vy); ctx.stroke();
           }
           ctx.restore();
@@ -17547,19 +18424,20 @@ sell = crossunder(ema9, ema21);
           const bx = d.type === 'callout' ? Math.max(4, Math.min(chartW - tw - 4, tx + 18)) : Math.max(4, Math.min(chartW - tw - 4, tx + 6));
           const by = d.type === 'callout' ? Math.max(4, Math.min(chartH - 26, ty - 34)) : Math.max(4, Math.min(chartH - 26, ty - 12));
           if (d.type === 'callout' || d.type === 'signpost' || d.type === 'pricelabel' || d.type === 'pricenote') {
-            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.2;
+            ctx.strokeStyle = d.color || '#38bdf8'; ctx.lineWidth = 1.2;
             ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(bx + (d.type === 'signpost' ? tw / 2 : 0), by + (d.type === 'signpost' ? 22 : 11)); ctx.stroke();
           }
-          ctx.fillStyle = d.type === 'pricelabel' ? '#2962ff' : (d.type === 'note' ? '#f59e0b' : '#38bdf8');
+          const lblAccent = d.color || (d.type === 'pricelabel' ? '#2962ff' : (d.type === 'note' || d.type === 'pricenote' ? '#f59e0b' : '#38bdf8'));
+          ctx.fillStyle = lblAccent;
           ctx.beginPath(); ctx.arc(tx, ty, 3.2, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = d.type === 'pricelabel' ? '#2962ff' : 'rgba(17, 24, 39, 0.94)';
+          ctx.fillStyle = d.type === 'pricelabel' ? (d.color || '#2962ff') : 'rgba(17, 24, 39, 0.94)';
           const rRad = d.type === 'comment' ? 11 : 4;
           ctx.beginPath();
           if (ctx.roundRect) ctx.roundRect(bx, by, tw, 22, rRad);
           else ctx.rect(bx, by, tw, 22);
           ctx.fill();
-          ctx.strokeStyle = d.type === 'note' || d.type === 'pricenote' ? '#f59e0b' : '#38bdf8';
-          ctx.lineWidth = 1.2;
+          ctx.strokeStyle = lblAccent;
+          ctx.lineWidth = (Number.isFinite(d.lineWidth) && d.lineWidth > 0) ? Math.min(3, d.lineWidth) : 1.2;
           ctx.stroke();
           ctx.fillStyle = d.type === 'pricelabel' ? '#ffffff' : '#e2e8f0';
           ctx.textAlign = 'left';
@@ -17614,7 +18492,9 @@ sell = crossunder(ema9, ema21);
 
           if (['pitchfork', 'schiff', 'modschiff', 'insidepitchfork'].includes(d.type)) {
             ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.5;
-            coords.forEach(c => { ctx.beginPath(); ctx.arc(c.x, c.y, 3.5, 0, Math.PI * 2); ctx.fillStyle = '#38bdf8'; ctx.fill(); });
+            if (isPreview) {
+              coords.forEach(c => { ctx.beginPath(); ctx.arc(c.x, c.y, 3.5, 0, Math.PI * 2); ctx.fillStyle = '#38bdf8'; ctx.fill(); });
+            }
             if (coords.length >= 3) {
               const p0 = coords[0], p1 = coords[1], p2 = coords[2];
               const mid12 = { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 };
@@ -17663,7 +18543,9 @@ sell = crossunder(ema9, ema21);
                 drawArrowHead(a.x, a.y, b.x, b.y, 10, false);
               }
             }
-            coords.forEach(c => { ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(c.x, c.y, 3.2, 0, Math.PI * 2); ctx.fill(); });
+            if (isPreview) {
+              coords.forEach(c => { ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(c.x, c.y, 3.2, 0, Math.PI * 2); ctx.fill(); });
+            }
             ctx.restore(); return;
           }
 
@@ -17740,7 +18622,7 @@ sell = crossunder(ema9, ema21);
         }
 
         if (d.type === 'avwap' && d.point && candles && candles.length > 0) {
-          const anchorIdx = Math.max(0, Math.min(candles.length - 1, Math.round(d.point.ci ?? (d.point.ts ? this.getTsCandleIndex(d.point.ts, candles) : 0))));
+          const anchorIdx = Math.max(0, Math.min(candles.length - 1, Math.round(this.getResolvedCi(d.point, candles))));
           const ax = this.candleIndexToX(anchorIdx);
           ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)'; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
           ctx.beginPath(); ctx.moveTo(ax, 0); ctx.lineTo(ax, chartH); ctx.stroke(); ctx.setLineDash([]);
@@ -17768,33 +18650,20 @@ sell = crossunder(ema9, ema21);
         const x1 = this.resolvePointX(d.start, candles), y1 = this.priceToY(d.start.price);
         const x2 = this.resolvePointX(d.end, candles), y2 = this.priceToY(d.end.price);
 
-        if (d.type === 'trendline' || d.type === 'measure' || d.type === 'trendangle') {
-          ctx.strokeStyle = d.type === 'measure' ? '#f59e0b' : '#38bdf8'; ctx.lineWidth = 2;
+        if (d.type === 'trendline' || d.type === 'trendangle') {
+          const col = applyStyle('#38bdf8', 2, []);
           ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
-          ctx.setLineDash([]); ctx.fillStyle = ctx.strokeStyle;
-          ctx.beginPath(); ctx.arc(x1, y1, 3.5, 0, Math.PI * 2); ctx.fill();
-          ctx.beginPath(); ctx.arc(x2, y2, 3.5, 0, Math.PI * 2); ctx.fill();
           if (d.type === 'trendangle') {
             ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = 'rgba(56,189,248,0.55)'; ctx.lineWidth = 1.2;
             ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 + 52, y1); ctx.stroke(); ctx.restore();
             const deg = ((-Math.atan2(y2 - y1, x2 - x1)) * 180 / Math.PI).toFixed(1);
-            ctx.fillStyle = '#38bdf8'; ctx.font = 'bold 10.5px monospace'; ctx.textAlign = 'left';
+            ctx.fillStyle = col; ctx.font = 'bold 10.5px monospace'; ctx.textAlign = 'left';
             ctx.fillText(`${deg}°`, x1 + 26, y1 + (y2 < y1 ? -8 : 14));
-          } else if (d.type === 'measure') {
-            const diff = d.end.price - d.start.price;
-            const pct = d.start.price ? ((diff / d.start.price) * 100).toFixed(2) : '0.00';
-            const barDiff = Math.abs(Math.round((d.end.ci || 0) - (d.start.ci || 0)));
-            const label = `${diff >= 0 ? '+' : ''}${pct}% (${barDiff}b)`;
-            ctx.font = 'bold 10px monospace';
-            const boxW = Math.max(84, ctx.measureText(label).width + 14), midX = (x1 + x2) / 2, midY = (y1 + y2) / 2;
-            ctx.fillStyle = 'rgba(0,0,0,0.88)'; ctx.fillRect(midX - boxW / 2, midY - 12, boxW, 20);
-            ctx.strokeStyle = '#f59e0b'; ctx.strokeRect(midX - boxW / 2, midY - 12, boxW, 20);
-            ctx.fillStyle = diff >= 0 ? '#34d399' : '#f87171'; ctx.textAlign = 'center'; ctx.fillText(label, midX, midY + 1.5);
           }
         } else if (['ray', 'extended', 'hray', 'infoline', 'arrow', 'arrowmarker'].includes(d.type)) {
-          ctx.strokeStyle = d.type === 'infoline' ? '#f59e0b' : (d.type === 'arrowmarker' ? '#10b981' : '#38bdf8');
-          ctx.fillStyle = ctx.strokeStyle;
-          ctx.lineWidth = d.type === 'arrowmarker' ? 3 : 1.8;
+          const defCol = d.type === 'infoline' ? '#f59e0b' : (d.type === 'arrowmarker' ? '#10b981' : '#38bdf8');
+          const col = applyStyle(defCol, d.type === 'arrowmarker' ? 3 : 1.8, []);
+          ctx.fillStyle = col;
           if (d.type === 'hray') { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(chartW, y1); ctx.stroke(); }
           else if (d.type === 'ray' || d.type === 'extended') drawInfiniteRay(x1, y1, x2 - x1, y2 - y1, d.type === 'extended');
           else { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); }
@@ -17864,10 +18733,10 @@ sell = crossunder(ema9, ema21);
           ctx.fillStyle = 'rgba(15,23,42,0.88)'; ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.3; ctx.fillRect(rx, ry, rw, rh); ctx.strokeRect(rx, ry, rw, rh);
           for (let r = 1; r < 3; r++) { ctx.beginPath(); ctx.moveTo(rx, ry + (rh * r) / 3); ctx.lineTo(rx + rw, ry + (rh * r) / 3); ctx.stroke(); }
           for (let c = 1; c < 3; c++) { ctx.beginPath(); ctx.moveTo(rx + (rw * c) / 3, ry); ctx.lineTo(rx + (rw * c) / 3, ry + rh); ctx.stroke(); }
-        } else if (['pricerange', 'daterange', 'pricedaterange', 'forecast', 'projection', 'barspattern', 'ghostfeed'].includes(d.type)) {
-          const rx = Math.min(x1, x2), ry = Math.min(y1, y2), rw = Math.max(6, Math.abs(x2 - x1)), rh = Math.max(6, Math.abs(y2 - y1));
-          const diff = d.end.price - d.start.price, pct = d.start.price ? ((diff / d.start.price) * 100).toFixed(2) : '0.00';
-          const bars = Math.abs(Math.round((d.end.ci || 0) - (d.start.ci || 0)));
+        } else if (['measure', 'pricerange', 'daterange', 'pricedaterange', 'forecast', 'projection', 'barspattern', 'ghostfeed'].includes(d.type)) {
+          const rx = Math.min(x1, x2), ry = Math.min(y1, y2), rw = Math.max(8, Math.abs(x2 - x1)), rh = Math.max(8, Math.abs(y2 - y1));
+          const diff = d.end.price - d.start.price, pct = d.start.price ? ((diff / d.start.price) * 100) : 0;
+          const bars = Math.max(1, Math.abs(Math.round((d.end.ci || 0) - (d.start.ci || 0))));
           if (d.type === 'forecast' || d.type === 'projection') {
             ctx.strokeStyle = diff >= 0 ? '#10b981' : '#f43f5e'; ctx.lineWidth = 1.8;
             ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
@@ -17878,7 +18747,7 @@ sell = crossunder(ema9, ema21);
               ctx.beginPath(); ctx.moveTo(x1, y1); ctx.arc(x1, y1, rad, ang - 0.3, ang + 0.3); ctx.closePath(); ctx.fill(); ctx.stroke();
             }
             ctx.fillStyle = ctx.strokeStyle; ctx.font = 'bold 10px monospace'; ctx.textAlign = 'left';
-            ctx.fillText(`${diff >= 0 ? '+' : ''}${pct}%`, x2 + 6, y2);
+            ctx.fillText(`${diff >= 0 ? '+' : ''}${pct.toFixed(2)}%`, x2 + 6, y2);
           } else if (d.type === 'barspattern' || d.type === 'ghostfeed') {
             const countBars = Math.max(6, Math.min(24, bars || 12));
             const i1 = candles && candles.length ? Math.max(0, Math.min(candles.length - 1, Math.round(Math.min(d.start.ci, d.end.ci)))) : 0;
@@ -17902,12 +18771,94 @@ sell = crossunder(ema9, ema21);
               ctx.fillRect(gx - Math.max(1.5, bStep * 0.3), Math.min(yo, yc), Math.max(3, bStep * 0.6), Math.max(2, Math.abs(yc - yo)));
             }
           } else {
-            ctx.fillStyle = diff >= 0 ? 'rgba(41,98,255,0.16)' : 'rgba(244,63,94,0.16)';
-            ctx.strokeStyle = diff >= 0 ? '#3b82f6' : '#f43f5e';
-            ctx.lineWidth = 1.4; ctx.fillRect(rx, ry, rw, rh); ctx.strokeRect(rx, ry, rw, rh);
-            const tag = d.type === 'daterange' ? `${bars} bars` : (d.type === 'pricerange' ? `${formatPrice(diff, this.symbol)} (${pct}%)` : `${diff >= 0 ? '+' : ''}${pct}% • ${bars}b`);
-            ctx.fillStyle = '#e2e8f0'; ctx.font = 'bold 10px monospace'; ctx.textAlign = 'center';
-            ctx.fillText(tag, rx + rw / 2, ry + rh / 2 + 3);
+            const isBull = diff >= 0;
+            const mainCol = isBull ? '#2962ff' : '#f23645';
+            const fillCol = isBull ? 'rgba(41, 98, 255, 0.16)' : 'rgba(242, 54, 69, 0.16)';
+            ctx.fillStyle = fillCol;
+            ctx.fillRect(rx, ry, rw, rh);
+            ctx.setLineDash([]);
+            ctx.strokeStyle = mainCol;
+            ctx.lineWidth = 1.4;
+            const midX = rx + rw / 2, midY = ry + rh / 2;
+            if (d.type !== 'daterange' && rh > 10) {
+              ctx.beginPath(); ctx.moveTo(midX, y1); ctx.lineTo(midX, y2); ctx.stroke();
+              drawArrowHead(midX, y1, midX, y2, 7.5, false);
+            }
+            if (d.type !== 'pricerange' && rw > 10) {
+              ctx.beginPath(); ctx.moveTo(x1, midY); ctx.lineTo(x2, midY); ctx.stroke();
+              drawArrowHead(x1, midY, x2, midY, 7.5, false);
+            }
+
+            // Compute bar volume & human duration for bottom solid badge
+            let volSum = 0;
+            let durStr = '';
+            if (candles && candles.length > 0) {
+              const iStart = Math.max(0, Math.min(candles.length - 1, Math.round(Math.min(d.start.ci || 0, d.end.ci || 0))));
+              const iEnd = Math.max(iStart, Math.min(candles.length - 1, Math.round(Math.max(d.start.ci || 0, d.end.ci || 0))));
+              for (let i = iStart; i <= iEnd; i++) {
+                volSum += (Number(candles[i]?.[5]) || 0);
+              }
+              const t1 = candles[iStart]?.[0] || d.start.ts || 0;
+              const t2 = candles[iEnd]?.[0] || d.end.ts || 0;
+              let spanSec = Math.abs(t2 - t1);
+              if (spanSec > 1e11) spanSec = Math.round(spanSec / 1000);
+              if (!spanSec) spanSec = bars * (this.timeframe || 15) * 60;
+              const days = Math.floor(spanSec / 86400);
+              const hrs = Math.floor((spanSec % 86400) / 3600);
+              const mins = Math.max(1, Math.floor((spanSec % 3600) / 60));
+              if (days > 0) durStr = hrs > 0 ? `${days}d ${hrs}h` : `${days}d`;
+              else if (hrs > 0) durStr = mins > 0 ? `${hrs}h ${mins}m` : `${hrs}h`;
+              else durStr = `${mins}m`;
+            } else {
+              const spanMin = bars * (this.timeframe || 15);
+              durStr = spanMin >= 1440 ? `${Math.round(spanMin / 1440)}d` : (spanMin >= 60 ? `${Math.round(spanMin / 60)}h` : `${spanMin}m`);
+            }
+            const fmtVol = (v) => {
+              if (!Number.isFinite(v) || v <= 0) return '0';
+              if (v >= 1e9) return (v / 1e9).toFixed(2) + ' B';
+              if (v >= 1e6) return (v / 1e6).toFixed(2) + ' M';
+              if (v >= 1e3) return (v / 1e3).toFixed(2) + ' K';
+              return v.toFixed(0);
+            };
+            const fmtDelta = (val) => {
+              const absV = Math.abs(val);
+              const dec = absV >= 100 ? 2 : (absV >= 1 ? 2 : 4);
+              return (val < 0 ? '−' : '') + absV.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+            };
+            const absDiff = Math.abs(diff);
+            const tickStep = absDiff >= 100 ? 0.01 : (absDiff >= 1 ? 0.001 : 0.0001);
+            const ticks = Math.round(diff / tickStep);
+            const ticksTxt = (ticks < 0 ? '−' : '') + Math.abs(ticks).toLocaleString('en-US');
+            const pctTxt = (pct < 0 ? '−' : '') + Math.abs(pct).toFixed(2) + '%';
+
+            const lines = [];
+            if (d.type !== 'daterange') lines.push(`${fmtDelta(diff)} (${pctTxt}) ${ticksTxt}`);
+            if (d.type !== 'pricerange') {
+              lines.push(`${bars} bar${bars === 1 ? '' : 's'}, ${durStr}`);
+              lines.push(`Vol ${fmtVol(volSum)}`);
+            }
+
+            ctx.font = '600 11.5px -apple-system, BlinkMacSystemFont, sans-serif';
+            const maxTW = Math.max(...lines.map(l => ctx.measureText(l).width));
+            const pillW = Math.round(maxTW + 22);
+            const lineH = 17;
+            const pillH = lines.length * lineH + 12;
+            const pillX = Math.max(6, Math.min(chartW - pillW - 6, Math.round(midX - pillW / 2)));
+            let pillY = Math.round(ry + rh + 9);
+            if (pillY + pillH > chartH - 6) pillY = Math.max(6, Math.round(ry - pillH - 9));
+
+            ctx.fillStyle = mainCol;
+            ctx.beginPath();
+            if (ctx.roundRect) ctx.roundRect(pillX, pillY, pillW, pillH, 6);
+            else ctx.rect(pillX, pillY, pillW, pillH);
+            ctx.fill();
+
+            ctx.fillStyle = '#ffffff';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            lines.forEach((l, li) => {
+              ctx.fillText(l, pillX + pillW / 2, pillY + 9 + li * lineH + 5);
+            });
           }
         } else if (['cycliclines', 'timecycles', 'sineline'].includes(d.type)) {
           const span = Math.max(18, Math.abs(x2 - x1)), startC = Math.min(x1, x2);
@@ -17984,11 +18935,9 @@ sell = crossunder(ema9, ema21);
           }
         } else if (d.type === 'rect') {
           const rx = Math.min(x1, x2), ry = Math.min(y1, y2), rw = Math.max(4, Math.abs(x2 - x1)), rh = Math.max(4, Math.abs(y2 - y1));
-          ctx.fillStyle = 'rgba(56, 189, 248, 0.14)'; ctx.fillRect(rx, ry, rw, rh);
-          ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 1.5; ctx.strokeRect(rx, ry, rw, rh);
-          ctx.setLineDash([]); ctx.fillStyle = '#38bdf8';
-          ctx.beginPath(); ctx.arc(x1, y1, 3, 0, Math.PI * 2); ctx.fill();
-          ctx.beginPath(); ctx.arc(x2, y2, 3, 0, Math.PI * 2); ctx.fill();
+          const col = applyStyle('#38bdf8', 1.5, []);
+          ctx.fillStyle = d.color ? `${d.color}26` : 'rgba(56, 189, 248, 0.14)'; ctx.fillRect(rx, ry, rw, rh);
+          ctx.strokeRect(rx, ry, rw, rh);
         } else if (d.type === 'fib') {
           const leftX = Math.min(x1, x2), spanW = Math.max(80, Math.abs(x2 - x1)), ratios = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
           const pStart = d.start.price, pEnd = d.end.price;
@@ -18007,32 +18956,111 @@ sell = crossunder(ema9, ema21);
             ctx.fillText(`${r} (${formatPrice(lvlP, this.symbol)})`, leftX + 4, ly - 3);
           });
         } else if (d.type === 'long' || d.type === 'short') {
-          const entry = d.start.price;
-          let target = d.end.price, stop = entry;
-          if (Math.abs(target - entry) < 1e-8) target = entry * (d.type === 'long' ? 1.01 : 0.99);
-          if (d.type === 'long') {
-            if (target >= entry) stop = entry - (target - entry) / 2;
-            else { stop = target; target = entry + (entry - stop) * 2; }
-          } else {
-            if (target <= entry) stop = entry + (entry - target) / 2;
-            else { stop = target; target = entry - (stop - entry) * 2; }
-          }
-          const rx = Math.min(x1, x2), rw = Math.max(70, Math.abs(x2 - x1));
+          const norm = this.normalizePositionDrawing(d);
+          const { isLong, entry, tpPrice: target, slPrice: stop, reward, risk, rr, riskAmt, targetAmt, qty } = norm;
+          const rx = Math.min(x1, x2), xRight = Math.max(rx + 64, Math.max(x1, x2)), rw = xRight - rx;
           const yEntry = this.priceToY(entry), yTp = this.priceToY(target), ySl = this.priceToY(stop);
           const tpTop = Math.min(yEntry, yTp), tpH = Math.max(4, Math.abs(yEntry - yTp));
           const slTop = Math.min(yEntry, ySl), slH = Math.max(4, Math.abs(yEntry - ySl));
-          ctx.fillStyle = 'rgba(8, 153, 129, 0.22)'; ctx.fillRect(rx, tpTop, rw, tpH);
-          ctx.strokeStyle = '#089981'; ctx.lineWidth = 1; ctx.strokeRect(rx, tpTop, rw, tpH);
-          ctx.fillStyle = 'rgba(242, 54, 69, 0.22)'; ctx.fillRect(rx, slTop, rw, slH);
-          ctx.strokeStyle = '#f23645'; ctx.strokeRect(rx, slTop, rw, slH);
-          ctx.setLineDash([]); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5;
-          ctx.beginPath(); ctx.moveTo(rx, yEntry); ctx.lineTo(rx + rw, yEntry); ctx.stroke();
-          const reward = Math.abs(target - entry), risk = Math.max(1e-9, Math.abs(entry - stop)), rr = (reward / risk).toFixed(2);
-          const tpPct = ((reward / (entry || 1)) * 100).toFixed(2), slPct = ((risk / (entry || 1)) * 100).toFixed(2);
-          ctx.font = 'bold 10px monospace'; ctx.textAlign = 'left';
-          ctx.fillStyle = '#34d399'; ctx.fillText(`TP ${formatPrice(target, this.symbol)} (+${tpPct}%)`, rx + 6, yTp + (d.type === 'long' ? 12 : -4));
-          ctx.fillStyle = '#ffffff'; ctx.fillText(`${d.type === 'long' ? 'LONG' : 'SHORT'} R:R 1:${rr}`, rx + 6, yEntry - 4);
-          ctx.fillStyle = '#f87171'; ctx.fillText(`SL ${formatPrice(stop, this.symbol)} (-${slPct}%)`, rx + 6, ySl + (d.type === 'long' ? -4 : 12));
+          const boxTop = Math.min(tpTop, slTop), boxBot = Math.max(tpTop + tpH, slTop + slH);
+
+          const isSelected = this.selectedDrawing === d;
+          const isDraggingThis = (this.draggingDrawingHandle && this.draggingDrawingHandle.drawing === d) || (this.draggingDrawingBody && this.draggingDrawingBody.drawing === d);
+          const isHovered = !isPreview && this.mouseX >= (rx - 10) && this.mouseX <= (xRight + 10) && this.mouseY >= (boxTop - 10) && this.mouseY <= (boxBot + 10);
+          const showControls = isSelected || isHovered || isDraggingThis || isPreview;
+
+          if (!isPreview) {
+            this._posBodyBoxes.push({ x1: rx, y1: boxTop, x2: xRight, y2: boxBot, drawing: d });
+            this._posHandleBoxes.push(
+              { x: rx, y: yTp, handle: 'target', drawing: d },
+              { x: rx, y: yEntry, handle: 'entry', drawing: d },
+              { x: xRight, y: yEntry, handle: 'width', drawing: d },
+              { x: rx, y: ySl, handle: 'stop', drawing: d }
+            );
+          }
+
+          ctx.fillStyle = 'rgba(8, 153, 129, 0.24)'; ctx.fillRect(rx, tpTop, rw, tpH);
+          ctx.strokeStyle = showControls ? 'rgba(8, 153, 129, 0.7)' : 'rgba(8, 153, 129, 0.35)';
+          ctx.lineWidth = 1; ctx.strokeRect(rx, tpTop, rw, tpH);
+
+          ctx.fillStyle = 'rgba(242, 54, 69, 0.24)'; ctx.fillRect(rx, slTop, rw, slH);
+          ctx.strokeStyle = showControls ? 'rgba(242, 54, 69, 0.7)' : 'rgba(242, 54, 69, 0.35)';
+          ctx.strokeRect(rx, slTop, rw, slH);
+
+          ctx.setLineDash([]); ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)'; ctx.lineWidth = 1.25;
+          ctx.beginPath(); ctx.moveTo(rx, yEntry); ctx.lineTo(xRight, yEntry); ctx.stroke();
+
+          if (showControls) {
+            const drawHandleCircle = (hx, hy) => {
+              ctx.beginPath();
+              ctx.arc(hx, hy, 5.2, 0, Math.PI * 2);
+              ctx.fillStyle = '#06090f';
+              ctx.fill();
+              ctx.strokeStyle = '#2962ff';
+              ctx.lineWidth = 2.2;
+              ctx.stroke();
+            };
+            const drawBadgePill = (lines, bgCol, cx, py, borderCol = null) => {
+              ctx.font = '600 11.5px -apple-system, BlinkMacSystemFont, sans-serif';
+              const maxW = Math.max(...lines.map(l => ctx.measureText(l).width));
+              const pw = Math.round(maxW + 20);
+              const lineH = 16;
+              const ph = lines.length * lineH + 10;
+              const px = Math.max(6, Math.min(chartW - pw - 6, Math.round(cx - pw / 2)));
+              const clampedY = Math.max(4, Math.min(chartH - ph - 4, Math.round(py)));
+              ctx.fillStyle = bgCol;
+              ctx.beginPath();
+              if (ctx.roundRect) ctx.roundRect(px, clampedY, pw, ph, 5);
+              else ctx.rect(px, clampedY, pw, ph);
+              ctx.fill();
+              if (borderCol) {
+                ctx.strokeStyle = borderCol;
+                ctx.lineWidth = 1.2;
+                ctx.stroke();
+              }
+              ctx.fillStyle = '#ffffff';
+              ctx.textAlign = 'center';
+              ctx.textBaseline = 'middle';
+              lines.forEach((l, li) => {
+                ctx.fillText(l, px + pw / 2, clampedY + 6 + li * lineH + lineH / 2 - 1);
+              });
+            };
+
+            const dec = Math.abs(entry) >= 100 ? 2 : (Math.abs(entry) >= 1 ? 2 : 4);
+            const fmtN = (n) => Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+            const tickStep = Math.abs(entry) >= 100 ? 0.01 : (Math.abs(entry) >= 1 ? 0.001 : 0.0001);
+            const tpPct = ((reward / (entry || 1)) * 100).toFixed(3);
+            const slPct = ((risk / (entry || 1)) * 100).toFixed(3);
+            const tpTicks = Math.round(reward / tickStep).toLocaleString('en-US');
+            const slTicks = Math.round(risk / tickStep).toLocaleString('en-US');
+            const curP = lastCandle ? lastCandle[4] : entry;
+            const openPnl = isLong ? (curP - entry) * qty : (entry - curP) * qty;
+            const pnlPrefix = openPnl < 0 ? '−' : '';
+            const qtyStr = qty >= 1 ? qty.toFixed(2) : qty.toFixed(3);
+            const midBoxX = rx + rw / 2;
+
+            // Target pill
+            const targetPillText = `Target: ${fmtN(reward)} (${tpPct}%) ${tpTicks}, Amount: ${targetAmt.toFixed(2)}`;
+            const targetY = isLong ? (yTp - 32) : (yTp + 10);
+            drawBadgePill([targetPillText], '#089981', midBoxX, targetY);
+
+            // Stop pill
+            const stopPillText = `Stop: ${fmtN(risk)} (${slPct}%) ${slTicks}, Amount: ${riskAmt}`;
+            const stopY = isLong ? (ySl + 10) : (ySl - 32);
+            drawBadgePill([stopPillText], '#f23645', midBoxX, stopY);
+
+            // Entry Open PnL / Qty / R:R pill
+            const pnlBg = openPnl >= 0 ? '#089981' : '#f23645';
+            const entryLine1 = `Open PnL: ${pnlPrefix}${Math.abs(openPnl).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}, Qty: ${qtyStr}`;
+            const entryLine2 = `Risk/reward ratio: ${rr.toFixed(2)}`;
+            const entryPillY = isLong ? (yEntry - 48) : (yEntry + 12);
+            drawBadgePill([entryLine1, entryLine2], pnlBg, midBoxX, entryPillY, 'rgba(255,255,255,0.85)');
+
+            drawHandleCircle(rx, yTp);
+            drawHandleCircle(rx, yEntry);
+            drawHandleCircle(xRight, yEntry);
+            drawHandleCircle(rx, ySl);
+          }
         } else if (d.type === 'frvp' && candles && candles.length > 0) {
           const i1 = Math.max(0, Math.min(candles.length - 1, Math.round(Math.min(d.start.ci, d.end.ci))));
           const i2 = Math.max(0, Math.min(candles.length - 1, Math.round(Math.max(d.start.ci, d.end.ci))));
@@ -19978,7 +21006,6 @@ sell = crossunder(ema9, ema21);
           html += `<button type="button" class="tool-flyout-item" data-tool="${it.id}">` +
             `<svg viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">${svgInner}</svg>` +
             `<span>${it.name}</span>` +
-            (it.kbd ? `<span class="tool-flyout-kbd">${it.kbd}</span>` : '') +
             `</button>`;
         });
         fly.innerHTML = html;
@@ -21315,6 +22342,7 @@ sell = crossunder(ema9, ema21);
       if (e.key === 'Escape') {
         if (typeof closeChartContextMenu === 'function') closeChartContextMenu();
         if (typeof closeTextNoteModal === 'function') closeTextNoteModal();
+        if (typeof closeDrawingEditModal === 'function') closeDrawingEditModal();
         if (typeof closeToolFlyouts === 'function') closeToolFlyouts();
         if (modal) modal.classList.remove('open');
         const shortcutsModal = document.getElementById('shortcutsModal');
@@ -21331,6 +22359,12 @@ sell = crossunder(ema9, ema21);
           activeChart.render();
           return;
         }
+        if (activeChart && (activeChart.selectedDrawing || activeChart.movableDrawing)) {
+          activeChart.selectedDrawing = null;
+          activeChart.movableDrawing = null;
+          activeChart.render();
+          return;
+        }
         if (app.prevLayout) {
           const returnLayout = app.prevLayout;
           app.prevLayout = null;
@@ -21338,6 +22372,21 @@ sell = crossunder(ema9, ema21);
           setLayout(returnLayout);
         }
         return;
+      }
+
+      if ((e.key === 'Delete' || e.key === 'Backspace') && !isTyping) {
+        const activeChart = app.charts[app.activeChartIndex];
+        if (activeChart && activeChart.selectedDrawing && !app.lockDrawings) {
+          const idx = activeChart.drawings.indexOf(activeChart.selectedDrawing);
+          if (idx >= 0) {
+            activeChart.drawings.splice(idx, 1);
+            activeChart.selectedDrawing = null;
+            activeChart.movableDrawing = null;
+            if (typeof saveDrawingsForChart === 'function') saveDrawingsForChart(activeChart);
+            activeChart.render();
+            return;
+          }
+        }
       }
 
       if (e.key === 'Enter' && !isTyping) {
@@ -24898,8 +25947,11 @@ sell = crossunder(ema9, ema21);
         if (!vis.length) return;
         const cur = vis[vis.length - 1][4];
         const qty = Math.max(0.001, parseFloat(document.getElementById('qtQtyInput')?.value) || 1);
+        const br = typeof window.__resolveDirectionalBrackets === 'function'
+          ? window.__resolveDirectionalBrackets(side, cur, null, null, ch, true)
+          : { sl: null, tp: null };
         app.replay.positions = app.replay.positions || [];
-        app.replay.positions.push({ sym: ch.symbol, side, qty, entry: cur, sl: null, tp: null });
+        app.replay.positions.push({ sym: ch.symbol, side, qty, entry: cur, sl: br.sl, tp: br.tp });
         if (typeof showBrokerToast === 'function') {
           showBrokerToast(`Replay ${side} ${qty} ${formatDisplaySymbol(ch.symbol)} @ ${formatPrice(cur, ch.symbol)}`);
         }
@@ -26380,7 +27432,36 @@ sell = crossunder(ema9, ema21);
         : { ts: 0, price: 0, ci: 0, mouseX: mx, mouseY: my };
 
       const sym = chart.symbol || app.binanceCrypto || 'BTCUSDT';
-      ctxMenuState = { chart, pt, price: pt.price, sym };
+      const hitPosBox = Array.isArray(chart._posBodyBoxes)
+        ? [...chart._posBodyBoxes].reverse().find(b => mx >= b.x1 && mx <= b.x2 && my >= b.y1 && my <= b.y2)
+        : null;
+      const targetPosDrawing = (hitPosBox && hitPosBox.drawing) || (chart.selectedDrawing && (chart.selectedDrawing.type === 'long' || chart.selectedDrawing.type === 'short') ? chart.selectedDrawing : null);
+      if (targetPosDrawing && typeof chart.normalizePositionDrawing === 'function') {
+        chart.selectedDrawing = targetPosDrawing;
+        chart.render();
+      }
+      const hitDrawAny = (targetPosDrawing && targetPosDrawing) || (typeof chart.findDrawingAtPoint === 'function' ? chart.findDrawingAtPoint(mx, my) : null);
+      if (hitDrawAny && !targetPosDrawing) {
+        chart.selectedDrawing = hitDrawAny;
+        chart.render();
+      }
+      ctxMenuState = { chart, pt, price: pt.price, sym, posDrawing: targetPosDrawing, hitDrawing: hitDrawAny };
+
+      const ctxEditBtn = document.getElementById('ctxEditDrawing');
+      if (ctxEditBtn) {
+        ctxEditBtn.style.display = hitDrawAny ? 'flex' : 'none';
+      }
+      const ctxExecBtn = document.getElementById('ctxExecutePosOrder');
+      if (ctxExecBtn) {
+        if (targetPosDrawing) {
+          const isBuyPos = targetPosDrawing.type === 'long';
+          ctxExecBtn.style.display = 'flex';
+          ctxExecBtn.style.color = isBuyPos ? '#34d399' : '#f87171';
+          ctxExecBtn.innerHTML = `<span>⚡ Place ${isBuyPos ? 'BUY (Long)' : 'SELL (Short)'} Order + SL/TP</span>`;
+        } else {
+          ctxExecBtn.style.display = 'none';
+        }
+      }
 
       const symEl = document.getElementById('ctxMenuSym');
       const priceEl = document.getElementById('ctxMenuPrice');
@@ -26412,7 +27493,170 @@ sell = crossunder(ema9, ema21);
       if (input) setTimeout(() => input.focus(), 40);
     }
 
+    let editingDrawingState = null;
+
+    function closeDrawingEditModal() {
+      const m = document.getElementById('drawingEditModal');
+      if (m) m.classList.remove('open');
+      editingDrawingState = null;
+    }
+
+    function openDrawingEditModal(chart, drawing) {
+      if (!chart || !drawing) return;
+      const m = document.getElementById('drawingEditModal');
+      if (!m) return;
+      editingDrawingState = { chart, drawing };
+      const toolMeta = (typeof window.TV_TOOL_MAP !== 'undefined' && window.TV_TOOL_MAP[drawing.type]) || null;
+      const typeName = toolMeta ? toolMeta.name : (drawing.type ? drawing.type.toUpperCase() : 'Drawing');
+      const dec = (p) => Math.abs(p || 0) >= 100 ? 2 : (Math.abs(p || 0) >= 1 ? 2 : 4);
+      const rnd = (p) => Number((p || 0).toFixed(dec(p)));
+
+      const titleEl = document.getElementById('deModalTitle');
+      const typeLblEl = document.getElementById('deTypeLabel');
+      const extraEl = document.getElementById('deExtraInfo');
+      if (titleEl) titleEl.textContent = `Edit ${typeName}`;
+      if (typeLblEl) typeLblEl.textContent = typeName;
+      if (extraEl) extraEl.textContent = formatDisplaySymbol(chart.symbol || '');
+
+      const textGrp = document.getElementById('deTextGroup');
+      const textLbl = document.getElementById('deTextLabel');
+      const textInp = document.getElementById('deTextInput');
+      const singleGrp = document.getElementById('deSinglePriceGroup');
+      const singleInp = document.getElementById('dePointPrice');
+      const twoGrp = document.getElementById('deTwoPointGroup');
+      const startInp = document.getElementById('deStartPrice');
+      const endInp = document.getElementById('deEndPrice');
+      const posGrp = document.getElementById('dePosGroup');
+      const styleGrp = document.getElementById('deStyleGroup');
+
+      textGrp.style.display = 'none';
+      singleGrp.style.display = 'none';
+      twoGrp.style.display = 'none';
+      posGrp.style.display = 'none';
+      styleGrp.style.display = 'grid';
+
+      const textCapable = ['text', 'anchoredtext', 'note', 'pricenote', 'callout', 'comment', 'signpost', 'pricelabel', 'sticker'];
+      if (textCapable.includes(drawing.type)) {
+        textGrp.style.display = 'flex';
+        textLbl.textContent = drawing.type === 'sticker' ? 'Sticker Emoji' : 'Text / Label';
+        textInp.value = drawing.type === 'sticker' ? (drawing.emoji || '🎯') : (drawing.text || '');
+      }
+
+      if (drawing.type === 'long' || drawing.type === 'short') {
+        posGrp.style.display = 'flex';
+        styleGrp.style.display = 'none';
+        const norm = chart.normalizePositionDrawing(drawing);
+        document.getElementById('deEntryInput').value = rnd(norm.entry);
+        document.getElementById('deTpInput').value = rnd(norm.tpPrice);
+        document.getElementById('deSlInput').value = rnd(norm.slPrice);
+        document.getElementById('deRiskInput').value = norm.riskAmt;
+        if (extraEl) extraEl.textContent = `R:R 1 : ${norm.rr.toFixed(2)}`;
+      } else if (drawing.type === 'hline') {
+        singleGrp.style.display = 'flex';
+        singleInp.value = rnd(drawing.price);
+      } else if (drawing.point) {
+        singleGrp.style.display = 'flex';
+        singleInp.value = rnd(drawing.point.price);
+      } else if (drawing.start && drawing.end) {
+        twoGrp.style.display = 'grid';
+        startInp.value = rnd(drawing.start.price);
+        endInp.value = rnd(drawing.end.price);
+      }
+
+      document.getElementById('deColorInput').value = /^#[0-9a-f]{6}$/i.test(drawing.color || '') ? drawing.color : '#38bdf8';
+      document.getElementById('deWidthInput').value = String(drawing.lineWidth || 2);
+      document.getElementById('deLineStyleInput').value = drawing.lineStyle || 'solid';
+
+      m._openedAt = Date.now();
+      m.classList.add('open');
+      if (textGrp.style.display === 'flex' && textInp) setTimeout(() => textInp.focus(), 40);
+    }
+
     function initContextMenuAndTextNote() {
+      const deModal = document.getElementById('drawingEditModal');
+      const deForm = document.getElementById('drawingEditForm');
+      document.getElementById('btnCloseDrawingEdit')?.addEventListener('click', closeDrawingEditModal);
+      document.getElementById('btnCancelDrawingEdit')?.addEventListener('click', closeDrawingEditModal);
+      if (deModal) {
+        deModal.addEventListener('click', (e) => {
+          if (e.target === deModal && (Date.now() - (deModal._openedAt || 0)) > 450) closeDrawingEditModal();
+        });
+      }
+      document.getElementById('btnDeDeleteDrawing')?.addEventListener('click', () => {
+        if (!editingDrawingState) return;
+        const { chart, drawing } = editingDrawingState;
+        const idx = chart.drawings.indexOf(drawing);
+        if (idx >= 0) chart.drawings.splice(idx, 1);
+        if (chart.selectedDrawing === drawing) chart.selectedDrawing = null;
+        if (typeof saveDrawingsForChart === 'function') saveDrawingsForChart(chart);
+        chart.render();
+        closeDrawingEditModal();
+      });
+      document.getElementById('btnDeExecutePosOrder')?.addEventListener('click', () => {
+        if (!editingDrawingState) return;
+        const { chart, drawing } = editingDrawingState;
+        if (drawing.type !== 'long' && drawing.type !== 'short') return;
+        const entry = parseFloat(document.getElementById('deEntryInput')?.value);
+        const tp = parseFloat(document.getElementById('deTpInput')?.value);
+        const sl = parseFloat(document.getElementById('deSlInput')?.value);
+        const risk = parseFloat(document.getElementById('deRiskInput')?.value);
+        if (Number.isFinite(entry) && entry > 0) drawing.start.price = entry;
+        if (Number.isFinite(tp) && tp > 0) { drawing.tpPrice = tp; drawing.end.price = tp; }
+        if (Number.isFinite(sl) && sl > 0) drawing.slPrice = sl;
+        if (Number.isFinite(risk) && risk > 0) drawing.riskAmt = risk;
+        const norm = chart.normalizePositionDrawing(drawing);
+        if (typeof saveDrawingsForChart === 'function') saveDrawingsForChart(chart);
+        chart.render();
+        closeDrawingEditModal();
+        if (typeof window.__executePositionDrawingOrder === 'function') {
+          window.__executePositionDrawingOrder(chart, norm.isLong ? 'LONG' : 'SHORT', norm.entry, norm.slPrice, norm.tpPrice, norm.qty);
+        }
+      });
+      if (deForm) {
+        deForm.addEventListener('submit', (e) => {
+          e.preventDefault();
+          if (!editingDrawingState) return;
+          const { chart, drawing } = editingDrawingState;
+          if (drawing.type === 'sticker') {
+            const em = (document.getElementById('deTextInput')?.value || '').trim();
+            if (em) drawing.emoji = em;
+          } else if (document.getElementById('deTextGroup')?.style.display !== 'none') {
+            const txt = (document.getElementById('deTextInput')?.value || '').trim();
+            if (txt) drawing.text = txt;
+          }
+          if (drawing.type === 'long' || drawing.type === 'short') {
+            const entry = parseFloat(document.getElementById('deEntryInput')?.value);
+            const tp = parseFloat(document.getElementById('deTpInput')?.value);
+            const sl = parseFloat(document.getElementById('deSlInput')?.value);
+            const risk = parseFloat(document.getElementById('deRiskInput')?.value);
+            if (Number.isFinite(entry) && entry > 0) drawing.start.price = entry;
+            if (Number.isFinite(tp) && tp > 0) { drawing.tpPrice = tp; drawing.end.price = tp; }
+            if (Number.isFinite(sl) && sl > 0) drawing.slPrice = sl;
+            if (Number.isFinite(risk) && risk > 0) drawing.riskAmt = risk;
+            chart.normalizePositionDrawing(drawing);
+          } else if (drawing.type === 'hline') {
+            const p = parseFloat(document.getElementById('dePointPrice')?.value);
+            if (Number.isFinite(p) && p > 0) drawing.price = p;
+          } else if (drawing.point) {
+            const p = parseFloat(document.getElementById('dePointPrice')?.value);
+            if (Number.isFinite(p) && p > 0) drawing.point.price = p;
+          } else if (drawing.start && drawing.end) {
+            const sp = parseFloat(document.getElementById('deStartPrice')?.value);
+            const ep = parseFloat(document.getElementById('deEndPrice')?.value);
+            if (Number.isFinite(sp) && sp > 0) drawing.start.price = sp;
+            if (Number.isFinite(ep) && ep > 0) drawing.end.price = ep;
+          }
+          if (document.getElementById('deStyleGroup')?.style.display !== 'none') {
+            drawing.color = document.getElementById('deColorInput')?.value || drawing.color;
+            drawing.lineWidth = parseInt(document.getElementById('deWidthInput')?.value || '2', 10) || 2;
+            drawing.lineStyle = document.getElementById('deLineStyleInput')?.value || 'solid';
+          }
+          if (typeof saveDrawingsForChart === 'function') saveDrawingsForChart(chart);
+          chart.render();
+          closeDrawingEditModal();
+        });
+      }
+
       window.addEventListener('click', (e) => {
         if (!e.target.closest('#chartContextMenu')) closeChartContextMenu();
       });
@@ -26428,6 +27672,19 @@ sell = crossunder(ema9, ema21);
           });
         }
       };
+
+      bindCtx('ctxEditDrawing', (st) => {
+        if (st && st.chart && st.hitDrawing) openDrawingEditModal(st.chart, st.hitDrawing);
+      });
+
+      bindCtx('ctxExecutePosOrder', (st) => {
+        if (!st || !st.chart || !st.posDrawing || typeof st.chart.normalizePositionDrawing !== 'function') return;
+        const norm = st.chart.normalizePositionDrawing(st.posDrawing);
+        const side = norm.isLong ? 'LONG' : 'SHORT';
+        if (typeof window.__executePositionDrawingOrder === 'function') {
+          window.__executePositionDrawingOrder(st.chart, side, norm.entry, norm.slPrice, norm.tpPrice, norm.qty);
+        }
+      });
 
       bindCtx('ctxAddAlert', (st) => {
         openAlertsModal();
@@ -27606,8 +28863,8 @@ sell = crossunder(ema9, ema21);
 
         if (!isSilentPoll) {
           loadDrawingsForChart(chart);
-          chart.rebindDrawings();
         }
+        chart.rebindDrawings();
         chart.render();
 
         const lastCandle = candles[candles.length - 1];
@@ -32631,13 +33888,14 @@ sell = crossunder(ema9, ema21);
       const curPrice = last ? last[4] : 100;
 
       // Check if chart has an active long or short drawing
-      const dLong = (chart.drawings || []).find(d => d.type === 'long' || d.type === 'short');
-      if (dLong && dLong.start && dLong.end) {
-        document.getElementById('calcEntryPrice').value = dLong.start.price.toFixed(4);
-        document.getElementById('calcTargetPrice').value = dLong.end.price.toFixed(4);
-        const diff = Math.abs(dLong.end.price - dLong.start.price);
-        const sl = dLong.type === 'long' ? (dLong.start.price - diff / 2) : (dLong.start.price + diff / 2);
-        document.getElementById('calcStopPrice').value = sl.toFixed(4);
+      const dLong = (chart.selectedDrawing && (chart.selectedDrawing.type === 'long' || chart.selectedDrawing.type === 'short'))
+        ? chart.selectedDrawing
+        : (chart.drawings || []).slice().reverse().find(d => d.type === 'long' || d.type === 'short');
+      if (dLong && dLong.start && typeof chart.normalizePositionDrawing === 'function') {
+        const norm = chart.normalizePositionDrawing(dLong);
+        document.getElementById('calcEntryPrice').value = norm.entry.toFixed(4);
+        document.getElementById('calcTargetPrice').value = norm.tpPrice.toFixed(4);
+        document.getElementById('calcStopPrice').value = norm.slPrice.toFixed(4);
       } else {
         document.getElementById('calcEntryPrice').value = curPrice;
         document.getElementById('calcStopPrice').value = (curPrice * 0.985).toFixed(4);
@@ -34283,6 +35541,46 @@ sell = crossunder(ema9, ema21);
       if (rawUser) currentAuthUser = JSON.parse(rawUser);
     } catch (e) {}
     let googleGsiInitialized = false;
+    let paymentConfigState = {
+      mode: 'manual_upi',
+      upiId: '7764862715@ibl',
+      payeeName: 'ChartPhisher Pro',
+      bankLabel: 'India Post Payment Bank - 1007',
+      qrUrl: '/upi-qr.png'
+    };
+    let manualUpiForceVisible = false;
+
+    function syncManualUpiBoxUI() {
+      const box = document.getElementById('manualUpiPayBox');
+      if (!box) return;
+      const isPro = isProUnlocked();
+      const show = paymentConfigState.mode === 'manual_upi' && (!isPro || manualUpiForceVisible);
+      box.style.display = show ? 'block' : 'none';
+      const isAnnual = document.getElementById('proBillingSelect')?.value === '199900';
+      const amtNum = isAnnual ? 1999 : 499;
+      const amtLabel = isAnnual ? '₹1,999' : '₹499';
+      const planLabel = isAnnual ? 'Pro Annual · ₹1,999' : 'Pro Monthly · ₹499';
+      const pill = document.getElementById('manualUpiPlanPill');
+      if (pill) pill.textContent = planLabel;
+      const amtTxt = document.getElementById('manualUpiAmountText');
+      if (amtTxt) amtTxt.textContent = amtLabel;
+      const idEl = document.getElementById('manualUpiIdText');
+      if (idEl) idEl.textContent = paymentConfigState.upiId;
+      const upiLink = document.getElementById('btnOpenUpiIntent');
+      if (upiLink) {
+        upiLink.href = `upi://pay?pa=${encodeURIComponent(paymentConfigState.upiId)}&pn=${encodeURIComponent(paymentConfigState.payeeName)}&am=${amtNum}&cu=INR&tn=${encodeURIComponent('ChartPhisher Pro')}`;
+      }
+      const waLink = document.getElementById('btnSendWhatsappProof');
+      if (waLink) {
+        const emailPart = (currentAuthUser && currentAuthUser.email) ? currentAuthUser.email : 'Not signed in yet';
+        const waMsg = [
+          `Hi, I paid ${amtLabel} for ChartPhisher Pro (${isAnnual ? 'Annual' : 'Monthly'}).`,
+          `Account Email: ${emailPart}`,
+          `Sending payment screenshot below.`
+        ].join('\n');
+        waLink.href = `https://wa.me/917764862715?text=${encodeURIComponent(waMsg)}`;
+      }
+    }
 
     function parseGoogleJwtPayload(token) {
       try {
@@ -34422,7 +35720,7 @@ sell = crossunder(ema9, ema21);
         if (cardPro) cardPro.classList.toggle('is-current', isPro);
         if (freeBtn) freeBtn.textContent = !isPro ? '✓ Active Standard Plan' : 'Switch to Free';
         const selAmt = document.getElementById('proBillingSelect')?.value === '199900' ? '₹1,999' : '₹499';
-        if (proBtn) proBtn.textContent = isPro ? '✓ Active Pro Plan' : `Pay ${selAmt} & Unlock Pro`;
+        if (proBtn) proBtn.textContent = isPro ? '✓ Active Pro Plan' : (paymentConfigState.mode === 'manual_upi' ? `Pay ${selAmt} via UPI QR` : `Pay ${selAmt} & Unlock Pro`);
       } else {
         if (pill) pill.classList.remove('is-signed-in');
         if (pillContent) pillContent.textContent = 'Sign In';
@@ -34432,8 +35730,9 @@ sell = crossunder(ema9, ema21);
         if (cardPro) cardPro.classList.toggle('is-current', isPro);
         if (freeBtn) freeBtn.textContent = isPro ? 'Switch to Free' : '✓ Active Standard Plan';
         const selAmt = document.getElementById('proBillingSelect')?.value === '199900' ? '₹1,999' : '₹499';
-        if (proBtn) proBtn.textContent = isPro ? '✓ Active Pro Plan' : `Pay ${selAmt} & Unlock Pro`;
+        if (proBtn) proBtn.textContent = isPro ? '✓ Active Pro Plan' : (paymentConfigState.mode === 'manual_upi' ? `Pay ${selAmt} via UPI QR` : `Pay ${selAmt} & Unlock Pro`);
       }
+      syncManualUpiBoxUI();
       syncProFeatureLocks();
       updateToolsLiveStats();
       updateCompareTopbarBadge();
@@ -34586,9 +35885,27 @@ sell = crossunder(ema9, ema21);
       }
     }
 
+    async function loadPaymentConfig() {
+      try {
+        const res = await fetch('/api/payment/config');
+        const data = await res.json().catch(() => ({}));
+        if (data && data.ok) {
+          paymentConfigState.mode = data.mode === 'razorpay' ? 'razorpay' : 'manual_upi';
+          if (data.manualUpi) {
+            if (data.manualUpi.upiId) paymentConfigState.upiId = data.manualUpi.upiId;
+            if (data.manualUpi.payeeName) paymentConfigState.payeeName = data.manualUpi.payeeName;
+            if (data.manualUpi.bankLabel) paymentConfigState.bankLabel = data.manualUpi.bankLabel;
+            if (data.manualUpi.qrUrl) paymentConfigState.qrUrl = data.manualUpi.qrUrl;
+          }
+          updateAuthUI();
+        }
+      } catch {}
+    }
+
     async function openAuthModal() {
       const modal = document.getElementById('authAccountModal');
       if (!modal) return;
+      loadPaymentConfig();
       updateAuthUI();
       modal.classList.add('open');
       if (!currentAuthUser) {
@@ -34776,7 +36093,28 @@ sell = crossunder(ema9, ema21);
     }
 
     document.getElementById('proBillingSelect')?.addEventListener('change', () => updateAuthUI());
-    document.getElementById('btnActivateProPlan')?.addEventListener('click', startRazorpayProCheckout);
+    document.getElementById('btnActivateProPlan')?.addEventListener('click', () => {
+      if (paymentConfigState.mode === 'manual_upi') {
+        manualUpiForceVisible = true;
+        syncManualUpiBoxUI();
+        const box = document.getElementById('manualUpiPayBox');
+        if (box) box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
+      startRazorpayProCheckout();
+    });
+    document.getElementById('btnCopyManualUpiId')?.addEventListener('click', () => {
+      const upiId = paymentConfigState.upiId || '7764862715@ibl';
+      navigator.clipboard?.writeText(upiId).then(() => {
+        const btn = document.getElementById('btnCopyManualUpiId');
+        if (btn) {
+          const prev = btn.textContent;
+          btn.textContent = 'Copied!';
+          setTimeout(() => { btn.textContent = prev; }, 1500);
+        }
+      }).catch(() => {});
+    });
+    loadPaymentConfig();
     document.getElementById('btnActivateFreePlan')?.addEventListener('click', () => {
       try { localStorage.removeItem('cp_pro_paid_v1'); } catch {}
       if (currentAuthUser) {
@@ -35350,38 +36688,102 @@ sell = crossunder(ema9, ema21);
     // FEATURE #8: TELEGRAM & DISCORD WEBHOOK ALERTS CONTROLLER
     // ========================================================
     const ALERT_WEBHOOKS_KEY = 'chartphisher_alert_webhooks';
+    let serverAlertCaps = { emailConfigured: false, telegramBotConfigured: false, telegramBotUsername: '', discordConfigured: false };
+    let tgPairPollTimer = null;
+
     function loadAlertWebhooks() {
       try {
         return JSON.parse(localStorage.getItem(ALERT_WEBHOOKS_KEY) || '{}') || {};
       } catch (e) { return {}; }
     }
 
+    function persistAlertWebhooks(cfg) {
+      try { localStorage.setItem(ALERT_WEBHOOKS_KEY, JSON.stringify(cfg)); } catch (e) {}
+      return cfg;
+    }
+
+    function syncOneClickAlertUI() {
+      const cfg = loadAlertWebhooks();
+      const pushBtn = document.getElementById('btnEnableBrowserPush');
+      const pushSub = document.getElementById('ocPushSub');
+      const pushBadge = document.getElementById('ocPushBadge');
+      const hasPush = ('Notification' in window) && Notification.permission === 'granted';
+      if (pushBtn) pushBtn.classList.toggle('connected', hasPush);
+      if (pushSub) pushSub.textContent = hasPush ? 'Desktop & mobile popup active' : '1-tap instant browser alert';
+      if (pushBadge) pushBadge.textContent = hasPush ? '✓ Active' : 'Enable';
+
+      const emailBtn = document.getElementById('btnOneClickEmail');
+      const emailSub = document.getElementById('ocEmailSub');
+      const emailBadge = document.getElementById('ocEmailBadge');
+      const authEmail = (typeof currentAuthUser !== 'undefined' && currentAuthUser && currentAuthUser.email) ? currentAuthUser.email : '';
+      const activeEmail = cfg.emailTo || authEmail || '';
+      const hasEmail = Boolean(cfg.emailTo);
+      if (emailBtn) emailBtn.classList.toggle('connected', hasEmail);
+      if (emailSub) emailSub.textContent = activeEmail ? activeEmail : 'Sign in with Google (1 click)';
+      if (emailBadge) emailBadge.textContent = hasEmail ? '✓ Linked' : (authEmail ? '1-Click' : 'Sign In');
+
+      const tgBtn = document.getElementById('btnOneClickTelegram');
+      const tgSub = document.getElementById('ocTgSub');
+      const tgBadge = document.getElementById('ocTgBadge');
+      const hasTg = Boolean((cfg.telegramChatId && (cfg.useManagedTelegram || cfg.telegramBotToken)));
+      if (tgBtn) tgBtn.classList.toggle('connected', hasTg);
+      if (tgSub) tgSub.textContent = hasTg ? (cfg.telegramLabel || `Chat ${cfg.telegramChatId}`) : (serverAlertCaps.telegramBotConfigured ? `@${serverAlertCaps.telegramBotUsername || 'Bot'} • tap Start` : '1-click pair or smart paste');
+      if (tgBadge) tgBadge.textContent = hasTg ? '✓ Paired' : 'Connect';
+
+      const dcBtn = document.getElementById('btnOneClickDiscord');
+      const dcSub = document.getElementById('ocDcSub');
+      const dcBadge = document.getElementById('ocDcBadge');
+      const hasDc = Boolean(cfg.discordWebhookUrl || cfg.useManagedDiscord);
+      if (dcBtn) dcBtn.classList.toggle('connected', hasDc);
+      if (dcSub) dcSub.textContent = hasDc ? (cfg.useManagedDiscord ? 'Server Discord channel linked' : 'Custom webhook connected') : (serverAlertCaps.discordConfigured ? '1-click default Discord link' : '1-click Smart Clipboard paste');
+      if (dcBadge) dcBadge.textContent = hasDc ? '✓ Linked' : (serverAlertCaps.discordConfigured ? '1-Click' : 'Paste');
+    }
+
+    async function refreshAlertCapabilities() {
+      try {
+        const res = await fetch('/api/alerts/capabilities');
+        if (res.ok) {
+          const d = await res.json();
+          if (d && d.ok) serverAlertCaps = d;
+        }
+      } catch {}
+      syncOneClickAlertUI();
+    }
+
     function populateWebhookInputs() {
       const cfg = loadAlertWebhooks();
+      const authEmail = (typeof currentAuthUser !== 'undefined' && currentAuthUser && currentAuthUser.email) ? currentAuthUser.email : '';
       const eInp = document.getElementById('whAlertEmail');
       const d = document.getElementById('whDiscordUrl');
       const t = document.getElementById('whTelegramToken');
       const c = document.getElementById('whTelegramChatId');
-      if (eInp) eInp.value = cfg.emailTo || '';
+      if (eInp) eInp.value = cfg.emailTo || authEmail || '';
       if (d) d.value = cfg.discordWebhookUrl || '';
       if (t) t.value = cfg.telegramBotToken || '';
       if (c) c.value = cfg.telegramChatId || '';
+      syncOneClickAlertUI();
     }
 
     function saveWebhookInputs() {
+      const prev = loadAlertWebhooks();
       const cfg = {
+        ...prev,
         emailTo: (document.getElementById('whAlertEmail')?.value || '').trim(),
         discordWebhookUrl: (document.getElementById('whDiscordUrl')?.value || '').trim(),
         telegramBotToken: (document.getElementById('whTelegramToken')?.value || '').trim(),
         telegramChatId: (document.getElementById('whTelegramChatId')?.value || '').trim()
       };
-      try { localStorage.setItem(ALERT_WEBHOOKS_KEY, JSON.stringify(cfg)); } catch (e) {}
+      if (cfg.discordWebhookUrl) cfg.useManagedDiscord = false;
+      if (cfg.telegramBotToken) cfg.useManagedTelegram = false;
+      persistAlertWebhooks(cfg);
+      syncOneClickAlertUI();
       return cfg;
     }
 
     async function dispatchAlertWebhook(title, message, explicitCfg = null) {
       const cfg = explicitCfg || loadAlertWebhooks();
-      if (!cfg.discordWebhookUrl && !(cfg.telegramBotToken && cfg.telegramChatId) && !cfg.emailTo) return { ok: false, skipped: true };
+      const hasAny = cfg.discordWebhookUrl || cfg.useManagedDiscord || (cfg.telegramChatId && (cfg.telegramBotToken || cfg.useManagedTelegram)) || cfg.emailTo;
+      if (!hasAny) return { ok: false, skipped: true };
       try {
         const res = await fetch('/api/alerts/webhook', {
           method: 'POST',
@@ -35394,6 +36796,10 @@ sell = crossunder(ema9, ema21);
       }
     }
 
+    document.getElementById('btnToggleManualWh')?.addEventListener('click', () => {
+      document.getElementById('whManualFields')?.classList.toggle('open');
+    });
+
     document.getElementById('btnEnableBrowserPush')?.addEventListener('click', async () => {
       const st = document.getElementById('whStatusText');
       if (!('Notification' in window)) {
@@ -35401,9 +36807,148 @@ sell = crossunder(ema9, ema21);
         return;
       }
       const perm = await Notification.requestPermission();
+      syncOneClickAlertUI();
       if (st) {
         st.style.color = perm === 'granted' ? '#34d399' : '#fbbf24';
-        st.textContent = perm === 'granted' ? '✓ Browser push notifications enabled' : `Permission: ${perm}`;
+        st.textContent = perm === 'granted' ? '✓ 1-Click Browser Push enabled!' : `Permission: ${perm}`;
+      }
+    });
+
+    document.getElementById('btnOneClickEmail')?.addEventListener('click', () => {
+      const st = document.getElementById('whStatusText');
+      const authEmail = (typeof currentAuthUser !== 'undefined' && currentAuthUser && currentAuthUser.email) ? currentAuthUser.email : '';
+      const typedEmail = (document.getElementById('whAlertEmail')?.value || '').trim();
+      const targetEmail = authEmail || typedEmail;
+      if (!targetEmail) {
+        if (typeof openAuthModal === 'function') openAuthModal();
+        else document.getElementById('btnOpenAuthModal')?.click();
+        if (st) { st.style.color = '#38bdf8'; st.textContent = 'Sign in with Google once to link email automatically.'; }
+        return;
+      }
+      const cfg = { ...loadAlertWebhooks(), emailTo: targetEmail };
+      persistAlertWebhooks(cfg);
+      const eInp = document.getElementById('whAlertEmail');
+      if (eInp) eInp.value = targetEmail;
+      syncOneClickAlertUI();
+      if (st) { st.style.color = '#34d399'; st.textContent = `✓ Email alerts linked to ${targetEmail}`; }
+    });
+
+    document.getElementById('btnOneClickTelegram')?.addEventListener('click', async () => {
+      const st = document.getElementById('whStatusText');
+      if (tgPairPollTimer) { clearInterval(tgPairPollTimer); tgPairPollTimer = null; }
+      if (st) { st.style.color = '#38bdf8'; st.textContent = 'Starting 1-click Telegram connect...'; }
+      try {
+        const res = await fetch('/api/alerts/telegram/pair');
+        const data = await res.json();
+        if (data && data.ok && data.deepLink) {
+          window.open(data.deepLink, '_blank', 'noopener');
+          if (st) { st.style.color = '#fbbf24'; st.textContent = `Tap START in Telegram (@${data.botUsername})... waiting for pair`; }
+          let tries = 0;
+          tgPairPollTimer = setInterval(async () => {
+            tries++;
+            if (tries > 30) {
+              clearInterval(tgPairPollTimer); tgPairPollTimer = null;
+              if (st) { st.style.color = '#94a3b8'; st.textContent = 'Telegram pair timed out — click Connect again after tapping Start.'; }
+              return;
+            }
+            try {
+              const pRes = await fetch('/api/alerts/telegram/poll?code=' + encodeURIComponent(data.code));
+              const pData = await pRes.json();
+              if (pData && pData.ok && pData.connected && pData.chatId) {
+                clearInterval(tgPairPollTimer); tgPairPollTimer = null;
+                const cfg = {
+                  ...loadAlertWebhooks(),
+                  telegramChatId: pData.chatId,
+                  telegramLabel: pData.label || pData.chatId,
+                  useManagedTelegram: true
+                };
+                persistAlertWebhooks(cfg);
+                populateWebhookInputs();
+                if (st) { st.style.color = '#34d399'; st.textContent = `✓ Telegram connected (${cfg.telegramLabel}) — zero typing!`; }
+              }
+            } catch {}
+          }, 2000);
+          return;
+        }
+        // Fallback when global TELEGRAM_BOT_TOKEN is not in .env: auto-paste token or auto-detect chat ID
+        let clipText = '';
+        if (navigator.clipboard && navigator.clipboard.readText) {
+          try { clipText = (await navigator.clipboard.readText()).trim(); } catch {}
+        }
+        if (/^\d{6,}:[A-Za-z0-9_-]{20,}$/.test(clipText)) {
+          const tInp = document.getElementById('whTelegramToken');
+          if (tInp) tInp.value = clipText;
+          const dRes = await fetch('/api/alerts/telegram/detect', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ telegramBotToken: clipText })
+          });
+          const dData = await dRes.json();
+          if (dData && dData.ok && dData.chatId) {
+            const cfg = { ...loadAlertWebhooks(), telegramBotToken: clipText, telegramChatId: dData.chatId, telegramLabel: dData.label, useManagedTelegram: false };
+            persistAlertWebhooks(cfg);
+            populateWebhookInputs();
+            if (st) { st.style.color = '#34d399'; st.textContent = `✓ Auto-paired Telegram bot & Chat (${dData.label})!`; }
+            return;
+          }
+        }
+        document.getElementById('whManualFields')?.classList.add('open');
+        if (st) { st.style.color = '#fbbf24'; st.textContent = data.error || 'Set TELEGRAM_BOT_TOKEN in .env for global 1-click Start, or paste token.'; }
+      } catch (err) {
+        if (st) { st.style.color = '#f87171'; st.textContent = err.message; }
+      }
+    });
+
+    document.getElementById('btnOneClickDiscord')?.addEventListener('click', async () => {
+      const st = document.getElementById('whStatusText');
+      if (serverAlertCaps.discordConfigured) {
+        const cfg = { ...loadAlertWebhooks(), useManagedDiscord: true };
+        persistAlertWebhooks(cfg);
+        syncOneClickAlertUI();
+        if (st) { st.style.color = '#34d399'; st.textContent = '✓ Discord alerts connected in 1 click!'; }
+        return;
+      }
+      let clipText = '';
+      if (navigator.clipboard && navigator.clipboard.readText) {
+        try { clipText = (await navigator.clipboard.readText()).trim(); } catch {}
+      }
+      if (/^https:\/\/(discord\.com|discordapp\.com)\/api\/webhooks\//i.test(clipText)) {
+        const cfg = { ...loadAlertWebhooks(), discordWebhookUrl: clipText, useManagedDiscord: false };
+        persistAlertWebhooks(cfg);
+        populateWebhookInputs();
+        if (st) { st.style.color = '#34d399'; st.textContent = '✓ Discord Webhook pasted & saved automatically!'; }
+        return;
+      }
+      if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clipText)) {
+        const cfg = { ...loadAlertWebhooks(), emailTo: clipText };
+        persistAlertWebhooks(cfg);
+        populateWebhookInputs();
+        if (st) { st.style.color = '#34d399'; st.textContent = `✓ Email (${clipText}) auto-pasted & saved!`; }
+        return;
+      }
+      document.getElementById('whManualFields')?.classList.add('open');
+      if (st) { st.style.color = '#fbbf24'; st.textContent = 'Copy a Discord Webhook URL first & click again, or paste in Manual Setup.'; }
+    });
+
+    document.getElementById('btnAutoDetectChatId')?.addEventListener('click', async () => {
+      const st = document.getElementById('whStatusText');
+      const token = (document.getElementById('whTelegramToken')?.value || '').trim();
+      if (st) { st.style.color = '#94a3b8'; st.textContent = 'Detecting Telegram Chat ID...'; }
+      try {
+        const r = await fetch('/api/alerts/telegram/detect', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ telegramBotToken: token })
+        });
+        const d = await r.json();
+        if (r.ok && d.ok && d.chatId) {
+          const cInp = document.getElementById('whTelegramChatId');
+          if (cInp) cInp.value = d.chatId;
+          saveWebhookInputs();
+          if (st) { st.style.color = '#34d399'; st.textContent = `✓ Auto-detected Chat ID (${d.label})`; }
+        } else {
+          if (st) { st.style.color = '#f87171'; st.textContent = d.error || 'Could not detect Chat ID'; }
+        }
+      } catch (err) {
+        if (st) { st.style.color = '#f87171'; st.textContent = err.message; }
       }
     });
 
@@ -35411,7 +36956,7 @@ sell = crossunder(ema9, ema21);
       const cfg = saveWebhookInputs();
       const st = document.getElementById('whStatusText');
       if (!cfg.emailTo) {
-        if (st) { st.style.color = '#f87171'; st.textContent = 'Enter an email address first.'; }
+        if (st) { st.style.color = '#f87171'; st.textContent = 'Click Google Email above (or enter email in Manual Setup).'; }
         return;
       }
       if (st) { st.style.color = '#94a3b8'; st.textContent = 'Sending test email...'; }
@@ -35436,6 +36981,7 @@ sell = crossunder(ema9, ema21);
       if (!panel) return;
       populateWebhookInputs();
       panel.classList.toggle('open');
+      if (panel.classList.contains('open')) refreshAlertCapabilities();
     });
 
     document.getElementById('btnSaveWebhooks')?.addEventListener('click', () => {
@@ -35455,7 +37001,7 @@ sell = crossunder(ema9, ema21);
           st.textContent = '✓ Sent via: ' + (resp.sent || []).join(', ');
         } else {
           st.style.color = '#f87171';
-          st.textContent = resp.error || 'Could not send test alert';
+          st.textContent = resp.error || 'Connect at least 1 channel above first';
         }
       }
     });
@@ -36265,10 +37811,10 @@ sell = crossunder(ema9, ema21);
               drawCircleBtn(badgeX - 40, yEntry, 10, mainCol, mainCol, 'close_init', globalIdx, false);
             }
             if (!hasSL && !isDraggingThis) {
-              drawBracketTag(anchorCenterX - 38, yEntry - 23, '#64748b', 'SL', true, 'add_sl', globalIdx, true);
+              drawBracketTag(anchorCenterX - 38, displayIsLong ? (yEntry + 23) : (yEntry - 23), '#64748b', 'SL', true, 'add_sl', globalIdx, true);
             }
             if (!hasTP && !isDraggingThis) {
-              drawBracketTag(anchorCenterX - 38, yEntry + 23, '#64748b', 'TP', true, 'add_tp', globalIdx, true);
+              drawBracketTag(anchorCenterX - 38, displayIsLong ? (yEntry - 23) : (yEntry + 23), '#64748b', 'TP', true, 'add_tp', globalIdx, true);
             }
           }
         });
@@ -36466,6 +38012,80 @@ sell = crossunder(ema9, ema21);
             if (isOpen && ch) window.__syncQuickTradePrices(ch.symbol, getActiveBracketPrice(ch.symbol, ch));
           });
         }
+        window.__resolveDirectionalBrackets = (side, entry, rawSl, rawTp, chart, autoFallback = true) => {
+          const isLong = side === 'LONG' || side === 'BUY';
+          if (!Number.isFinite(entry) || entry <= 0) return { sl: null, tp: null };
+          const dec = entry < 10 ? 4 : 2;
+          const rnd = (v) => Number(Math.max(1e-8, v).toFixed(dec));
+          const hasSlIn = Number.isFinite(rawSl) && rawSl > 0;
+          const hasTpIn = Number.isFinite(rawTp) && rawTp > 0;
+          let sl = null, tp = null;
+
+          if (hasSlIn || hasTpIn) {
+            if (hasSlIn) {
+              const dist = Math.abs(entry - rawSl) || entry * 0.015;
+              sl = isLong ? (rawSl < entry ? rawSl : entry - dist) : (rawSl > entry ? rawSl : entry + dist);
+            }
+            if (hasTpIn) {
+              const dist = Math.abs(rawTp - entry) || entry * 0.03;
+              tp = isLong ? (rawTp > entry ? rawTp : entry + dist) : (rawTp < entry ? rawTp : entry - dist);
+            }
+          } else if (autoFallback) {
+            const wantType = isLong ? 'long' : 'short';
+            const sel = chart && chart.selectedDrawing && chart.selectedDrawing.type === wantType ? chart.selectedDrawing : null;
+            const list = (chart && Array.isArray(chart.drawings)) ? chart.drawings : [];
+            const match = sel || [...list].reverse().find(d => d && d.type === wantType);
+            if (match && typeof chart.normalizePositionDrawing === 'function') {
+              const norm = chart.normalizePositionDrawing(match);
+              if (isLong ? (norm.slPrice < entry && entry < norm.tpPrice) : (norm.tpPrice < entry && entry < norm.slPrice)) {
+                sl = norm.slPrice;
+                tp = norm.tpPrice;
+              } else {
+                const riskPct = Math.max(0.002, Math.abs(norm.entry - norm.slPrice) / Math.max(1e-9, norm.entry));
+                const rewPct = Math.max(0.004, Math.abs(norm.tpPrice - norm.entry) / Math.max(1e-9, norm.entry));
+                sl = isLong ? entry * (1 - riskPct) : entry * (1 + riskPct);
+                tp = isLong ? entry * (1 + rewPct) : entry * (1 - rewPct);
+              }
+            } else {
+              const visSpan = (chart && Number.isFinite(chart.maxT) && Number.isFinite(chart.minT) && entry > 0)
+                ? ((chart.maxT - chart.minT) / entry)
+                : 0.04;
+              const baseRiskPct = Math.max(0.0025, Math.min(0.015, visSpan * 0.16));
+              sl = isLong ? entry * (1 - baseRiskPct) : entry * (1 + baseRiskPct);
+              tp = isLong ? entry * (1 + baseRiskPct * 2) : entry * (1 - baseRiskPct * 2);
+            }
+          }
+          return {
+            sl: sl !== null ? rnd(sl) : null,
+            tp: tp !== null ? rnd(tp) : null
+          };
+        };
+
+        window.__executePositionDrawingOrder = (chart, side, entry, sl, tp, qtyVal) => {
+          const sym = (chart && chart.symbol) || 'BTCUSDT';
+          const cur = getActiveBracketPrice(sym, chart);
+          const qty = Math.max(0.001, Number.isFinite(qtyVal) && qtyVal > 0 ? Number(qtyVal.toFixed(4)) : (parseFloat(document.getElementById('paperQtyInput')?.value) || 1));
+          const dec = entry < 10 ? 4 : 2;
+          const rSl = Number(sl.toFixed(dec));
+          const rTp = Number(tp.toFixed(dec));
+          const rEnt = Number(entry.toFixed(dec));
+          const isNearMarket = Number.isFinite(cur) && cur > 0 && Math.abs(rEnt - cur) <= cur * 0.003;
+          if (isReplayTrading()) {
+            app.replay.positions = app.replay.positions || [];
+            app.replay.positions.push({ sym, side, qty, entry: isNearMarket ? cur : rEnt, sl: rSl, tp: rTp });
+          } else if (isNearMarket) {
+            paperState.positions.push({ sym, side, qty, entry: cur, sl: rSl, tp: rTp });
+            savePaper(); renderPaperUI();
+          } else {
+            paperState.orders.push({ sym, side: side === 'LONG' ? 'BUY' : 'SELL', qty, price: rEnt, sl: rSl, tp: rTp });
+            savePaper(); renderPaperUI();
+          }
+          app.charts.forEach(c => c.render());
+          if (typeof showBrokerToast === 'function') {
+            showBrokerToast(`${side} ${qty} ${formatDisplaySymbol(sym)} @ ${formatPrice(isNearMarket ? cur : rEnt, sym)} | SL ${formatPrice(rSl, sym)} • TP ${formatPrice(rTp, sym)}`);
+          }
+        };
+
         const placeQuickOrder = (side) => {
           if (isReplayTrading() && typeof window.__enterReplaySide === 'function') {
             window.__enterReplaySide(side);
@@ -36475,9 +38095,12 @@ sell = crossunder(ema9, ema21);
           const sym = (ch && ch.symbol) || 'BTCUSDT';
           const cur = getSymPrice(sym);
           const qty = Math.max(0.001, parseFloat(document.getElementById('qtQtyInput')?.value) || 1);
-          paperState.positions.push({ sym, side, qty, entry: cur, sl: null, tp: null });
+          const br = window.__resolveDirectionalBrackets(side, cur, null, null, ch, true);
+          paperState.positions.push({ sym, side, qty, entry: cur, sl: br.sl, tp: br.tp });
           savePaper(); renderPaperUI(); app.charts.forEach(c => c.render());
-          if (typeof showBrokerToast === 'function') showBrokerToast(`Quick ${side} ${qty} ${formatDisplaySymbol(sym)} @ ${formatPrice(cur, sym)}`);
+          if (typeof showBrokerToast === 'function') {
+            showBrokerToast(`Quick ${side} ${qty} ${formatDisplaySymbol(sym)} @ ${formatPrice(cur, sym)} (SL ${br.sl} / TP ${br.tp})`);
+          }
         };
         document.getElementById('btnQtBuy')?.addEventListener('click', () => placeQuickOrder('LONG'));
         document.getElementById('btnQtSell')?.addEventListener('click', () => placeQuickOrder('SHORT'));
@@ -36586,13 +38209,19 @@ sell = crossunder(ema9, ema21);
         const type = document.getElementById('paperOrderType')?.value || 'MARKET';
         const qty = Math.max(0.0001, parseFloat(document.getElementById('paperQtyInput')?.value) || 1);
         const lim = parseFloat(document.getElementById('paperLimitPriceInput')?.value);
-        const sl = parseFloat(document.getElementById('paperSlInput')?.value) || null;
-        const tp = parseFloat(document.getElementById('paperTpInput')?.value) || null;
+        const rawSl = parseFloat(document.getElementById('paperSlInput')?.value) || null;
+        const rawTp = parseFloat(document.getElementById('paperTpInput')?.value) || null;
+        const autoChk = document.getElementById('paperAutoBracketChk');
+        const autoFallback = !autoChk || autoChk.checked;
         const cur = getSymPrice(sym);
+        const refEntry = (type === 'LIMIT' && lim > 0) ? lim : cur;
+        const br = typeof window.__resolveDirectionalBrackets === 'function'
+          ? window.__resolveDirectionalBrackets(side, refEntry, rawSl, rawTp, ch, autoFallback)
+          : { sl: rawSl, tp: rawTp };
         if (type === 'LIMIT' && lim > 0) {
-          paperState.orders.push({ sym, side: side === 'LONG' ? 'BUY' : 'SELL', qty, price: lim, sl, tp });
+          paperState.orders.push({ sym, side: side === 'LONG' ? 'BUY' : 'SELL', qty, price: lim, sl: br.sl, tp: br.tp });
         } else {
-          paperState.positions.push({ sym, side, qty, entry: cur, sl, tp });
+          paperState.positions.push({ sym, side, qty, entry: cur, sl: br.sl, tp: br.tp });
         }
         savePaper(); renderPaperUI(); app.charts.forEach(c => c.render());
       };
