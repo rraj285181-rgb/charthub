@@ -106,8 +106,8 @@ function resampleCandles(candles, tfMs) {
   return { htfCandles, bucketStarts };
 }
 
-class BreakSignal {}
-class ContinueSignal {}
+class BreakSignal { }
+class ContinueSignal { }
 class ReturnSignal {
   constructor(value) { this.value = value; }
 }
@@ -209,8 +209,10 @@ function createStrategyEngine(initialCap = 10000, defaultQtyPct = 95, commission
   return {
     markUsed() { hasStrategyCalls = true; },
     isUsed() { return hasStrategyCalls; },
-    onBarStart(barIdx, candle) {
+    onBarStart(barIdx, candle, subPath = null) {
       const [, o, h, l, c] = candle;
+      const defaultPath = c >= o ? [o, l, h, c] : [o, h, l, c];
+      const path = (Array.isArray(subPath) && subPath.length >= 2) ? subPath : defaultPath;
       // 1. Check pending limit/stop entries
       for (let k = pendingEntries.length - 1; k >= 0; k--) {
         const ord = pendingEntries[k];
@@ -228,10 +230,8 @@ function createStrategyEngine(initialCap = 10000, defaultQtyPct = 95, commission
         }
       }
 
-      // 2. Check active exit rules (SL / TP / trailing) using realistic intrabar OHLC path:
-      // Green bar (c >= o): O -> L -> H -> C ; Red bar (c < o): O -> H -> L -> C
+      // 2. Check active exit rules (SL / TP / trailing) using true intrabar sub-bar path or OHLC path
       if (posSide && posQty > 0) {
-        const path = c >= o ? [o, l, h, c] : [o, h, l, c];
         maxFavPrice = posSide === 'long' ? Math.max(maxFavPrice, h) : Math.min(maxFavPrice, l);
         for (const [, rule] of exitRules.entries()) {
           if (rule.fromEntry && rule.fromEntry !== entryId) continue;
@@ -449,6 +449,30 @@ function executePineAST(ast, candles, options = {}) {
   }
 
   const stratEngine = createStrategyEngine(initialCap, defaultQtyPct, commissionPct, pyramiding, slippagePct);
+
+  // Pre-bucket optional 1m/intrabar candles per HTF parent bar for deep tick-level backtest execution
+  let intrabarPaths = null;
+  if (!options._isSubExpr && Array.isArray(options.intrabarCandles) && options.intrabarCandles.length > 0 && len > 0) {
+    intrabarPaths = new Array(len);
+    const subBars = [...options.intrabarCandles].filter(b => Array.isArray(b) && Number.isFinite(b[0]) && Number.isFinite(b[4])).sort((a, b) => a[0] - b[0]);
+    let sPtr = 0;
+    for (let bi = 0; bi < len; bi++) {
+      const startTs = candles[bi][0];
+      const nextTs = (bi + 1 < len) ? candles[bi + 1][0] : Infinity;
+      while (sPtr < subBars.length && subBars[sPtr][0] < startTs) sPtr++;
+      const pts = [];
+      let scan = sPtr;
+      while (scan < subBars.length && subBars[scan][0] < nextTs) {
+        const sb = subBars[scan];
+        pts.push(sb[1]);
+        if (sb[4] >= sb[1]) pts.push(sb[3], sb[2], sb[4]);
+        else pts.push(sb[2], sb[3], sb[4]);
+        scan++;
+      }
+      if (pts.length >= 2) intrabarPaths[bi] = pts;
+      sPtr = scan;
+    }
+  }
 
   let curBar = 0;
   const barCtx = {
@@ -1448,9 +1472,9 @@ function executePineAST(ast, candles, options = {}) {
 
         if (node.callee.type === 'MemberExpr') {
           if (node.callee.object.type === 'MemberExpr' &&
-              node.callee.object.object.type === 'Identifier' &&
-              node.callee.object.object.name === 'chart' &&
-              node.callee.object.prop === 'point') {
+            node.callee.object.object.type === 'Identifier' &&
+            node.callee.object.object.name === 'chart' &&
+            node.callee.object.prop === 'point') {
             const res = evalBuiltinNamespaceCall('chart_point', node.callee.prop, node, scope);
             if (res !== undefined) return res;
           }
@@ -1666,7 +1690,7 @@ function executePineAST(ast, candles, options = {}) {
     rootScope.vars = Object.create(null);
 
     if (!options._isSubExpr) {
-      stratEngine.onBarStart(curBar, candles[curBar]);
+      stratEngine.onBarStart(curBar, candles[curBar], intrabarPaths ? intrabarPaths[curBar] : null);
     }
     const barRes = evalBlock(ast, rootScope);
     if (options._isSubExpr) {

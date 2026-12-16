@@ -631,9 +631,10 @@
       updateAuthUI();
     });
 
-    // Pure native Google One Tap prompt on boot ONLY if user is NOT signed in
+    // Pure native Google One Tap prompt on boot ONLY if user is NOT signed in on an HTTPS origin
     function triggerGoogleOneTapOnBoot(attempt = 0) {
       if (currentAuthUser || localStorage.getItem(AUTH_USER_KEY)) return;
+      if (window.location.protocol !== 'https:') return;
       if (window.google && window.google.accounts && window.google.accounts.id) {
         try {
           if (!googleGsiInitialized) {
@@ -641,14 +642,14 @@
               client_id: CP_GOOGLE_CLIENT_ID,
               callback: handleGoogleCredentialResponse,
               auto_select: false,
-              use_fedcm_for_prompt: true,
+              use_fedcm_for_prompt: false,
               cancel_on_tap_outside: false
             });
             googleGsiInitialized = true;
           }
-          window.google.accounts.id.prompt();
+          window.google.accounts.id.prompt(() => {});
         } catch (e) {}
-      } else if (attempt < 12) {
+      } else if (attempt < 8) {
         setTimeout(() => triggerGoogleOneTapOnBoot(attempt + 1), 650);
       }
     }

@@ -1051,7 +1051,7 @@ export function createStatefulTa(barCtx) {
     vwap(callId, src) {
       const st = getState(callId, () => ({ cumPV: 0, cumV: 0, lastDay: null }));
       const ts = barCtx.time();
-      const dayKey = ts ? Math.floor(ts / 86400000) : null;
+      const dayKey = ts ? (ts > 1e11 ? Math.floor(ts / 86400000) : Math.floor(ts / 86400)) : null;
       if (dayKey !== null && st.lastDay !== null && dayKey !== st.lastDay) {
         st.cumPV = 0;
         st.cumV = 0;

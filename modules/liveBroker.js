@@ -67,7 +67,7 @@ export function initLiveBrokerUI({ getActiveSymbol, getLatestPrice, showToast })
   livePane.id = 'liveBrokerExecPane';
   livePane.style.display = 'none';
   livePane.innerHTML = `
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;padding:10px;border-radius:8px;background:#0a0e17;border:1px solid #1e2330;">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;padding:10px;border-radius:8px;background:#060709;border:1px solid #1e2330;">
       <div>
         <label style="font-size:10px;color:#94a3b8;font-weight:700;">SELECT BROKER</label>
         <select class="alert-select" id="lbBrokerSelect" style="width:100%;margin-top:3px;">
@@ -93,7 +93,7 @@ export function initLiveBrokerUI({ getActiveSymbol, getLatestPrice, showToast })
     </div>
 
     <div id="lbAccountBox" style="display:none;">
-      <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-radius:7px;background:#0d1320;border:1px solid #1e293b;margin-bottom:10px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 10px;border-radius:7px;background:#060709;border:1px solid #1e293b;margin-bottom:10px;">
         <div>
           <span style="font-size:10.5px;color:#94a3b8;">AVAILABLE BALANCE</span>
           <div id="lbBalanceVal" style="font-size:15px;font-weight:800;color:#34d399;">--</div>

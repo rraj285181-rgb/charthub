@@ -16,6 +16,192 @@ export function isDrawingVisibleOnTimeframe(drawing, currentTimeframe) {
 }
 
 /**
+ * Resolves exact price of a horizontal or sloped line drawing at Unix timestamp `ts` (seconds).
+ */
+export function getDrawingPriceAtTime(drawing, ts) {
+  if (!drawing) return null;
+  if (drawing.type === 'hline' && Number.isFinite(Number(drawing.price))) {
+    return Number(drawing.price);
+  }
+  if ((drawing.type === 'hray' || drawing.type === 'priceLabel') && drawing.point && Number.isFinite(Number(drawing.point.price))) {
+    return Number(drawing.point.price);
+  }
+  if (drawing.start && drawing.end && Number.isFinite(Number(drawing.start.price)) && Number.isFinite(Number(drawing.end.price))) {
+    const t1 = Number(drawing.start.time);
+    const t2 = Number(drawing.end.time);
+    const p1 = Number(drawing.start.price);
+    const p2 = Number(drawing.end.price);
+    if (!Number.isFinite(t1) || !Number.isFinite(t2) || t1 === t2) return p2;
+    if (drawing.type === 'trendline') {
+      const loT = Math.min(t1, t2);
+      const hiT = Math.max(t1, t2);
+      if (ts < loT || ts > hiT) return null;
+    } else if (drawing.type === 'ray') {
+      if (t2 > t1 && ts < t1) return null;
+      if (t2 < t1 && ts > t1) return null;
+    }
+    return p1 + ((p2 - p1) * (ts - t1)) / (t2 - t1);
+  }
+  return null;
+}
+
+/**
+ * Computes Visible Range Volume Profile (VRVP) with POC & 70% Value Area (VAH/VAL).
+ */
+export function computeVisibleRangeVolumeProfile(candles, startIndex, endIndex, binCount = 28) {
+  if (!Array.isArray(candles) || candles.length === 0) return null;
+  const s = Math.max(0, startIndex || 0);
+  const e = Math.min(candles.length - 1, endIndex ?? (candles.length - 1));
+  if (e < s) return null;
+
+  let lo = Infinity;
+  let hi = -Infinity;
+  for (let i = s; i <= e; i++) {
+    const c = candles[i];
+    if (!c) continue;
+    if (c[3] < lo) lo = c[3];
+    if (c[2] > hi) hi = c[2];
+  }
+  if (!Number.isFinite(lo) || !Number.isFinite(hi) || hi <= lo) return null;
+
+  const bins = Math.max(8, Math.min(60, binCount));
+  const stepPrice = (hi - lo) / bins;
+  const rows = Array.from({ length: bins }, (_, idx) => ({
+    idx,
+    low: lo + idx * stepPrice,
+    high: lo + (idx + 1) * stepPrice,
+    mid: lo + (idx + 0.5) * stepPrice,
+    buyVol: 0,
+    sellVol: 0,
+    totalVol: 0
+  }));
+
+  let grandTotal = 0;
+  for (let i = s; i <= e; i++) {
+    const c = candles[i];
+    if (!c) continue;
+    const [, o, ch, cl, cc, rawVol] = c;
+    const vol = Math.max(0, Number(rawVol) || Math.abs(cc - o) * 10 || 1);
+    if (vol <= 0) continue;
+    const bStart = Math.max(0, Math.min(bins - 1, Math.floor((cl - lo) / stepPrice)));
+    const bEnd = Math.max(0, Math.min(bins - 1, Math.floor((ch - lo) / stepPrice)));
+    const span = (bEnd - bStart) + 1;
+    const perBin = vol / span;
+    const isUp = cc >= o;
+    for (let b = bStart; b <= bEnd; b++) {
+      if (isUp) rows[b].buyVol += perBin;
+      else rows[b].sellVol += perBin;
+      rows[b].totalVol += perBin;
+    }
+    grandTotal += vol;
+  }
+
+  let pocIdx = 0;
+  let maxVol = 0;
+  for (let i = 0; i < bins; i++) {
+    if (rows[i].totalVol > maxVol) {
+      maxVol = rows[i].totalVol;
+      pocIdx = i;
+    }
+  }
+  if (maxVol <= 0) return null;
+
+  // Expand 70% Value Area outward from POC
+  const targetVaVol = grandTotal * 0.7;
+  let accVa = rows[pocIdx].totalVol;
+  let vaLowIdx = pocIdx;
+  let vaHighIdx = pocIdx;
+  while (accVa < targetVaVol && (vaLowIdx > 0 || vaHighIdx < bins - 1)) {
+    const downVol = vaLowIdx > 0 ? rows[vaLowIdx - 1].totalVol : -1;
+    const upVol = vaHighIdx < bins - 1 ? rows[vaHighIdx + 1].totalVol : -1;
+    if (upVol >= downVol && vaHighIdx < bins - 1) {
+      vaHighIdx++;
+      accVa += rows[vaHighIdx].totalVol;
+    } else if (vaLowIdx > 0) {
+      vaLowIdx--;
+      accVa += rows[vaLowIdx].totalVol;
+    } else {
+      break;
+    }
+  }
+
+  return {
+    rows,
+    maxVol,
+    pocPrice: rows[pocIdx].mid,
+    pocIdx,
+    vahPrice: rows[vaHighIdx].high,
+    valPrice: rows[vaLowIdx].low,
+    vaLowIdx,
+    vaHighIdx
+  };
+}
+
+export function renderVisibleRangeVolumeProfile(chart, ctx, candles, startIndex, endIndex, chartW, chartH) {
+  const prof = computeVisibleRangeVolumeProfile(candles, startIndex, endIndex, 30);
+  if (!prof || !chart || typeof chart.priceToY !== 'function') return;
+
+  const maxBarW = Math.max(28, Math.min(110, chartW * 0.16));
+  const rightEdge = chartW;
+
+  ctx.save();
+  for (const r of prof.rows) {
+    const yTop = chart.priceToY(r.high);
+    const yBot = chart.priceToY(r.low);
+    const barH = Math.max(1.5, Math.abs(yBot - yTop) - 1);
+    const y = Math.min(yTop, yBot);
+    if (y > chartH || y + barH < 0) continue;
+
+    const totalW = (r.totalVol / prof.maxVol) * maxBarW;
+    const buyW = r.totalVol > 0 ? (r.buyVol / r.totalVol) * totalW : 0;
+    const sellW = Math.max(0, totalW - buyW);
+    const inVA = r.idx >= prof.vaLowIdx && r.idx <= prof.vaHighIdx;
+    const alpha = inVA ? 0.42 : 0.18;
+
+    ctx.fillStyle = `rgba(16, 185, 129, ${alpha})`;
+    ctx.fillRect(rightEdge - totalW, y, buyW, barH);
+    ctx.fillStyle = `rgba(244, 63, 94, ${alpha})`;
+    ctx.fillRect(rightEdge - sellW, y, sellW, barH);
+  }
+
+  // POC line
+  const pocY = Math.round(chart.priceToY(prof.pocPrice));
+  if (pocY >= 6 && pocY <= chartH - 6) {
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([5, 3]);
+    ctx.beginPath();
+    ctx.moveTo(0, pocY);
+    ctx.lineTo(rightEdge, pocY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#fbbf24';
+    ctx.font = 'bold 9.5px monospace';
+    ctx.textAlign = 'right';
+    ctx.fillText('POC', rightEdge - maxBarW - 6, pocY - 3);
+  }
+
+  // VAH / VAL dashed boundaries
+  ctx.strokeStyle = 'rgba(56, 189, 248, 0.55)';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([2, 4]);
+  for (const [lbl, px] of [['VAH', prof.vahPrice], ['VAL', prof.valPrice]]) {
+    const vy = Math.round(chart.priceToY(px));
+    if (vy >= 8 && vy <= chartH - 8) {
+      ctx.beginPath();
+      ctx.moveTo(rightEdge - maxBarW - 35, vy);
+      ctx.lineTo(rightEdge, vy);
+      ctx.stroke();
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = '9px monospace';
+      ctx.textAlign = 'right';
+      ctx.fillText(lbl, rightEdge - maxBarW - 6, vy - 2);
+    }
+  }
+  ctx.restore();
+}
+
+/**
  * Renders estimated Intrabar Footprint (Buy/Sell Volume Delta & POC bar) onto main price canvas
  * when candles lack L2 tick data, giving orderflow intuition directly on OHLCV bars.
  */
@@ -110,7 +296,7 @@ export function initObjectTreeUI({ getActiveChart, onChanged }) {
     Object.entries(indLabels).forEach(([k, lbl]) => {
       if (ch.indicators && ch.indicators[k]) {
         rows.push(`
-          <div style="display:flex;align-items:center;justify-content:space-between;padding:7px 10px;border-bottom:1px solid #1a2030;background:#0c111b;">
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:7px 10px;border-bottom:1px solid #1a2030;background:#060709;">
             <div>
               <span style="font-size:11px;color:#38bdf8;font-weight:700;">IND</span>
               <span style="font-size:12px;color:#e2e8f0;margin-left:6px;">${esc(lbl)}</span>
@@ -125,7 +311,7 @@ export function initObjectTreeUI({ getActiveChart, onChanged }) {
       ch.proIndicators.forEach((pid) => {
         const name = (window.PRO_IND_MAP && window.PRO_IND_MAP[pid]?.name) || pid;
         rows.push(`
-          <div style="display:flex;align-items:center;justify-content:space-between;padding:7px 10px;border-bottom:1px solid #1a2030;background:#0c111b;">
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:7px 10px;border-bottom:1px solid #1a2030;background:#060709;">
             <div>
               <span style="font-size:11px;color:#a855f7;font-weight:700;">PRO</span>
               <span style="font-size:12px;color:#e2e8f0;margin-left:6px;">${esc(name)}</span>
@@ -138,7 +324,7 @@ export function initObjectTreeUI({ getActiveChart, onChanged }) {
 
     if (ch.customPlot) {
       rows.push(`
-        <div style="display:flex;align-items:center;justify-content:space-between;padding:7px 10px;border-bottom:1px solid #1a2030;background:#0c111b;">
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:7px 10px;border-bottom:1px solid #1a2030;background:#060709;">
           <div>
             <span style="font-size:11px;color:#10b981;font-weight:700;">SCRIPT</span>
             <span style="font-size:12px;color:#e2e8f0;margin-left:6px;">${esc(ch.customPlot.title || 'Candora Formula')}</span>
@@ -156,14 +342,16 @@ export function initObjectTreeUI({ getActiveChart, onChanged }) {
       const meta = (typeof window.TV_TOOL_MAP !== 'undefined' && window.TV_TOOL_MAP[d.type]) || null;
       const lbl = (meta && meta.name) || (d.type || 'Drawing').toUpperCase();
       const visLabel = Array.isArray(d.visibleTfs) ? d.visibleTfs.join(',') : (d.visibleTfs && d.visibleTfs !== 'all' ? d.visibleTfs : 'All TFs');
+      const alertCapable = ['hline', 'hray', 'trendline', 'ray', 'extline'].includes(d.type);
       rows.push(`
         <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;padding:7px 10px;border-bottom:1px solid #1a2030;opacity:${d.hidden ? '0.5' : '1'};">
           <div style="min-width:0;">
             <span style="font-size:10px;color:#fbbf24;font-weight:700;">DRAW</span>
             <span style="font-size:12px;color:#e2e8f0;margin-left:6px;">${esc(lbl)}</span>
-            <span style="font-size:10px;color:#64748b;margin-left:6px;">[${esc(visLabel)}]</span>
+            <button type="button" class="alert-mini-btn" data-ot-tf="${i}" title="Cycle Timeframe Visibility" style="margin-left:6px;padding:1px 5px;font-size:10px;">[${esc(visLabel)}]</button>
           </div>
           <div style="display:flex;gap:4px;flex-shrink:0;">
+            ${alertCapable ? `<button type="button" class="alert-mini-btn" data-ot-alert="${i}" title="Toggle Price-Cross Alert" style="${d.alertEnabled ? 'color:#fbbf24;border-color:#fbbf24;' : ''}">🔔</button>` : ''}
             <button type="button" class="alert-mini-btn" data-ot-eye="${i}" title="Toggle Visibility">${d.hidden ? '🙈' : '👁'}</button>
             <button type="button" class="alert-mini-btn" data-ot-lock="${i}" title="Toggle Lock">${d.locked ? '🔒' : '🔓'}</button>
             <button type="button" class="alert-mini-btn" data-ot-up="${i}" title="Bring Forward" ${i === draws.length - 1 ? 'disabled' : ''}>↑</button>
@@ -195,6 +383,22 @@ export function initObjectTreeUI({ getActiveChart, onChanged }) {
     }));
     bodyEl.querySelectorAll('[data-ot-script]').forEach(btn => btn.addEventListener('click', () => {
       ch.customPlot = null;
+      notify();
+    }));
+    bodyEl.querySelectorAll('[data-ot-tf]').forEach(btn => btn.addEventListener('click', () => {
+      const d = draws[Number(btn.dataset.otTf)];
+      if (!d) return;
+      const order = ['all', 'intraday', 'swing', 'daily'];
+      const curKey = Array.isArray(d.visibleTfs) ? 'all' : (d.visibleTfs || 'all');
+      const next = order[(order.indexOf(curKey) + 1) % order.length];
+      d.visibleTfs = next;
+      notify();
+    }));
+    bodyEl.querySelectorAll('[data-ot-alert]').forEach(btn => btn.addEventListener('click', () => {
+      const d = draws[Number(btn.dataset.otAlert)];
+      if (!d) return;
+      d.alertEnabled = !d.alertEnabled;
+      d.alertLastTriggeredTs = null;
       notify();
     }));
     bodyEl.querySelectorAll('[data-ot-eye]').forEach(btn => btn.addEventListener('click', () => {

@@ -2,7 +2,7 @@ import { executePineV2, PINE_PRESETS_V2 } from '/modules/pineEngine.js';
 import { indicatorMathExports } from '/modules/indicatorMath.js';
 import { installIndicatorMemoization } from '/modules/indicatorCache.js';
 import { computeWorkerClient } from '/modules/workerClient.js';
-import { isDrawingVisibleOnTimeframe, renderFootprintOverlay, initObjectTreeUI } from '/modules/chartLayers.js';
+import { isDrawingVisibleOnTimeframe, renderFootprintOverlay, renderVisibleRangeVolumeProfile, getDrawingPriceAtTime, initObjectTreeUI } from '/modules/chartLayers.js';
 import { marketStream } from '/modules/marketStream.js';
 import { initLiveBrokerUI } from '/modules/liveBroker.js';
 
@@ -13,6 +13,8 @@ installIndicatorMemoization(window);
 window.computeWorkerClient = computeWorkerClient;
 window.isDrawingVisibleOnTimeframe = isDrawingVisibleOnTimeframe;
 window.renderFootprintOverlay = renderFootprintOverlay;
+window.renderVisibleRangeVolumeProfile = renderVisibleRangeVolumeProfile;
+window.getDrawingPriceAtTime = getDrawingPriceAtTime;
 window.redrawAllChartsForBroker = () => {
   if (typeof app !== 'undefined' && Array.isArray(app.charts)) {
     app.charts.forEach(c => { if (c && typeof c.render === 'function') c.render(); });
@@ -43,7 +45,7 @@ const pinePanel = document.getElementById('pineConsolePanel');
 if (pinePanel && !document.getElementById('pineStrategySummaryBar')) {
   const bar = document.createElement('div');
   bar.id = 'pineStrategySummaryBar';
-  bar.style.cssText = 'display:none;padding:6px 12px;background:#0a101d;border-bottom:1px solid #1e2330;font-size:11px;color:#cbd5e1;gap:14px;flex-wrap:wrap;align-items:center;';
+  bar.style.cssText = 'display:none;padding:6px 12px;background:#060709;border-bottom:1px solid #1e2330;font-size:11px;color:#cbd5e1;gap:14px;flex-wrap:wrap;align-items:center;';
   const editorEl = document.getElementById('pineScriptInput');
   if (editorEl && editorEl.parentNode) {
     editorEl.parentNode.insertBefore(bar, editorEl);

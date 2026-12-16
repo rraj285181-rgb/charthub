@@ -980,16 +980,56 @@
         savePaper(); renderPaperUI(); app.charts.forEach(c => c.render());
       };
 
+      const executeDomOrder = async (side, domPrice, orderType = 'LIMIT') => {
+        const ch = app.charts[app.activeChartIndex] || app.charts[0];
+        const sym = (ch && ch.symbol) || 'BTCUSDT';
+        const qty = Math.max(0.0001, parseFloat(document.getElementById('paperQtyInput')?.value) || 1);
+        const rawSl = parseFloat(document.getElementById('paperSlInput')?.value) || null;
+        const rawTp = parseFloat(document.getElementById('paperTpInput')?.value) || null;
+        const autoChk = document.getElementById('paperAutoBracketChk');
+        const autoFallback = !autoChk || autoChk.checked;
+        const br = typeof window.__resolveDirectionalBrackets === 'function'
+          ? window.__resolveDirectionalBrackets(side, domPrice, rawSl, rawTp, ch, autoFallback)
+          : { sl: rawSl, tp: rawTp };
+
+        if (window.__liveBrokerBridge && window.__liveBrokerBridge.isConnected()) {
+          return window.__liveBrokerBridge.placeBracketOrder({
+            symbol: sym,
+            side: side === 'LONG' ? 'BUY' : 'SELL',
+            qty,
+            entry: domPrice,
+            sl: br.sl,
+            tp: br.tp,
+            orderType
+          });
+        }
+
+        if (orderType === 'LIMIT') {
+          paperState.orders.push({ sym, side: side === 'LONG' ? 'BUY' : 'SELL', qty, price: domPrice, sl: br.sl, tp: br.tp });
+        } else {
+          paperState.positions.push({ sym, side, qty, entry: domPrice, sl: br.sl, tp: br.tp });
+        }
+        savePaper(); renderPaperUI(); app.charts.forEach(c => c.render());
+        if (typeof showToast === 'function') {
+          showToast('DOM Order Placed', `${side === 'LONG' ? 'BUY' : 'SELL'} ${qty} ${sym} ${orderType} @ ${domPrice}`);
+        }
+        return { ok: true };
+      };
+
       const loadDomLadder = async () => {
         const domEl = document.getElementById('paperDomLadder');
         if (!domEl) return;
         const ch = app.charts[app.activeChartIndex] || app.charts[0];
         const sym = (ch && ch.symbol) || 'BTCUSDT';
         const cur = getSymPrice(sym);
+        const pxDec = cur > 0 && cur < 0.1 ? 6 : (cur > 0 && cur < 10 ? 4 : 2);
         let asks = [], bids = [];
         if (typeof isBinanceCryptoSymbol === 'function' && isBinanceCryptoSymbol(sym)) {
           try {
-            const r = await fetch('/api/binance/depth?symbol=' + encodeURIComponent(sym) + '&limit=8');
+            const ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+            const timer = ctrl ? setTimeout(() => ctrl.abort(), 2200) : null;
+            const r = await fetch('/api/binance/depth?symbol=' + encodeURIComponent(sym) + '&limit=8', ctrl ? { signal: ctrl.signal } : undefined);
+            if (timer) clearTimeout(timer);
             if (r.ok) {
               const d = await r.json();
               asks = (d.asks || []).slice(0, 6).reverse();
@@ -998,21 +1038,36 @@
           } catch {}
         }
         if (asks.length === 0) {
-          const tick = Math.max(cur * 0.0004, 0.01);
+          const tick = Math.max(cur * 0.0004, cur > 0 && cur < 10 ? 0.0005 : 0.01);
           asks = Array.from({ length: 6 }, (_, i) => [cur + (6 - i) * tick, (12 + i * 7).toFixed(2)]);
           bids = Array.from({ length: 6 }, (_, i) => [cur - (i + 1) * tick, (14 + i * 6).toFixed(2)]);
         }
-        const spread = (asks.length && bids.length) ? Math.abs(asks[asks.length - 1][0] - bids[0][0]).toFixed(4) : '0.00';
+        const spread = (asks.length && bids.length) ? Math.abs(asks[asks.length - 1][0] - bids[0][0]).toFixed(pxDec) : '0.00';
         domEl.innerHTML =
-          asks.map(a => `<div class="dom-row ask" data-domprice="${a[0]}" data-domside="LONG"><span>ASK</span><span>${Number(a[0]).toFixed(2)}</span><span>${Number(a[1]).toFixed(2)}</span></div>`).join('') +
-          `<div class="dom-spread">Spread: ${spread} | Mid: ${cur.toFixed(2)}</div>` +
-          bids.map(b => `<div class="dom-row bid" data-domprice="${b[0]}" data-domside="SHORT"><span>BID</span><span>${Number(b[0]).toFixed(2)}</span><span>${Number(b[1]).toFixed(2)}</span></div>`).join('');
+          asks.map(a => `<div class="dom-row ask" data-domprice="${Number(a[0])}" data-domside="SHORT" title="Click: fill Limit Sell • Double-click (or ⚡ 1-Click): instant Sell Limit"><span>ASK <button type="button" class="alert-mini-btn" data-domexec="SHORT" style="padding:1px 4px;font-size:9px;margin-left:3px;color:#fda4af;">SELL</button></span><span>${Number(a[0]).toFixed(pxDec)}</span><span>${Number(a[1]).toFixed(2)}</span></div>`).join('') +
+          `<div class="dom-spread">Spread: ${escapeAlertHtml(spread)} | Mid: ${cur.toFixed(pxDec)}</div>` +
+          bids.map(b => `<div class="dom-row bid" data-domprice="${Number(b[0])}" data-domside="LONG" title="Click: fill Limit Buy • Double-click (or ⚡ 1-Click): instant Buy Limit"><span>BID <button type="button" class="alert-mini-btn" data-domexec="LONG" style="padding:1px 4px;font-size:9px;margin-left:3px;color:#6ee7b7;">BUY</button></span><span>${Number(b[0]).toFixed(pxDec)}</span><span>${Number(b[1]).toFixed(2)}</span></div>`).join('');
+
         domEl.querySelectorAll('.dom-row').forEach(row => {
-          row.addEventListener('click', () => {
+          row.addEventListener('click', (e) => {
+            const btnExec = e.target.closest('[data-domexec]');
+            const domPrice = Number(row.dataset.domprice);
+            const domSide = btnExec ? btnExec.dataset.domexec : row.dataset.domside;
             const lInp = document.getElementById('paperLimitPriceInput');
             const tSel = document.getElementById('paperOrderType');
-            if (lInp) lInp.value = Number(row.dataset.domprice).toFixed(2);
+            if (lInp && Number.isFinite(domPrice)) lInp.value = domPrice.toFixed(pxDec);
             if (tSel) tSel.value = 'LIMIT';
+            const oneClick = document.getElementById('chkDomOneClick')?.checked;
+            if ((btnExec || oneClick) && Number.isFinite(domPrice) && domPrice > 0) {
+              executeDomOrder(domSide, domPrice, 'LIMIT');
+            }
+          });
+          row.addEventListener('dblclick', () => {
+            const domPrice = Number(row.dataset.domprice);
+            const domSide = row.dataset.domside || 'LONG';
+            if (Number.isFinite(domPrice) && domPrice > 0) {
+              executeDomOrder(domSide, domPrice, 'LIMIT');
+            }
           });
         });
       };
@@ -1061,7 +1116,7 @@
               <button type="button" class="ot-mini-btn" data-upvote="${idx}">👍 ${Number(it.votes) || 0}</button>
             </div>
             <div style="font-size:11.5px;color:#94a3b8;margin:4px 0;">${escapeAlertHtml(it.body)}</div>
-            <div style="font-size:11px;color:#cbd5e1;margin-top:6px;">${(it.comments || []).map(c => `<div style="padding:3px 6px;background:#131823;border-radius:4px;margin-bottom:3px;">💬 ${escapeAlertHtml(c)}</div>`).join('')}</div>
+            <div style="font-size:11px;color:#cbd5e1;margin-top:6px;">${(it.comments || []).map(c => `<div style="padding:3px 6px;background:#060709;border-radius:4px;margin-bottom:3px;">💬 ${escapeAlertHtml(c)}</div>`).join('')}</div>
             <div style="display:flex;gap:4px;margin-top:4px;"><input type="text" class="wl-pro-select" placeholder="Add comment..." id="socCmtInp_${idx}"><button type="button" class="ot-mini-btn" data-addcmt="${idx}">Comment</button></div>
           </div>`).join('');
           iEl.querySelectorAll('[data-upvote]').forEach(b => b.addEventListener('click', () => {

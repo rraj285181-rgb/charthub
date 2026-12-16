@@ -3874,6 +3874,19 @@
             if (d.hidden || (d.group && hiddenGroups[d.group])) return;
             if (typeof window.isDrawingVisibleOnTimeframe === 'function' && !window.isDrawingVisibleOnTimeframe(d, this.timeframe)) return;
             this.drawShape(ctx, d, candles, lastCandle, canvasChartW, chartH, step, false);
+            if (d.alertEnabled) {
+              const pLvl = d.type === 'hline' ? d.price : (d.end ? d.end.price : (d.point ? d.point.price : null));
+              if (Number.isFinite(Number(pLvl))) {
+                const ay = Math.round(this.priceToY(Number(pLvl)));
+                const ax = d.end ? Math.max(24, Math.min(canvasChartW - 22, this.resolvePointX(d.end, candles))) : canvasChartW - 22;
+                ctx.save();
+                ctx.fillStyle = '#f59e0b';
+                ctx.font = '11px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('🔔', ax, ay - 6);
+                ctx.restore();
+              }
+            }
           });
 
           const drawBlueHandleRing = (hx, hy, isHot) => {

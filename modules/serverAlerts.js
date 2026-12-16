@@ -55,7 +55,7 @@ export function initServerAlertsUI({ getWebhookConfig, showToast }) {
         return;
       }
       listEl.innerHTML = rules.map(rule => `
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;border-radius:6px;background:#0b101b;border:1px solid ${rule.active ? '#1e293b' : '#18181b'};font-size:11px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;border-radius:6px;background:#060709;border:1px solid ${rule.active ? '#1e293b' : '#18181b'};font-size:11px;">
           <div style="min-width:0;">
             <strong style="color:#f8fafc;">${escHtml(rule.symbol)}</strong>
             <span style="color:#94a3b8;margin-left:6px;">${escHtml(rule.condition)} ${escHtml(rule.target || '')}</span>
