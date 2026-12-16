@@ -152,9 +152,9 @@ function computeIndicatorsFromCandles(candles) {
 
   const signal =
     score >= 4 ? 'STRONG BUY'
-    : score >= 2 ? 'BUY'
-    : score <= -4 ? 'STRONG SELL'
-    : score <= -2 ? 'SELL' : 'NEUTRAL';
+      : score >= 2 ? 'BUY'
+        : score <= -4 ? 'STRONG SELL'
+          : score <= -2 ? 'SELL' : 'NEUTRAL';
 
   let avgVol = 0;
   const vWin = Math.min(20, n);
@@ -167,9 +167,13 @@ function computeIndicatorsFromCandles(candles) {
   for (let i = 0; i < n; i++) if (candles[i][2] > winHi) winHi = candles[i][2];
   const breakout = winHi > 0 && close >= winHi * 0.992;
 
+  const prev7Idx = Math.max(0, n - 7);
+  const perf1w = candles[prev7Idx][4] > 0 ? Number((((close - candles[prev7Idx][4]) / candles[prev7Idx][4]) * 100).toFixed(2)) : 0;
+
   return {
     price: Number(close),
     chg: Number(chg.toFixed(2)),
+    perf1w,
     rsi: Math.round(rsi),
     ema9: Number(ema9.toFixed(4)),
     ema21: Number(ema21.toFixed(4)),
@@ -243,7 +247,7 @@ function createScreenerEngine({
           saved.rows.forEach((r) => { if (r.cik) secCikMap.set(r.sym, r.cik); });
         }
       }
-    } catch {}
+    } catch { }
   }
 
   const financialsProvider = createFinancialsProvider({
@@ -283,7 +287,7 @@ function createScreenerEngine({
         loaded++;
       }
       workerStats.sources.secEdgar = loaded;
-    } catch {}
+    } catch { }
   }
 
   async function computeLiveUniverse(force = false) {
@@ -314,7 +318,7 @@ function createScreenerEngine({
               });
             });
           }
-        } catch {}
+        } catch { }
 
         // Batch live equity snapshots:
         // 1) Optional Polygon US Market-Wide Snapshot (enriches 5,000+ US tickers in 1 call)
@@ -339,7 +343,7 @@ function createScreenerEngine({
                 });
               });
             }
-          } catch {}
+          } catch { }
         }
 
         const nonCryptoCurated = SCREENER_UNIVERSE.filter((r) => r.type !== 'Crypto').map((r) => r.sym);
@@ -376,10 +380,10 @@ function createScreenerEngine({
                 });
               });
             }
-          } catch {}
+          } catch { }
         });
 
-        // Sliding-window OHLCV deep indicator refresh (rotates 24 liquid symbols per cycle so 100% non-blocking)
+        // Sliding-window OHLCV deep indicator refresh: curated rotation + top active Binance USDT + SEC US equity slice
         const curatedList = SCREENER_UNIVERSE;
         const batchSize = Math.min(24, curatedList.length);
         const batchTargets = [];
@@ -387,6 +391,21 @@ function createScreenerEngine({
           batchTargets.push(curatedList[(deepCursor + k) % curatedList.length]);
         }
         deepCursor = (deepCursor + batchSize) % curatedList.length;
+
+        const seenDeep = new Set(batchTargets.map(x => x.sym));
+        const topBinance = Array.from(binanceMap.values())
+          .filter(b => b.sym.endsWith('USDT') && !seenDeep.has(b.sym))
+          .sort((a, b) => (b.quoteVolume || 0) - (a.quoteVolume || 0))
+          .slice(0, 12)
+          .map(b => ({ sym: b.sym, type: 'Crypto' }));
+        topBinance.forEach(x => { seenDeep.add(x.sym); batchTargets.push(x); });
+
+        for (const sym of secSlice.slice(0, 8)) {
+          if (!seenDeep.has(sym)) {
+            seenDeep.add(sym);
+            batchTargets.push({ sym, type: 'US Stocks' });
+          }
+        }
 
         await runWithConcurrency(batchTargets, 6, async (meta) => {
           let candles = null;
@@ -406,9 +425,13 @@ function createScreenerEngine({
                 candles = parsed.candles;
               }
             }
-          } catch {}
+          } catch { }
           const metrics = computeIndicatorsFromCandles(candles);
           if (metrics) {
+            if (deepCache.size > 600 && !deepCache.has(meta.sym)) {
+              const oldest = deepCache.keys().next().value;
+              if (oldest) deepCache.delete(oldest);
+            }
             deepCache.set(meta.sym, { ...metrics, indicatorsFresh: true, updatedAt: Date.now() });
           }
         });
@@ -421,7 +444,9 @@ function createScreenerEngine({
           const price = (live && Number.isFinite(live.price)) ? live.price : (deep ? deep.price : meta.base);
           const chg = (live && Number.isFinite(live.chg)) ? Number(live.chg.toFixed(2)) : (deep ? deep.chg : 0);
           const h = deriveTickerHeuristics(price, chg, live?.high || price, live?.low || price, live?.quoteVolume || 0, deep || {});
-          const breakout = Boolean(h.breakout || (live && live.fiftyTwoWeekHigh && price >= live.fiftyTwoWeekHigh * 0.99));
+          const fiftyTwoHigh = (live && live.fiftyTwoWeekHigh > 0) ? live.fiftyTwoWeekHigh : null;
+          const dist52wPct = (fiftyTwoHigh && price > 0) ? Number((((price - fiftyTwoHigh) / fiftyTwoHigh) * 100).toFixed(2)) : null;
+          const breakout = Boolean(h.breakout || (fiftyTwoHigh && price >= fiftyTwoHigh * 0.99));
           return {
             sym: meta.sym,
             name: meta.name,
@@ -434,6 +459,8 @@ function createScreenerEngine({
             quoteVolume: live?.quoteVolume || live?.volume || 0,
             price,
             chg,
+            perf1w: deep ? (deep.perf1w ?? chg) : chg,
+            dist52wPct,
             rsi: h.rsi,
             ema9: h.ema9,
             ema21: h.ema21,
@@ -496,7 +523,7 @@ function createScreenerEngine({
         };
 
         if (enableDiskCache) {
-          try { fs.writeFileSync(indexCachePath, JSON.stringify(snap), 'utf8'); } catch {}
+          try { fs.writeFileSync(indexCachePath, JSON.stringify(snap), 'utf8'); } catch { }
         }
 
         return snap;
@@ -564,7 +591,7 @@ function createScreenerEngine({
     }
 
     const dir = String(sortDir).toLowerCase() === 'asc' ? 1 : -1;
-    const validSort = new Set(['mcap', 'chg', 'rsi', 'atrPct', 'volSurgePct', 'quoteVolume', 'price', 'pe', 'sym']);
+    const validSort = new Set(['mcap', 'chg', 'perf1w', 'dist52wPct', 'rsi', 'atrPct', 'volSurgePct', 'quoteVolume', 'price', 'pe', 'sym']);
     const sKey = validSort.has(sortBy) ? sortBy : 'mcap';
 
     filtered.sort((a, b) => {

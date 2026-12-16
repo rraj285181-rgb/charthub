@@ -146,6 +146,12 @@ async function deltaPlaceOrder(creds, order) {
   if (order.orderType === 'LIMIT' && order.price > 0) {
     payload.limit_price = String(order.price);
   }
+  if (Number.isFinite(Number(order.sl)) && Number(order.sl) > 0) {
+    payload.bracket_stop_loss_price = String(order.sl);
+  }
+  if (Number.isFinite(Number(order.tp)) && Number(order.tp) > 0) {
+    payload.bracket_take_profit_price = String(order.tp);
+  }
   const res = await deltaSigned(creds, 'POST', '/v2/orders', '', payload);
   if (!res.ok) throw new Error((res.data && JSON.stringify(res.data.error || res.data)) || 'Delta order rejected');
   return { orderId: String(res.data?.result?.id || ''), raw: res.data?.result };
@@ -277,7 +283,54 @@ async function binancePlaceOrder(creds, isFutures, order) {
   }
   const res = await binanceSigned(creds, isFutures, 'POST', path, params);
   if (!res.ok) throw new Error((res.data && res.data.msg) || 'Binance order rejected');
-  return { orderId: String(res.data?.orderId || ''), raw: res.data };
+  const mainOrderId = String(res.data?.orderId || '');
+  const oppSide = order.side.toUpperCase() === 'BUY' ? 'SELL' : 'BUY';
+  const bracketWarnings = [];
+  let slOrderId = null;
+  let tpOrderId = null;
+
+  const placeChild = async (kind, triggerPx) => {
+    const pxNum = Number(triggerPx);
+    if (!Number.isFinite(pxNum) || pxNum <= 0) return null;
+    try {
+      const childParams = isFutures
+        ? {
+            symbol: order.symbol.toUpperCase(),
+            side: oppSide,
+            type: kind === 'SL' ? 'STOP_MARKET' : 'TAKE_PROFIT_MARKET',
+            stopPrice: String(pxNum),
+            closePosition: 'true',
+            workingType: 'MARK_PRICE'
+          }
+        : {
+            symbol: order.symbol.toUpperCase(),
+            side: oppSide,
+            type: kind === 'SL' ? 'STOP_LOSS_LIMIT' : 'TAKE_PROFIT_LIMIT',
+            quantity: String(order.qty),
+            price: String(pxNum),
+            stopPrice: String(pxNum),
+            timeInForce: 'GTC'
+          };
+      const childRes = await binanceSigned(creds, isFutures, 'POST', path, childParams);
+      if (!childRes.ok) {
+        bracketWarnings.push(`${kind}: ${(childRes.data && childRes.data.msg) || 'rejected'}`);
+        return null;
+      }
+      return String(childRes.data?.orderId || '');
+    } catch (e) {
+      bracketWarnings.push(`${kind}: ${e.message}`);
+      return null;
+    }
+  };
+
+  if (Number(order.sl) > 0) slOrderId = await placeChild('SL', order.sl);
+  if (Number(order.tp) > 0) tpOrderId = await placeChild('TP', order.tp);
+
+  const out = { orderId: mainOrderId, raw: res.data };
+  if (slOrderId) out.slOrderId = slOrderId;
+  if (tpOrderId) out.tpOrderId = tpOrderId;
+  if (bracketWarnings.length) out.bracketWarnings = bracketWarnings;
+  return out;
 }
 
 async function binanceModifyOrder(creds, isFutures, order) {
@@ -380,7 +433,50 @@ async function kitePlaceOrder(creds, order) {
   if (order.orderType === 'LIMIT' && order.price > 0) form.price = String(order.price);
   const res = await kiteRequest(creds, 'POST', '/orders/regular', form);
   if (!res.ok) throw new Error((res.data && res.data.message) || 'Kite order rejected');
-  return { orderId: String(res.data?.data?.order_id || ''), raw: res.data };
+  const mainOrderId = String(res.data?.data?.order_id || '');
+  const oppSide = order.side.toUpperCase() === 'BUY' ? 'SELL' : 'BUY';
+  const bracketWarnings = [];
+  let slOrderId = null;
+  let tpOrderId = null;
+
+  if (Number(order.sl) > 0) {
+    try {
+      const slRes = await kiteRequest(creds, 'POST', '/orders/regular', {
+        exchange: order.exchange || 'NSE',
+        tradingsymbol: cleanSym,
+        transaction_type: oppSide,
+        quantity: form.quantity,
+        product: form.product,
+        order_type: 'SL-M',
+        trigger_price: String(Number(order.sl)),
+        validity: 'DAY'
+      });
+      if (slRes.ok) slOrderId = String(slRes.data?.data?.order_id || '');
+      else bracketWarnings.push(`SL: ${(slRes.data && slRes.data.message) || 'rejected'}`);
+    } catch (e) { bracketWarnings.push(`SL: ${e.message}`); }
+  }
+  if (Number(order.tp) > 0) {
+    try {
+      const tpRes = await kiteRequest(creds, 'POST', '/orders/regular', {
+        exchange: order.exchange || 'NSE',
+        tradingsymbol: cleanSym,
+        transaction_type: oppSide,
+        quantity: form.quantity,
+        product: form.product,
+        order_type: 'LIMIT',
+        price: String(Number(order.tp)),
+        validity: 'DAY'
+      });
+      if (tpRes.ok) tpOrderId = String(tpRes.data?.data?.order_id || '');
+      else bracketWarnings.push(`TP: ${(tpRes.data && tpRes.data.message) || 'rejected'}`);
+    } catch (e) { bracketWarnings.push(`TP: ${e.message}`); }
+  }
+
+  const out = { orderId: mainOrderId, raw: res.data };
+  if (slOrderId) out.slOrderId = slOrderId;
+  if (tpOrderId) out.tpOrderId = tpOrderId;
+  if (bracketWarnings.length) out.bracketWarnings = bracketWarnings;
+  return out;
 }
 
 async function kiteModifyOrder(creds, order) {
@@ -469,7 +565,53 @@ async function dhanPlaceOrder(creds, order) {
   };
   const res = await dhanRequest(creds, 'POST', '/orders', payload);
   if (!res.ok) throw new Error((res.data && (res.data.errorMessage || JSON.stringify(res.data))) || 'DhanHQ order rejected');
-  return { orderId: String(res.data?.orderId || ''), raw: res.data };
+  const mainOrderId = String(res.data?.orderId || '');
+  const oppSide = order.side.toUpperCase() === 'BUY' ? 'SELL' : 'BUY';
+  const bracketWarnings = [];
+  let slOrderId = null;
+  let tpOrderId = null;
+
+  if (Number(order.sl) > 0) {
+    try {
+      const slRes = await dhanRequest(creds, 'POST', '/orders', {
+        dhanClientId: creds.clientId,
+        transactionType: oppSide,
+        exchangeSegment: payload.exchangeSegment,
+        productType: payload.productType,
+        orderType: 'STOP_LOSS_MARKET',
+        validity: 'DAY',
+        securityId: payload.securityId,
+        quantity: payload.quantity,
+        price: 0,
+        triggerPrice: Number(order.sl)
+      });
+      if (slRes.ok) slOrderId = String(slRes.data?.orderId || '');
+      else bracketWarnings.push(`SL: ${(slRes.data && slRes.data.errorMessage) || 'rejected'}`);
+    } catch (e) { bracketWarnings.push(`SL: ${e.message}`); }
+  }
+  if (Number(order.tp) > 0) {
+    try {
+      const tpRes = await dhanRequest(creds, 'POST', '/orders', {
+        dhanClientId: creds.clientId,
+        transactionType: oppSide,
+        exchangeSegment: payload.exchangeSegment,
+        productType: payload.productType,
+        orderType: 'LIMIT',
+        validity: 'DAY',
+        securityId: payload.securityId,
+        quantity: payload.quantity,
+        price: Number(order.tp)
+      });
+      if (tpRes.ok) tpOrderId = String(tpRes.data?.orderId || '');
+      else bracketWarnings.push(`TP: ${(tpRes.data && tpRes.data.errorMessage) || 'rejected'}`);
+    } catch (e) { bracketWarnings.push(`TP: ${e.message}`); }
+  }
+
+  const out = { orderId: mainOrderId, raw: res.data };
+  if (slOrderId) out.slOrderId = slOrderId;
+  if (tpOrderId) out.tpOrderId = tpOrderId;
+  if (bracketWarnings.length) out.bracketWarnings = bracketWarnings;
+  return out;
 }
 
 async function dhanModifyOrder(creds, order) {
@@ -589,17 +731,26 @@ async function placeBrokerOrder(sessionId, order) {
   if (orderType === 'LIMIT' && (!Number.isFinite(price) || price <= 0)) {
     throw new Error('Valid positive Limit Price is required for LIMIT orders');
   }
+  const rawSl = Number(order.sl);
+  const rawTp = Number(order.tp);
+  const sl = Number.isFinite(rawSl) && rawSl > 0 ? rawSl : null;
+  const tp = Number.isFinite(rawTp) && rawTp > 0 ? rawTp : null;
   const cleanOrder = {
     ...order,
     symbol: assertSafeBrokerToken(order.symbol, 'symbol').toUpperCase(),
     side,
     qty,
     orderType,
-    price
+    price,
+    sl,
+    tp
   };
 
   if (s.dryRun) {
     const oid = 'dry_' + crypto.randomBytes(4).toString('hex');
+    const oppSide = cleanOrder.side === 'BUY' ? 'SELL' : 'BUY';
+    let slOrderId = null;
+    let tpOrderId = null;
     if (cleanOrder.orderType === 'LIMIT') {
       s.dryOrders.push({
         id: oid,
@@ -608,6 +759,8 @@ async function placeBrokerOrder(sessionId, order) {
         type: 'LIMIT',
         qty: cleanOrder.qty,
         price: cleanOrder.price,
+        sl: cleanOrder.sl,
+        tp: cleanOrder.tp,
         status: 'OPEN (DRY-RUN)'
       });
     } else {
@@ -616,10 +769,40 @@ async function placeBrokerOrder(sessionId, order) {
         side: cleanOrder.side,
         qty: cleanOrder.qty,
         entryPrice: cleanOrder.price || 0,
+        sl: cleanOrder.sl,
+        tp: cleanOrder.tp,
         pnl: 0
       });
     }
-    return { ok: true, dryRun: true, orderId: oid };
+    if (cleanOrder.sl) {
+      slOrderId = 'dry_sl_' + crypto.randomBytes(4).toString('hex');
+      s.dryOrders.push({
+        id: slOrderId,
+        parentOrderId: oid,
+        tag: 'SL',
+        symbol: cleanOrder.symbol,
+        side: oppSide,
+        type: 'STOP_MARKET',
+        qty: cleanOrder.qty,
+        price: cleanOrder.sl,
+        status: 'ARMED SL (DRY-RUN)'
+      });
+    }
+    if (cleanOrder.tp) {
+      tpOrderId = 'dry_tp_' + crypto.randomBytes(4).toString('hex');
+      s.dryOrders.push({
+        id: tpOrderId,
+        parentOrderId: oid,
+        tag: 'TP',
+        symbol: cleanOrder.symbol,
+        side: oppSide,
+        type: 'TAKE_PROFIT_MARKET',
+        qty: cleanOrder.qty,
+        price: cleanOrder.tp,
+        status: 'ARMED TP (DRY-RUN)'
+      });
+    }
+    return { ok: true, dryRun: true, orderId: oid, slOrderId, tpOrderId };
   }
 
   const c = s.credentials;
@@ -674,7 +857,7 @@ async function cancelBrokerOrder(sessionId, orderId, symbol) {
   }
   const cleanOrderId = assertSafeBrokerToken(orderId, 'orderId');
   if (s.dryRun) {
-    s.dryOrders = s.dryOrders.filter(o => o.id !== cleanOrderId);
+    s.dryOrders = s.dryOrders.filter(o => o.id !== cleanOrderId && o.parentOrderId !== cleanOrderId);
     return { ok: true, cancelled: true };
   }
   const c = s.credentials;
