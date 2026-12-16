@@ -14,7 +14,7 @@ An ultra-fast, zero-dependency financial charting terminal inspired by TradingVi
 - **Auto Chart Patterns & Candlestick Scanner**: Geometric patterns (Double Top/Bottom, Head & Shoulders) and candlestick formations (Hammer, Star, Engulfing, Doji).
 - **Volume Profile Visible Range (VPVR) & POC**: Dynamic horizontal volume profile with Point of Control marker.
 - **Multi-Timeframe (MTF) Confluence Ribbon**: Live trend agreement across 6 timeframes (1m, 5m, 15m, 1h, 4h, 1D).
-- **PineScript / Custom Formula Console**: In-browser code editor with presets (EMA Cross, RSI Signals, SuperTrend, Donchian) and direct canvas plotting.
+- **Candora Formula Console**: In-browser code editor with presets (EMA Cross, RSI Signals, Dual Trend, Donchian, ATR Band) and direct canvas plotting.
 - **Pro HD Snapshot & Analysis Report**: Export watermarked HD PNG charts and printable technical analysis summary.
 - **Interactive Technical Indicators**: SMA, EMA (9/21/50), Bollinger Bands, RSI, MACD, Stochastic RSI, ATR, SuperTrend, Volume.
 - **OLED Dark Theme**: Professional TradingView-style dark interface.

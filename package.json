@@ -5,6 +5,9 @@
   "main": "desktop/main.js",
   "scripts": {
     "start": "node server.js",
+    "test": "node tests/run-tests.mjs",
+    "dev:vite": "vite",
+    "build:web": "vite build",
     "desktop": "electron desktop/main.js",
     "build:win": "electron-builder --win nsis portable",
     "build:mac": "electron-builder --mac dmg zip",
@@ -20,6 +23,9 @@
     "files": [
       "desktop/main.js",
       "server.js",
+      "server/**",
+      "styles/**",
+      "modules/**",
       "firebaseStore.js",
       "index.html",
       "chart_viewer.html",

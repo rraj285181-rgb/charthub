@@ -1,21 +1,23 @@
+# Secrets & environment
+.env
+.env.*
+!.env.example
+
 # Dependencies
 node_modules/
 
-# Logs
-*.log
-logs/
+# Build & bundle outputs
+dist/
+dist-web/
+.vite/
 
-# Backups and temp files
-*.bak*
+# Local runtime alerts / browser test profiles & logs
+data/
+_chrome_*/
+*.log
+npm-debug.log*
 *.tmp
-*.swp
+
+# OS metadata
 .DS_Store
 Thumbs.db
-
-# Environment variables
-.env
-.env.local
-
-# IDE
-.idea/
-.vscode/

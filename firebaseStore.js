@@ -2,6 +2,22 @@ const crypto = require('crypto');
 const https = require('https');
 
 let cachedAccessToken = { token: '', expiresAt: 0, cacheKey: '' };
+const sessionUserCache = new Map(); // token -> { uid, user, cachedAt, expiresAt }
+const SESSION_SOFT_CACHE_TTL_MS = 5 * 60 * 1000;
+
+function cacheSessionEntry(token, uid, user, expiresAt) {
+  if (!token || !uid || !user) return;
+  if (sessionUserCache.size > 500) {
+    const oldest = sessionUserCache.keys().next().value;
+    if (oldest) sessionUserCache.delete(oldest);
+  }
+  sessionUserCache.set(token, {
+    uid,
+    user,
+    cachedAt: Date.now(),
+    expiresAt: Number(expiresAt) || (Date.now() + 30 * 24 * 60 * 60 * 1000)
+  });
+}
 
 function httpsJsonRequest(targetUrl, { method = 'GET', headers = {}, body = null } = {}) {
   return new Promise((resolve, reject) => {
@@ -16,7 +32,7 @@ function httpsJsonRequest(targetUrl, { method = 'GET', headers = {}, body = null
       path: parsed.pathname + parsed.search,
       method,
       headers: reqHeaders,
-      timeout: 12000
+      timeout: 6000
     }, (res) => {
       const chunks = [];
       res.on('data', (c) => chunks.push(c));
@@ -203,6 +219,12 @@ async function dbSaveUser(user) {
     email: user.email || '',
     plan: user.plan || 'free'
   });
+  for (const [tok, entry] of sessionUserCache.entries()) {
+    if (entry && entry.uid === user.id) {
+      entry.user = user;
+      entry.cachedAt = Date.now();
+    }
+  }
   return user;
 }
 
@@ -217,16 +239,49 @@ async function dbCreateSession(token, uid) {
   return record;
 }
 
+async function dbDeleteSession(token) {
+  if (!token || typeof token !== 'string' || !/^[a-f0-9]{24,128}$/i.test(token)) return false;
+  sessionUserCache.delete(token);
+  const info = requireFirestoreConfig();
+  const accessToken = await getGoogleAccessToken(info.sa);
+  const url = firestoreDocUrl(info, 'chartphisher_sessions', token);
+  const res = await httpsJsonRequest(url, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${accessToken}` }
+  });
+  return res.ok || res.status === 404;
+}
+
 async function dbGetSessionUser(token) {
   if (!token || typeof token !== 'string' || !/^[a-f0-9]{24,128}$/i.test(token)) return null;
-  const info = requireFirestoreConfig();
-  const sess = await firestoreGetJsonDoc(info, 'chartphisher_sessions', token);
-  const uid = sess && sess.uid ? sess.uid : null;
-  if (!uid) return null;
-  const exp = Number(sess.expiresAt) || (sess.createdAt ? Date.parse(sess.createdAt) + SESSION_TTL_MS : 0);
-  if (exp && Date.now() > exp) return null;
-  const user = await firestoreGetJsonDoc(info, 'chartphisher_users', uid);
-  return user ? { uid, user } : null;
+  const cached = sessionUserCache.get(token);
+  if (cached && cached.expiresAt > Date.now() && (Date.now() - cached.cachedAt) < SESSION_SOFT_CACHE_TTL_MS) {
+    return { uid: cached.uid, user: cached.user };
+  }
+  try {
+    const info = requireFirestoreConfig();
+    const sess = await firestoreGetJsonDoc(info, 'chartphisher_sessions', token);
+    const uid = sess && sess.uid ? sess.uid : null;
+    if (!uid) {
+      sessionUserCache.delete(token);
+      return null;
+    }
+    const exp = Number(sess.expiresAt) || (sess.createdAt ? Date.parse(sess.createdAt) + SESSION_TTL_MS : 0);
+    if (!exp || Date.now() > exp) {
+      sessionUserCache.delete(token);
+      return null;
+    }
+    const user = await firestoreGetJsonDoc(info, 'chartphisher_users', uid);
+    if (!user) return null;
+    cacheSessionEntry(token, uid, user, exp);
+    return { uid, user };
+  } catch (err) {
+    // Only tolerate transient Firestore outages for up to 1 hour on an already-verified session
+    if (cached && cached.expiresAt > Date.now() && (Date.now() - cached.cachedAt) < (60 * 60 * 1000)) {
+      return { uid: cached.uid, user: cached.user };
+    }
+    throw err;
+  }
 }
 
 async function dbFindUserByEmail(email) {
@@ -246,7 +301,10 @@ async function dbFindUserByEmail(email) {
       }
     })
   });
-  if (!res.ok || !Array.isArray(res.data)) return null;
+  if (!res.ok) {
+    throw new Error((res.data && res.data.error && res.data.error.message) || `Firestore query HTTP ${res.status}`);
+  }
+  if (!Array.isArray(res.data)) return null;
   const row = res.data.find(r => r && r.document && r.document.fields);
   if (!row) return null;
   const fields = row.document.fields;
@@ -270,14 +328,14 @@ async function dbFindUserByEmail(email) {
 }
 
 async function dbGetPaymentRecord(paymentId) {
-  const cleanId = String(paymentId || '').trim().replace(/[^A-Za-z0-9_.-]/g, '');
+  const cleanId = String(paymentId || '').trim().replace(/[^A-Za-z0-9_-]/g, '');
   if (!cleanId) return null;
   const info = requireFirestoreConfig();
   return await firestoreGetJsonDoc(info, 'chartphisher_payments', cleanId);
 }
 
 async function dbMarkPaymentUsed(paymentId, record) {
-  const cleanId = String(paymentId || '').trim().replace(/[^A-Za-z0-9_.-]/g, '');
+  const cleanId = String(paymentId || '').trim().replace(/[^A-Za-z0-9_-]/g, '');
   if (!cleanId) throw new Error('Invalid payment ID');
   const info = requireFirestoreConfig();
   await firestoreSetJsonDoc(info, 'chartphisher_payments', cleanId, record || { paymentId: cleanId, usedAt: new Date().toISOString() }, {
@@ -306,6 +364,7 @@ module.exports = {
   dbSaveUser,
   dbFindUserByEmail,
   dbCreateSession,
+  dbDeleteSession,
   dbGetSessionUser,
   dbGetPaymentRecord,
   dbMarkPaymentUsed,

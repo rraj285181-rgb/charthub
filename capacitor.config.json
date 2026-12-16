@@ -4,17 +4,31 @@
   "webDir": ".",
   "bundledWebRuntime": false,
   "server": {
-    "url": "http://localhost:3000",
-    "cleartext": true,
-    "androidScheme": "https"
+    "androidScheme": "https",
+    "iosScheme": "https",
+    "cleartext": false,
+    "allowNavigation": [
+      "*.binance.com",
+      "*.yahoo.com",
+      "*.gold-api.com",
+      "api.polygon.io",
+      "financialmodelingprep.com",
+      "eodhd.com",
+      "data.sec.gov"
+    ]
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 800,
+      "backgroundColor": "#000000"
+    }
   },
   "android": {
     "backgroundColor": "#000000",
-    "allowMixedContent": true
+    "allowMixedContent": false
   },
   "ios": {
     "backgroundColor": "#000000",
     "contentInset": "automatic"
   }
 }
-

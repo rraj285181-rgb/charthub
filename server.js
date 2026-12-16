@@ -11,11 +11,17 @@ const {
   dbSaveUser,
   dbFindUserByEmail,
   dbCreateSession,
+  dbDeleteSession,
   dbGetSessionUser,
   dbGetPaymentRecord,
   dbMarkPaymentUsed,
   dbHealthCheck
 } = require('./firebaseStore');
+const marketHub = require('./server/marketHub');
+const alertsWorker = require('./server/alertsWorker');
+const brokers = require('./server/brokers');
+const { createDataProviderManager } = require('./server/dataProviders');
+const { createScreenerEngine } = require('./server/screenerEngine');
 
 // Load .env variables safely (supports hot-reload when .env mtime changes)
 let __lastEnvMtime = 0;
@@ -54,6 +60,7 @@ function getRazorpayClient() {
 }
 
 const GOOGLE_CLIENT_ID = '899570983144-h2609thm9rc25hp7jfhil3skm75lra0a.apps.googleusercontent.com';
+const EPHEMERAL_INVITE_SECRET = crypto.randomBytes(32).toString('hex');
 
 const PORT = process.env.PORT || 3000;
 process.on('uncaughtException', (err) => {
@@ -78,7 +85,9 @@ const newsCache = new Map();
 let econCalendarCache = { ts: 0, body: null };
 const optionChainCache = new Map();
 const rateLimitStore = new Map();
+const paymentInFlightLocks = new Set();
 const ALLOWED_PRO_AMOUNTS_PAISE = new Set([49900, 199900]);
+const MAX_UPSTREAM_RESPONSE_BYTES = 4 * 1024 * 1024;
 
 function getManualUpiConfig() {
   loadLocalEnv();
@@ -114,8 +123,19 @@ function setBoundedCache(map, key, val, maxSize = 350) {
 }
 
 function getClientIp(req) {
-  const fwd = String(req.headers['x-forwarded-for'] || '').split(',')[0].trim();
-  return fwd || (req.socket && req.socket.remoteAddress) || 'unknown';
+  const remote = (req && req.socket && req.socket.remoteAddress) || 'unknown';
+  if (process.env.VERCEL || process.env.TRUST_PROXY === '1') {
+    const realIp = String((req && req.headers && req.headers['x-real-ip']) || '').trim();
+    if (realIp) return realIp;
+    const fwdParts = String((req && req.headers && req.headers['x-forwarded-for']) || '').split(',').map(s => s.trim()).filter(Boolean);
+    if (fwdParts.length > 0) return fwdParts[fwdParts.length - 1];
+  }
+  return remote;
+}
+
+function isLoopbackRequest(req) {
+  const ip = String((req && req.socket && req.socket.remoteAddress) || '').trim();
+  return ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1';
 }
 
 function checkRateLimit(bucketKey, maxRequests = 30, windowMs = 60000) {
@@ -133,14 +153,43 @@ function checkRateLimit(bucketKey, maxRequests = 30, windowMs = 60000) {
   return { allowed: true, retryAfterSec: 0 };
 }
 
+function isPrivateIpv4Tuple(a, b) {
+  if (a === 0 || a === 10 || a === 127) return true;
+  if (a === 100 && b >= 64 && b <= 127) return true; // Carrier-grade NAT 100.64.0.0/10
+  if (a === 169 && b === 254) return true; // Link-local / cloud metadata
+  if (a === 172 && b >= 16 && b <= 31) return true;
+  if (a === 192 && b === 168) return true;
+  if (a >= 224) return true; // Multicast / reserved
+  return false;
+}
+
 function isSafeExternalHttpsUrl(rawUrl) {
   try {
     const u = new URL(rawUrl);
     if (u.protocol !== 'https:') return false;
-    const h = u.hostname.toLowerCase();
-    if (!h || h === 'localhost' || h.endsWith('.local') || h.endsWith('.internal') || h === '::1') return false;
-    if (/^(127\.|10\.|0\.|169\.254\.|192\.168\.)/.test(h)) return false;
-    if (/^172\.(1[6-9]|2\d|3[01])\./.test(h)) return false;
+    if (u.username || u.password) return false;
+    const h = u.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+    if (!h || h === 'localhost' || h === '0.0.0.0' || h === '::' || h === '::1' || h.endsWith('.local') || h.endsWith('.internal')) return false;
+    const ipv4Match = h.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+    if (ipv4Match) {
+      const octets = ipv4Match.slice(1).map(Number);
+      if (octets.some(n => n > 255) || isPrivateIpv4Tuple(octets[0], octets[1])) return false;
+    }
+    if (h.startsWith('::ffff:')) {
+      const mapped = h.slice(7);
+      const m4 = mapped.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+      if (m4) {
+        const octets = m4.slice(1).map(Number);
+        if (octets.some(n => n > 255) || isPrivateIpv4Tuple(octets[0], octets[1])) return false;
+      }
+      const hexMatch = mapped.match(/^([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
+      if (hexMatch) {
+        const hi = parseInt(hexMatch[1], 16);
+        if (isPrivateIpv4Tuple((hi >> 8) & 0xff, hi & 0xff)) return false;
+      }
+    }
+    if (/^(fe80:|fc00:|fd[0-9a-f]{2}:|ff[0-9a-f]{2}:)/.test(h)) return false;
+    if (/^\d+$/.test(h) || /^0x/i.test(h)) return false;
     return true;
   } catch {
     return false;
@@ -185,19 +234,32 @@ async function runWithConcurrency(items, limit, worker) {
   return results;
 }
 
-function fetchHttpsJson(targetUrl) {
+function fetchHttpsJson(targetUrl, extraHeaders = {}) {
   return new Promise((resolve, reject) => {
     const req = https.get(targetUrl, {
       headers: {
         'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
         'Accept': 'application/json,text/plain,*/*',
-        'Accept-Encoding': 'gzip, deflate'
+        'Accept-Encoding': 'gzip, deflate',
+        ...extraHeaders
       },
       timeout: 12000
     }, (upstreamRes) => {
       const chunks = [];
-      upstreamRes.on('data', c => chunks.push(c));
+      let totalBytes = 0;
+      let aborted = false;
+      upstreamRes.on('data', (c) => {
+        if (aborted) return;
+        totalBytes += c.length;
+        if (totalBytes > MAX_UPSTREAM_RESPONSE_BYTES) {
+          aborted = true;
+          req.destroy(new Error('Upstream response too large'));
+          return;
+        }
+        chunks.push(c);
+      });
       upstreamRes.on('end', () => {
+        if (aborted) return;
         const buf = Buffer.concat(chunks);
         const enc = (upstreamRes.headers['content-encoding'] || '').toLowerCase();
         const decodeDone = (err, decodedBuf) => {
@@ -290,21 +352,41 @@ function parseYahooChartPayload(rawJson, fallbackSymbol) {
       deduped.push(candles[i]);
     }
   }
-  // Only remove future-dated dummy settlement ticks (never active live bars where H === L)
+  // Helper to check if an intraday timestamp lies inside the active regular exchange session
+  const regPeriod = meta.currentTradingPeriod && meta.currentTradingPeriod.regular;
+  const hasRegPeriod = Boolean(regPeriod && Number.isFinite(regPeriod.start) && Number.isFinite(regPeriod.end) && regPeriod.end > regPeriod.start && (regPeriod.end - regPeriod.start) < 86000);
+  const regSessDur = hasRegPeriod ? (regPeriod.end - regPeriod.start) : 0;
+  const isInsideRegSession = (tsVal) => {
+    if (!hasRegPeriod) return true;
+    const off = (((tsVal - regPeriod.start) % 86400) + 86400) % 86400;
+    return off < regSessDur;
+  };
+
+  // Remove trailing zero-volume flat settlement/closing ticks (e.g. NSE 15:30 VWAP close tick O=H=L=C, V=0)
+  const rawGran = meta.dataGranularity;
+  const stepSec = (Number.isFinite(Number(rawGran)) && Number(rawGran) > 0)
+    ? Number(rawGran)
+    : (typeof rawGran === 'string' && rawGran.trim() ? parseIntervalSeconds(rawGran) : (deduped.length >= 2 ? Math.max(60, deduped[deduped.length - 1][0] - deduped[deduped.length - 2][0]) : 60));
   const regTime = Number(meta.regularMarketTime) || 0;
   while (deduped.length > 1) {
     const last = deduped[deduped.length - 1];
-    if (regTime > 0 && last[0] > regTime + 300 && Math.abs(last[2] - last[3]) < 0.0001) {
+    const isFlatZeroVol = stepSec > 0 && stepSec < 86400 && Math.abs(last[2] - last[3]) < 1e-6 && (Number(last[5]) || 0) === 0;
+    const isAfterRegClose = hasRegPeriod && !isInsideRegSession(last[0]);
+    const isFutureDummy = regTime > 0 && last[0] > regTime + 300 && Math.abs(last[2] - last[3]) < 1e-6;
+    const prevHasRealTrading = (Number(deduped[deduped.length - 2][5]) || 0) > 0;
+    if (isFutureDummy || (isFlatZeroVol && (isAfterRegClose || prevHasRealTrading))) {
       deduped.pop();
     } else {
       break;
     }
   }
-  // Merge live regularMarketPrice into the trailing intraday bar (only when chunk covers near-present time)
-  const stepSec = Number(meta.dataGranularity) || 0;
+  // Merge live regularMarketPrice only during active regular session near the latest bar (never append post-close VWAP settlement as a candle)
   const regPrice = Number(meta.regularMarketPrice);
   const tailTs = deduped.length ? deduped[deduped.length - 1][0] : 0;
-  if (deduped.length > 0 && Number.isFinite(regPrice) && regPrice > 0 && regTime > 0 && stepSec > 0 && stepSec <= 3600 && regTime <= tailTs + 86400 * 3) {
+  const nearTail = regTime > 0 && tailTs > 0 && (regTime - tailTs) <= Math.max(stepSec * 3, 240);
+  const allowRegMerge = deduped.length > 0 && Number.isFinite(regPrice) && regPrice > 0 && regTime > 0 && stepSec > 0 && stepSec <= 3600
+    && isInsideRegSession(regTime) && nearTail;
+  if (allowRegMerge) {
     const barTs = Math.floor(regTime / stepSec) * stepSec;
     const tail = deduped[deduped.length - 1];
     if (barTs > tail[0]) {
@@ -351,6 +433,7 @@ function resolveSpotMetalKind(sym) {
 
 function parseIntervalSeconds(interval) {
   const s = String(interval || '1m').trim().toLowerCase();
+  if (s.endsWith('mo')) return (parseInt(s, 10) || 1) * 2592000;
   if (s.endsWith('wk')) return (parseInt(s, 10) || 1) * 604800;
   if (s.endsWith('d')) return (parseInt(s, 10) || 1) * 86400;
   if (s.endsWith('h')) return (parseInt(s, 10) || 1) * 3600;
@@ -421,7 +504,6 @@ async function buildSpotMetalChart(kind, interval, range, period1 = null, period
     if (isHistRange) {
       return { symbol: kind + 'USD', currency: 'USD', exchangeName: 'SPOT', regularMarketPrice: roundPx(spot.price), previousClose: roundPx(spot.price), events: [], candles: [] };
     }
-    const nowBar = Math.floor(Date.now() / 60000) * 60;
     return {
       symbol: kind + 'USD',
       currency: 'USD',
@@ -429,7 +511,7 @@ async function buildSpotMetalChart(kind, interval, range, period1 = null, period
       regularMarketPrice: roundPx(spot.price),
       previousClose: roundPx(spot.price),
       events: [],
-      candles: spotLiveBars[kind].length ? spotLiveBars[kind] : [[nowBar, roundPx(spot.price), roundPx(spot.price), roundPx(spot.price), roundPx(spot.price), 0]]
+      candles: spotLiveBars[kind].length ? spotLiveBars[kind] : []
     };
   }
   const futRef = Number(parsed.regularMarketPrice) || parsed.candles[parsed.candles.length - 1][4];
@@ -494,7 +576,7 @@ async function buildSpotMetalChart(kind, interval, range, period1 = null, period
 
 // In-memory cache for parsed datasets
 const datasets = {};
-const resampledCache = {};
+const resampledCache = new Map();
 
 function parseMT5CSV(filePath) {
   const t0 = Date.now();
@@ -597,12 +679,26 @@ const server = http.createServer((req, res) => {
   }
   const pathname = parsedUrl.pathname;
 
-  // Security & CORS headers
+  // Security & CORS headers (reflect only trusted local/same origins instead of wildcard on credentialed endpoints)
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  const reqOrigin = String(req.headers.origin || '').trim();
+  const reqHost = String(req.headers.host || '').trim().toLowerCase();
+  if (reqOrigin) {
+    let allowOrigin = '';
+    try {
+      const uo = new URL(reqOrigin);
+      const isLocalOrigin = (uo.hostname === 'localhost' || uo.hostname === '127.0.0.1') || uo.protocol === 'capacitor:';
+      const isSameHost = reqHost && uo.host.toLowerCase() === reqHost;
+      if (isLocalOrigin || isSameHost) allowOrigin = reqOrigin;
+    } catch {}
+    if (allowOrigin) {
+      res.setHeader('Access-Control-Allow-Origin', allowOrigin);
+      res.setHeader('Vary', 'Origin');
+    }
+  }
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Auth-Token, X-Admin-Key');
 
   if (req.method === 'OPTIONS') {
@@ -629,10 +725,11 @@ const server = http.createServer((req, res) => {
 
   // API: Get candles
   if (pathname === '/api/candles') {
-    const symbol = (parsedUrl.query.symbol || Object.keys(datasets)[0] || '').toUpperCase();
-    const tf = parseInt(parsedUrl.query.tf, 10) || 1;
+    const requestedSym = String(parsedUrl.query.symbol || '').trim().toUpperCase();
+    const symbol = requestedSym || (Object.keys(datasets)[0] || '').toUpperCase();
+    const tf = Math.max(1, parseInt(parsedUrl.query.tf, 10) || 1);
 
-    const dataset = datasets[symbol] || Object.values(datasets)[0];
+    const dataset = requestedSym ? datasets[symbol] : (datasets[symbol] || Object.values(datasets)[0]);
     if (!dataset) {
       res.writeHead(404, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ error: 'Symbol not found' }));
@@ -640,11 +737,12 @@ const server = http.createServer((req, res) => {
     }
 
     const cacheKey = `${dataset.symbol}_${tf}`;
-    if (!resampledCache[cacheKey]) {
-      resampledCache[cacheKey] = resample(dataset.candles, tf);
+    let data = resampledCache.get(cacheKey);
+    if (!data) {
+      data = resample(dataset.candles, tf);
+      setBoundedCache(resampledCache, cacheKey, data, 120);
     }
 
-    const data = resampledCache[cacheKey];
     res.writeHead(200, {
       'Content-Type': 'application/json',
       'Cache-Control': 'public, max-age=3600'
@@ -688,17 +786,25 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  // API: Binance Klines Proxy (Supports Spot, USD-M Futures, COIN-M Futures + US Mirror Fallback)
+  // API: Binance Klines Proxy (Cached + Deduped via MarketHub)
   if (pathname === '/api/binance/klines') {
     const symbol = (parsedUrl.query.symbol || 'BTCUSDT').toUpperCase();
     const interval = parsedUrl.query.interval || '15m';
     const market = String(parsedUrl.query.market || 'spot').toLowerCase();
     const maxLim = 1000;
-    const limit = Math.min(maxLim, parseInt(parsedUrl.query.limit, 10) || 500);
+    const limit = Math.min(maxLim, Math.max(1, parseInt(parsedUrl.query.limit, 10) || 500));
     const startTime = parsedUrl.query.startTime ? `&startTime=${encodeURIComponent(parsedUrl.query.startTime)}` : '';
     const endTime = parsedUrl.query.endTime ? `&endTime=${encodeURIComponent(parsedUrl.query.endTime)}` : '';
-    fetchBinanceJson('/klines', market, `symbol=${encodeURIComponent(symbol)}&interval=${encodeURIComponent(interval)}&limit=${limit}${startTime}${endTime}`)
+    const cacheKey = `klines:${market}:${symbol}:${interval}:${limit}:${startTime}:${endTime}`;
+    const ttlMs = (startTime || endTime) ? 30000 : 2500;
+    marketHub.cachedFetch(cacheKey, ttlMs, () =>
+      fetchBinanceJson('/klines', market, `symbol=${encodeURIComponent(symbol)}&interval=${encodeURIComponent(interval)}&limit=${limit}${startTime}${endTime}`)
+    )
       .then((data) => {
+        if (Array.isArray(data) && data.length > 0) {
+          const last = data[data.length - 1];
+          if (Array.isArray(last) && last[4]) marketHub.updateTick(symbol, parseFloat(last[4]), { source: 'klines-cache' });
+        }
         res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache', 'Access-Control-Allow-Origin': '*' });
         res.end(JSON.stringify(data));
       })
@@ -709,12 +815,23 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  // API: Binance 24hr Ticker (Supports Spot, USD-M Futures, COIN-M Futures + US Mirror Fallback)
+  // API: Binance 24hr Ticker (Cached + Deduped via MarketHub)
   if (pathname === '/api/binance/ticker24') {
     const symbol = (parsedUrl.query.symbol || 'BTCUSDT').toUpperCase();
     const market = String(parsedUrl.query.market || 'spot').toLowerCase();
-    fetchBinanceJson('/ticker/24hr', market, `symbol=${encodeURIComponent(symbol)}`)
+    marketHub.cachedFetch(`ticker24:${market}:${symbol}`, 3000, () =>
+      fetchBinanceJson('/ticker/24hr', market, `symbol=${encodeURIComponent(symbol)}`)
+    )
       .then((data) => {
+        if (data && data.lastPrice) {
+          marketHub.updateTick(symbol, parseFloat(data.lastPrice), {
+            changePct: parseFloat(data.priceChangePercent),
+            high: parseFloat(data.highPrice),
+            low: parseFloat(data.lowPrice),
+            volume: parseFloat(data.volume),
+            source: 'ticker24-cache'
+          });
+        }
         res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache', 'Access-Control-Allow-Origin': '*' });
         res.end(JSON.stringify(data));
       })
@@ -1193,10 +1310,11 @@ const server = http.createServer((req, res) => {
 
   // API: Live Financial Market News Feed (Crypto, India, US/Global, Forex RSS -> JSON)
   if (pathname === '/api/news') {
-    const cat = String(parsedUrl.query.cat || 'all').toLowerCase().trim();
+    const rawCat = String(parsedUrl.query.cat || 'all').toLowerCase().trim();
+    const cat = ['all', 'crypto', 'india', 'forex', 'us'].includes(rawCat) ? rawCat : 'all';
     const cached = newsCache.get(cat);
     if (cached && (Date.now() - cached.ts) < 300000) {
-      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache', 'Access-Control-Allow-Origin': '*' });
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
       res.end(cached.body);
       return;
     }
@@ -1218,8 +1336,21 @@ const server = http.createServer((req, res) => {
           }
           if (uRes.statusCode !== 200) return resolve('');
           const chunks = [];
-          uRes.on('data', c => chunks.push(c));
-          uRes.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+          let totalBytes = 0;
+          let aborted = false;
+          uRes.on('data', (c) => {
+            if (aborted) return;
+            totalBytes += c.length;
+            if (totalBytes > 2 * 1024 * 1024) {
+              aborted = true;
+              try { req.destroy(); } catch {}
+              return resolve('');
+            }
+            chunks.push(c);
+          });
+          uRes.on('end', () => {
+            if (!aborted) resolve(Buffer.concat(chunks).toString('utf8'));
+          });
         });
         req.on('timeout', () => { req.destroy(); resolve(''); });
         req.on('error', () => resolve(''));
@@ -1249,7 +1380,8 @@ const server = http.createServer((req, res) => {
         const pubM = blk.match(/<pubDate[^>]*>([\s\S]*?)<\/pubDate>/i);
         const descM = blk.match(/<description[^>]*>([\s\S]*?)<\/description>/i);
         const title = cleanXml(titleM ? titleM[1] : '');
-        const link = cleanXml(linkM ? linkM[1] : '');
+        const rawLink = cleanXml(linkM ? linkM[1] : '');
+        const link = /^https?:\/\//i.test(rawLink) ? rawLink : '';
         const pubStr = cleanXml(pubM ? pubM[1] : '');
         const desc = cleanXml(descM ? descM[1] : '').slice(0, 180);
         if (!title || title.length < 8) continue;
@@ -1303,8 +1435,8 @@ const server = http.createServer((req, res) => {
         }
         unique.sort((a, b) => (b.ts || 0) - (a.ts || 0));
         const body = JSON.stringify({ cat, count: unique.length, items: unique.slice(0, 40) });
-        newsCache.set(cat, { ts: Date.now(), body });
-        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache', 'Access-Control-Allow-Origin': '*' });
+        setBoundedCache(newsCache, cat, { ts: Date.now(), body }, 20);
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
         res.end(body);
       })
       .catch((err) => {
@@ -1386,58 +1518,8 @@ const server = http.createServer((req, res) => {
           res.end(cached.body);
           return;
         }
-        const basePrices = {
-          'EURUSD=X': 1.085,
-          'USDINR=X': 84.4,
-          'GBPUSD=X': 1.29,
-          'USDJPY=X': 154.2,
-          '^NSEI': 24150,
-          '^NSEBANK': 51300,
-          '^BSESN': 79500,
-          '^GSPC': 5850,
-          '^IXIC': 18700,
-          '^DJI': 43400,
-          'GC=F': 2650,
-          'CL=F': 71.5,
-          'SI=F': 31.2,
-          'RELIANCE.NS': 1270,
-          'TCS.NS': 4150,
-          'INFY.NS': 1860,
-          'HDFCBANK.NS': 1740,
-          'AAPL': 228,
-          'MSFT': 420,
-          'NVDA': 142,
-          'TSLA': 248
-        };
-        const base = basePrices[symbol] || 100;
-        const nowSec = Math.floor(Date.now() / 1000);
-        const stepSec = interval.endsWith('m') ? (parseInt(interval) || 15) * 60 : (interval.endsWith('h') ? (parseInt(interval) || 1) * 3600 : 86400);
-        const count = 50;
-        const candles = [];
-        let cur = base;
-        for (let i = count - 1; i >= 0; i--) {
-          const ts = nowSec - i * stepSec;
-          const delta = (Math.sin(i * 0.4) * 0.005 + (Math.random() - 0.5) * 0.003) * base;
-          const o = +(cur).toFixed(symbol.includes('=X') ? 4 : 2);
-          const c = +(cur + delta).toFixed(symbol.includes('=X') ? 4 : 2);
-          const h = +(Math.max(o, c) + Math.abs(delta) * 0.5).toFixed(symbol.includes('=X') ? 4 : 2);
-          const l = +(Math.min(o, c) - Math.abs(delta) * 0.5).toFixed(symbol.includes('=X') ? 4 : 2);
-          candles.push([ts, o, h, l, c, Math.floor(1000 + Math.random() * 5000)]);
-          cur = c;
-        }
-        const fallbackObj = {
-          symbol,
-          interval,
-          range,
-          currency: symbol.includes('=X') ? 'USD' : (symbol.endsWith('.NS') ? 'INR' : 'USD'),
-          timezone: 'UTC',
-          prevClose: base,
-          candles
-        };
-        const body = JSON.stringify(fallbackObj);
-        yahooChartCache.set(cacheKey, { ts: Date.now(), body });
-        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
-        res.end(body);
+        res.writeHead(502, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+        res.end(JSON.stringify({ ok: false, error: 'Market chart feed unavailable: ' + (err && err.message ? err.message : 'upstream error'), symbol, candles: [] }));
       });
     return;
   }
@@ -1506,9 +1588,15 @@ const server = http.createServer((req, res) => {
 
   // API: Yahoo Finance Lightweight Multi-Symbol Quotes (for Watchlist / Home Ticker / 1s Live Chart Ticks)
   if (pathname === '/api/yahoo/quotes') {
+    const rl = checkRateLimit('yquotes:' + getClientIp(req), 120, 60000);
+    if (!rl.allowed) {
+      res.writeHead(429, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: false, error: `Too many quote requests. Retry in ${rl.retryAfterSec}s.` }));
+      return;
+    }
     const rawSyms = String(parsedUrl.query.symbols || '').trim();
     const isLive = parsedUrl.query.live === '1';
-    const symList = rawSyms.split(',').map(s => s.trim()).filter(Boolean).slice(0, 150);
+    const symList = rawSyms.split(',').map(s => s.trim()).filter(Boolean).slice(0, 120);
     if (symList.length === 0) {
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify([]));
@@ -1658,6 +1746,12 @@ const server = http.createServer((req, res) => {
   // AUTH & FREE/PRO ACCOUNT APIs (Google OAuth + Cloud Sync via Firebase Cloud Firestore)
   // ==========================================
   if (pathname === '/api/db/health' && req.method === 'GET') {
+    const rl = checkRateLimit('dbhealth:' + getClientIp(req), 12, 60000);
+    if (!rl.allowed) {
+      res.writeHead(429, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: false, error: `Rate limit reached. Retry in ${rl.retryAfterSec}s.` }));
+      return;
+    }
     loadLocalEnv();
     dbHealthCheck().then((health) => {
       res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
@@ -1679,8 +1773,10 @@ const server = http.createServer((req, res) => {
         total += c.length;
         if (total > 1048576) {
           aborted = true;
-          try { request.destroy(); } catch {}
-          return reject(new Error('Body too large'));
+          try { request.resume(); } catch {}
+          const err = new Error('Body too large');
+          err.statusCode = 413;
+          return reject(err);
         }
         chunks.push(c);
       });
@@ -1732,6 +1828,7 @@ const server = http.createServer((req, res) => {
       provider: u.provider || 'email',
       plan: u.plan === 'pro' ? 'pro' : 'free',
       proTier: u.proTier || null,
+      proExpiresAt: u.proExpiresAt || null,
       createdAt: u.createdAt,
       proSince: u.proSince || null,
       lastPaymentId: u.lastPaymentId || null,
@@ -1756,6 +1853,11 @@ const server = http.createServer((req, res) => {
     }
     existing = existing || {};
     const finalUid = existing.id && String(existing.id).startsWith('g_') ? existing.id : uid;
+    if (existing.id && existing.id !== finalUid && existing.plan === 'pro') {
+      try {
+        await dbSaveUser({ ...existing, plan: 'free', proSince: null, proTier: null, proExpiresAt: null });
+      } catch {}
+    }
     const user = {
       ...existing,
       id: finalUid,
@@ -1764,6 +1866,8 @@ const server = http.createServer((req, res) => {
       picture: claims.picture || existing.picture || '',
       provider: 'google',
       plan: existing.plan === 'pro' ? 'pro' : 'free',
+      proTier: existing.proTier || null,
+      proExpiresAt: existing.proExpiresAt || null,
       createdAt: existing.createdAt || new Date().toISOString(),
       proSince: existing.proSince || null,
       watchlist: existing.watchlist || null,
@@ -1806,6 +1910,11 @@ const server = http.createServer((req, res) => {
     readJsonBody(req).then(async (body) => {
       const accessToken = String(body.access_token || '').trim();
       if (!accessToken) throw new Error('Missing Google access token');
+      const tokenInfo = await fetchHttpsJson('https://oauth2.googleapis.com/tokeninfo?access_token=' + encodeURIComponent(accessToken));
+      const tokAud = String((tokenInfo && (tokenInfo.aud || tokenInfo.azp)) || '');
+      if (!tokenInfo || (tokAud !== GOOGLE_CLIENT_ID && tokenInfo.azp !== GOOGLE_CLIENT_ID)) {
+        throw new Error('Google access token audience mismatch');
+      }
       const info = await fetchHttpsJson('https://www.googleapis.com/oauth2/v3/userinfo?access_token=' + encodeURIComponent(accessToken));
       const emailVerified = info && (info.email_verified === true || info.email_verified === 'true');
       if (!info || !info.sub || !info.email || !emailVerified) throw new Error('Could not verify Google user profile');
@@ -1833,6 +1942,7 @@ const server = http.createServer((req, res) => {
       const password = String(body.password || '');
       if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('Valid email address is required');
       if (password.length < 6) throw new Error('Password must be at least 6 characters');
+      if (password.length > 256) throw new Error('Password must be 256 characters or fewer');
 
       const uid = 'e_' + crypto.createHash('sha256').update(email).digest('hex').slice(0, 16);
       let existing = await dbGetUser(uid);
@@ -1879,6 +1989,21 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  if (pathname === '/api/auth/logout' && req.method === 'POST') {
+    readJsonBody(req).then(async (body) => {
+      const token = String((body && body.token) || req.headers['x-auth-token'] || '').trim();
+      if (token) {
+        try { await dbDeleteSession(token); } catch {}
+      }
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify({ ok: true }));
+    }).catch(() => {
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify({ ok: true }));
+    });
+    return;
+  }
+
   if (pathname === '/api/auth/session' && req.method === 'GET') {
     const token = String(parsedUrl.query.token || req.headers['x-auth-token'] || '');
     dbGetSessionUser(token).then((found) => {
@@ -1890,8 +2015,8 @@ const server = http.createServer((req, res) => {
       res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
       res.end(JSON.stringify({ ok: true, user: sanitizeUserForClient(found.user) }));
     }).catch((err) => {
-      res.writeHead(500, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ ok: false, error: err.message }));
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify({ ok: false, offline: true, error: err.message }));
     });
     return;
   }
@@ -1912,7 +2037,7 @@ const server = http.createServer((req, res) => {
   if (pathname === '/api/create-order' && req.method === 'POST') {
     const rl = checkRateLimit('order:' + getClientIp(req), 15, 60000);
     if (!rl.allowed) {
-      res.writeHead(429, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+      res.writeHead(429, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ error: `Too many order requests. Retry in ${rl.retryAfterSec}s.` }));
       return;
     }
@@ -1923,21 +2048,21 @@ const server = http.createServer((req, res) => {
       const token = String(body.token || req.headers['x-auth-token'] || '').trim();
 
       if (!ALLOWED_PRO_AMOUNTS_PAISE.has(amount) || currency !== 'INR') {
-        res.writeHead(400, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+        res.writeHead(400, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ error: 'Invalid Pro plan amount or currency. Select Monthly (₹499) or Annual (₹1,999).' }));
         return;
       }
 
       const found = token ? await dbGetSessionUser(token).catch(() => null) : null;
       if (!found || !found.user) {
-        res.writeHead(401, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+        res.writeHead(401, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ error: 'Please sign in first before upgrading to Pro' }));
         return;
       }
 
       const rzp = getRazorpayClient();
       if (!rzp) {
-        res.writeHead(401, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+        res.writeHead(401, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ error: 'Razorpay credentials not configured' }));
         return;
       }
@@ -1953,7 +2078,7 @@ const server = http.createServer((req, res) => {
             plan: amount === 199900 ? 'pro_annual' : 'pro_monthly'
           }
         });
-        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache', 'Access-Control-Allow-Origin': '*' });
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
         res.end(JSON.stringify({
           order_id: order.id,
           amount: order.amount,
@@ -1964,11 +2089,11 @@ const server = http.createServer((req, res) => {
         const statusCode = Number(err && err.statusCode);
         const msg = (err && err.error && err.error.description) || (err && err.message) || 'Failed to create Razorpay order';
         const isAuthErr = statusCode === 401 || /auth/i.test(msg);
-        res.writeHead(isAuthErr ? 401 : 500, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+        res.writeHead(isAuthErr ? 401 : 500, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ error: msg }));
       }
     }).catch((err) => {
-      res.writeHead(400, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+      res.writeHead(err.statusCode || 400, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ error: err.message || 'Invalid JSON body' }));
     });
     return;
@@ -1978,7 +2103,7 @@ const server = http.createServer((req, res) => {
   if (pathname === '/api/verify-payment' && req.method === 'POST') {
     const rl = checkRateLimit('verify:' + getClientIp(req), 20, 60000);
     if (!rl.allowed) {
-      res.writeHead(429, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+      res.writeHead(429, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ verified: false, error: `Too many attempts. Retry in ${rl.retryAfterSec}s.` }));
       return;
     }
@@ -1990,12 +2115,12 @@ const server = http.createServer((req, res) => {
       const secret = process.env.RAZORPAY_KEY_SECRET || '';
 
       if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
-        res.writeHead(400, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+        res.writeHead(400, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ verified: false, error: 'Missing required payment verification fields' }));
         return;
       }
       if (!secret) {
-        res.writeHead(401, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+        res.writeHead(401, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ verified: false, error: 'Razorpay secret key not configured' }));
         return;
       }
@@ -2010,7 +2135,7 @@ const server = http.createServer((req, res) => {
       const isValid = sigBuf.length === expBuf.length && crypto.timingSafeEqual(sigBuf, expBuf);
 
       if (!isValid) {
-        res.writeHead(400, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+        res.writeHead(400, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ verified: false, error: 'Signature verification failed' }));
         return;
       }
@@ -2018,69 +2143,90 @@ const server = http.createServer((req, res) => {
       const token = String(body.token || req.headers['x-auth-token'] || '').trim();
       const found = token ? await dbGetSessionUser(token) : null;
       if (!found || !found.user) {
-        res.writeHead(401, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+        res.writeHead(401, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ verified: false, error: 'Authenticated session required to bind Pro subscription' }));
         return;
       }
 
-      // Block payment ID replay across accounts
-      const existingPay = await dbGetPaymentRecord(razorpay_payment_id);
-      if (existingPay) {
-        res.writeHead(409, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
-        res.end(JSON.stringify({ verified: false, error: 'This payment ID has already been redeemed' }));
+      if (paymentInFlightLocks.has(razorpay_payment_id)) {
+        res.writeHead(409, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ verified: false, error: 'Payment verification already in progress' }));
         return;
       }
+      paymentInFlightLocks.add(razorpay_payment_id);
+      try {
+        // Block payment ID replay across accounts
+        const existingPay = await dbGetPaymentRecord(razorpay_payment_id);
+        if (existingPay) {
+          res.writeHead(409, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ verified: false, error: 'This payment ID has already been redeemed' }));
+          return;
+        }
 
-      // Verify order amount & ownership directly from Razorpay API
-      const rzp = getRazorpayClient();
-      if (!rzp) {
-        res.writeHead(401, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
-        res.end(JSON.stringify({ verified: false, error: 'Razorpay client not configured' }));
-        return;
-      }
-      const orderInfo = await rzp.orders.fetch(razorpay_order_id);
-      if (!orderInfo || !ALLOWED_PRO_AMOUNTS_PAISE.has(Number(orderInfo.amount)) || String(orderInfo.currency || '').toUpperCase() !== 'INR') {
-        res.writeHead(400, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
-        res.end(JSON.stringify({ verified: false, error: 'Invalid order plan amount or currency' }));
-        return;
-      }
-      if (orderInfo.notes && orderInfo.notes.uid && orderInfo.notes.uid !== found.uid) {
-        res.writeHead(403, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
-        res.end(JSON.stringify({ verified: false, error: 'Payment order belongs to another account' }));
-        return;
-      }
-      const paymentInfo = await rzp.payments.fetch(razorpay_payment_id);
-      if (!paymentInfo || paymentInfo.order_id !== razorpay_order_id || Number(paymentInfo.amount) < Number(orderInfo.amount) || !['captured', 'authorized'].includes(String(paymentInfo.status || '').toLowerCase())) {
-        res.writeHead(400, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
-        res.end(JSON.stringify({ verified: false, error: 'Payment is not captured or amount does not match Pro plan' }));
-        return;
-      }
+        // Verify order amount, currency, and strict ownership directly from Razorpay API
+        const rzp = getRazorpayClient();
+        if (!rzp) {
+          res.writeHead(401, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ verified: false, error: 'Razorpay client not configured' }));
+          return;
+        }
+        const orderInfo = await rzp.orders.fetch(razorpay_order_id);
+        if (!orderInfo || !ALLOWED_PRO_AMOUNTS_PAISE.has(Number(orderInfo.amount)) || String(orderInfo.currency || '').toUpperCase() !== 'INR') {
+          res.writeHead(400, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ verified: false, error: 'Invalid order plan amount or currency' }));
+          return;
+        }
+        const orderOwnerUid = orderInfo.notes && orderInfo.notes.uid ? String(orderInfo.notes.uid) : '';
+        if (!orderOwnerUid || orderOwnerUid !== String(found.uid)) {
+          res.writeHead(403, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ verified: false, error: 'Payment order belongs to another account' }));
+          return;
+        }
+        const paymentInfo = await rzp.payments.fetch(razorpay_payment_id);
+        if (
+          !paymentInfo ||
+          paymentInfo.order_id !== razorpay_order_id ||
+          String(paymentInfo.currency || '').toUpperCase() !== 'INR' ||
+          Number(paymentInfo.amount) < Number(orderInfo.amount) ||
+          String(paymentInfo.status || '').toLowerCase() !== 'captured'
+        ) {
+          res.writeHead(400, { 'Content-Type': 'application/json' });
+          res.end(JSON.stringify({ verified: false, error: 'Payment is not captured or amount/currency does not match Pro plan' }));
+          return;
+        }
 
-      const user = found.user;
-      user.plan = 'pro';
-      user.proSince = new Date().toISOString();
-      user.lastPaymentId = razorpay_payment_id;
-      user.lastOrderId = razorpay_order_id;
-      await dbSaveUser(user);
-      await dbMarkPaymentUsed(razorpay_payment_id, {
-        paymentId: razorpay_payment_id,
-        orderId: razorpay_order_id,
-        uid: user.id,
-        email: user.email || '',
-        amount: Number(orderInfo.amount),
-        usedAt: new Date().toISOString()
-      });
-      const updatedUser = sanitizeUserForClient(user);
+        const isAnnual = Number(orderInfo.amount) === 199900;
+        const durationDays = isAnnual ? 365 : 30;
+        const user = found.user;
+        user.plan = 'pro';
+        user.proTier = isAnnual ? 'annual' : 'monthly';
+        user.proSince = new Date().toISOString();
+        user.proExpiresAt = new Date(Date.now() + durationDays * 86400000).toISOString();
+        user.lastPaymentId = razorpay_payment_id;
+        user.lastOrderId = razorpay_order_id;
+        await dbMarkPaymentUsed(razorpay_payment_id, {
+          paymentId: razorpay_payment_id,
+          orderId: razorpay_order_id,
+          uid: user.id,
+          email: user.email || '',
+          amount: Number(orderInfo.amount),
+          usedAt: new Date().toISOString()
+        });
+        await dbSaveUser(user);
+        const updatedUser = sanitizeUserForClient(user);
 
-      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache', 'Access-Control-Allow-Origin': '*' });
-      res.end(JSON.stringify({
-        verified: true,
-        order_id: razorpay_order_id,
-        payment_id: razorpay_payment_id,
-        user: updatedUser
-      }));
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
+        res.end(JSON.stringify({
+          verified: true,
+          order_id: razorpay_order_id,
+          payment_id: razorpay_payment_id,
+          user: updatedUser
+        }));
+      } finally {
+        paymentInFlightLocks.delete(razorpay_payment_id);
+      }
     }).catch((err) => {
-      res.writeHead(400, { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' });
+      res.writeHead(err.statusCode || 400, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ verified: false, error: err.message || 'Verification failed' }));
     });
     return;
@@ -2111,15 +2257,25 @@ const server = http.createServer((req, res) => {
   }
 
   if (pathname === '/api/auth/sync' && req.method === 'POST') {
+    const rl = checkRateLimit('sync:' + getClientIp(req), 30, 60000);
+    if (!rl.allowed) {
+      res.writeHead(429, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: false, error: `Rate limit reached. Retry in ${rl.retryAfterSec}s.` }));
+      return;
+    }
     readJsonBody(req).then(async (body) => {
-      const token = String(body.token || '');
+      const token = String(body.token || req.headers['x-auth-token'] || '').trim();
       const found = await dbGetSessionUser(token);
       if (!found || !found.user) throw new Error('Please sign in first');
       const user = found.user;
-      if (Array.isArray(body.watchlist)) user.watchlist = body.watchlist;
-      if (Array.isArray(body.journal)) user.journal = body.journal;
-      if (body.drawingsBySymbol && typeof body.drawingsBySymbol === 'object') user.drawingsBySymbol = body.drawingsBySymbol;
-      if (Array.isArray(body.chartTemplates)) user.chartTemplates = body.chartTemplates;
+      if (Array.isArray(body.watchlist)) user.watchlist = body.watchlist.slice(0, 200);
+      if (Array.isArray(body.journal)) user.journal = body.journal.slice(0, 1000);
+      if (body.drawingsBySymbol && typeof body.drawingsBySymbol === 'object' && !Array.isArray(body.drawingsBySymbol)) {
+        if (Buffer.byteLength(JSON.stringify(body.drawingsBySymbol)) <= 300000) {
+          user.drawingsBySymbol = body.drawingsBySymbol;
+        }
+      }
+      if (Array.isArray(body.chartTemplates)) user.chartTemplates = body.chartTemplates.slice(0, 50);
       await dbSaveUser(user);
       res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
       res.end(JSON.stringify({ ok: true, user: sanitizeUserForClient(user), syncedAt: new Date().toISOString() }));
@@ -2299,13 +2455,16 @@ const server = http.createServer((req, res) => {
           headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/125.0.0.0 Safari/537.36', Accept: 'text/html' },
           signal: AbortSignal.timeout(3500)
         });
-        const cookieHdr = warmRes.headers.get('set-cookie') || '';
+        const rawCookies = typeof warmRes.headers.getSetCookie === 'function'
+          ? warmRes.headers.getSetCookie()
+          : String(warmRes.headers.get('set-cookie') || '').split(/,(?=\s*[A-Za-z0-9_-]+=)/);
+        const cookiePairs = rawCookies.map(c => String(c).split(';')[0].trim()).filter(Boolean).join('; ');
         const ocRes = await fetch(`https://www.nseindia.com/api/option-chain-indices?symbol=${encodeURIComponent(nseSym)}`, {
           headers: {
             'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/125.0.0.0 Safari/537.36',
             Accept: 'application/json',
             Referer: 'https://www.nseindia.com/option-chain',
-            Cookie: cookieHdr.split(',').map(c => c.split(';')[0]).join('; ')
+            Cookie: cookiePairs
           },
           signal: AbortSignal.timeout(3500)
         });
@@ -2410,7 +2569,12 @@ const server = http.createServer((req, res) => {
   }
 
   if (pathname === '/api/alerts/telegram/poll' && req.method === 'GET') {
-    const code = String(reqUrl.searchParams.get('code') || '').trim();
+    const code = String((parsedUrl.query && parsedUrl.query.code) || '').trim();
+    if (!code) {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: false, error: 'Missing pairing code' }));
+      return;
+    }
     getManagedTelegramBotInfo().then(async (tgInfo) => {
       if (!tgInfo || !tgInfo.token) throw new Error('TELEGRAM_BOT_TOKEN not configured on server');
       const cleanToken = tgInfo.token.replace(/[^0-9A-Za-z:_-]/g, '');
@@ -2420,14 +2584,10 @@ const server = http.createServer((req, res) => {
       for (let i = list.length - 1; i >= 0; i--) {
         const msg = list[i]?.message || list[i]?.edited_message;
         const txt = String(msg?.text || '').trim();
-        if (code && txt.includes(code) && msg?.chat?.id) {
+        if (txt.includes(code) && msg?.chat?.id) {
           matched = msg;
           break;
         }
-      }
-      if (!matched && !code && list.length > 0) {
-        const lastMsg = list[list.length - 1]?.message;
-        if (lastMsg?.chat?.id) matched = lastMsg;
       }
       if (!matched) {
         res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
@@ -2448,7 +2608,13 @@ const server = http.createServer((req, res) => {
   if (pathname === '/api/alerts/telegram/detect' && req.method === 'POST') {
     readJsonBody(req).then(async (body) => {
       loadLocalEnv();
-      const rawToken = String(body.telegramBotToken || process.env.TELEGRAM_BOT_TOKEN || '').trim();
+      const userSuppliedToken = String(body.telegramBotToken || '').trim();
+      if (!userSuppliedToken && !isLoopbackRequest(req)) {
+        const tok = String(req.headers['x-auth-token'] || '').trim();
+        const sess = tok ? await dbGetSessionUser(tok).catch(() => null) : null;
+        if (!sess || !sess.user) throw new Error('Provide your own Bot Token or sign in to use managed Telegram');
+      }
+      const rawToken = userSuppliedToken || String(process.env.TELEGRAM_BOT_TOKEN || '').trim();
       if (!rawToken) throw new Error('Paste a Telegram Bot Token first (or set TELEGRAM_BOT_TOKEN in .env)');
       const cleanToken = rawToken.replace(/[^0-9A-Za-z:_-]/g, '');
       const upd = await fetchHttpsJson(`https://api.telegram.org/bot${cleanToken}/getUpdates?limit=20`);
@@ -2479,6 +2645,13 @@ const server = http.createServer((req, res) => {
       return;
     }
     readJsonBody(req).then(async (body) => {
+      if (!isLoopbackRequest(req)) {
+        const tok = String(body.token || req.headers['x-auth-token'] || '').trim();
+        const sess = tok ? await dbGetSessionUser(tok).catch(() => null) : null;
+        if (!sess || !sess.user) {
+          throw new Error('Sign in required to send managed email alerts');
+        }
+      }
       const toEmail = String(body.to || '').trim();
       const title = String(body.title || 'ChartPhisher Price Alert').trim().slice(0, 120);
       const message = String(body.message || 'Alert triggered').trim().slice(0, 600);
@@ -2488,6 +2661,316 @@ const server = http.createServer((req, res) => {
       await sendAlertEmailViaResend(toEmail, title, message);
       res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
       res.end(JSON.stringify({ ok: true, sent: ['email'] }));
+    }).catch((err) => {
+      res.writeHead(err.statusCode || 400, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: false, error: err.message }));
+    });
+    return;
+  }
+
+  // API: Shared Market Stream (SSE Fan-Out) & Hub Stats
+  if (pathname === '/api/stream' && req.method === 'GET') {
+    marketHub.handleSSEConnection(req, res, parsedUrl);
+    return;
+  }
+
+  if (pathname === '/api/hub/stats' && req.method === 'GET') {
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
+    res.end(JSON.stringify({ ok: true, hub: marketHub.getStats(), serverAlerts: alertsWorker.listRules().length }));
+    return;
+  }
+
+  // API: 24/7 Server-Side Alert Rules CRUD & Cron Tick
+  if (pathname === '/api/alerts/rules') {
+    if (req.method === 'GET') {
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
+      res.end(JSON.stringify({ ok: true, rules: alertsWorker.listRules() }));
+      return;
+    }
+    if (req.method === 'POST') {
+      const rl = checkRateLimit('altrules:' + getClientIp(req), 30, 60000);
+      if (!rl.allowed) {
+        res.writeHead(429, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: false, error: `Rate limit reached. Retry in ${rl.retryAfterSec}s.` }));
+        return;
+      }
+      readJsonBody(req).then((body) => {
+        const rule = alertsWorker.upsertRule(body);
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: true, rule: { ...rule, channels: undefined } }));
+      }).catch((err) => {
+        res.writeHead(400, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: false, error: err.message }));
+      });
+      return;
+    }
+    if (req.method === 'DELETE') {
+      const rl = checkRateLimit('altrules:' + getClientIp(req), 30, 60000);
+      if (!rl.allowed) {
+        res.writeHead(429, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: false, error: `Rate limit reached. Retry in ${rl.retryAfterSec}s.` }));
+        return;
+      }
+      const deleted = alertsWorker.deleteRule(parsedUrl.query.id || '');
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: true, deleted }));
+      return;
+    }
+  }
+
+  if (pathname === '/api/alerts/tick' && (req.method === 'POST' || req.method === 'GET')) {
+    const rl = checkRateLimit('alttick:' + getClientIp(req), 10, 60000);
+    if (!rl.allowed) {
+      res.writeHead(429, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: false, error: `Rate limit reached. Retry in ${rl.retryAfterSec}s.` }));
+      return;
+    }
+    alertsWorker.evaluateAll()
+      .then((summary) => {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: true, ...summary }));
+      })
+      .catch((err) => {
+        res.writeHead(500, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: false, error: err.message }));
+      });
+    return;
+  }
+
+  // API: Live Broker Execution Endpoints (Delta, Binance, Zerodha, DhanHQ)
+  if (pathname === '/api/broker/connect' && req.method === 'POST') {
+    const rl = checkRateLimit('brkconn:' + getClientIp(req), 15, 60000);
+    if (!rl.allowed) {
+      res.writeHead(429, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: false, error: `Rate limit reached. Retry in ${rl.retryAfterSec}s.` }));
+      return;
+    }
+    readJsonBody(req).then((body) => brokers.connectBroker(body))
+      .then((out) => {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: true, ...out }));
+      })
+      .catch((err) => {
+        res.writeHead(400, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: false, error: err.message }));
+      });
+    return;
+  }
+
+  if (pathname === '/api/broker/state' && req.method === 'GET') {
+    brokers.getSessionState(parsedUrl.query.sessionId)
+      .then((out) => {
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
+        res.end(JSON.stringify({ ok: true, ...out }));
+      })
+      .catch((err) => {
+        res.writeHead(400, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: false, error: err.message }));
+      });
+    return;
+  }
+
+  if (pathname === '/api/broker/order' && req.method === 'POST') {
+    const rl = checkRateLimit('brkord:' + getClientIp(req), 40, 60000);
+    if (!rl.allowed) {
+      res.writeHead(429, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: false, error: `Rate limit reached. Retry in ${rl.retryAfterSec}s.` }));
+      return;
+    }
+    readJsonBody(req).then((body) => brokers.placeBrokerOrder(body.sessionId, body))
+      .then((out) => {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify(out));
+      })
+      .catch((err) => {
+        res.writeHead(400, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: false, error: err.message }));
+      });
+    return;
+  }
+
+  if (pathname === '/api/broker/cancel' && req.method === 'POST') {
+    readJsonBody(req).then((body) => brokers.cancelBrokerOrder(body.sessionId, body.orderId, body.symbol))
+      .then((out) => {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify(out));
+      })
+      .catch((err) => {
+        res.writeHead(400, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: false, error: err.message }));
+      });
+    return;
+  }
+
+  if (pathname === '/api/broker/modify' && req.method === 'POST') {
+    const rl = checkRateLimit('brkmod:' + getClientIp(req), 40, 60000);
+    if (!rl.allowed) {
+      res.writeHead(429, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: false, error: `Rate limit reached. Retry in ${rl.retryAfterSec}s.` }));
+      return;
+    }
+    readJsonBody(req).then((body) => brokers.modifyBrokerOrder(body.sessionId, body))
+      .then((out) => {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify(out));
+      })
+      .catch((err) => {
+        res.writeHead(400, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: false, error: err.message }));
+      });
+    return;
+  }
+
+  // API: Pluggable Data Providers, Multi-Provider History, Precomputed Screener, Heatmap & Fundamentals
+  if (pathname === '/api/data/providers' && req.method === 'GET') {
+    loadLocalEnv();
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
+    res.end(JSON.stringify({ ok: true, providers: dataProviders.getProviderStatus() }));
+    return;
+  }
+
+  if (pathname === '/api/data/history' && req.method === 'GET') {
+    loadLocalEnv();
+    const symbol = String(parsedUrl.query.symbol || 'BTCUSDT').trim();
+    const interval = String(parsedUrl.query.interval || '15m').trim();
+    const range = String(parsedUrl.query.range || '1mo').trim();
+    const provider = String(parsedUrl.query.provider || 'auto').trim();
+    const limit = Math.min(1000, Math.max(10, parseInt(parsedUrl.query.limit || '200', 10) || 200));
+    marketHub.cachedFetch(`history:${provider}:${symbol}:${interval}:${range}:${limit}`, 10000, () =>
+      dataProviders.fetchHistory({ symbol, interval, range, limit, provider })
+    ).then((out) => {
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
+      res.end(JSON.stringify({ ok: true, ...out }));
+    }).catch((err) => {
+      res.writeHead(502, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: false, error: err.message }));
+    });
+    return;
+  }
+
+  if (pathname === '/api/screener/scan' && (req.method === 'GET' || req.method === 'POST')) {
+    const runScan = (opts) => screenerEngine.scan(opts)
+      .then((out) => {
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
+        res.end(JSON.stringify(out));
+      })
+      .catch((err) => {
+        res.writeHead(500, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: false, error: err.message }));
+      });
+    if (req.method === 'POST') {
+      readJsonBody(req).then((body) => runScan(body || {})).catch((err) => {
+        res.writeHead(400, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: false, error: err.message }));
+      });
+    } else {
+      runScan({
+        filter: parsedUrl.query.filter || 'all',
+        search: parsedUrl.query.search || '',
+        formula: parsedUrl.query.formula || 'none',
+        sortBy: parsedUrl.query.sortBy || 'mcap',
+        sortDir: parsedUrl.query.sortDir || 'desc',
+        page: parsedUrl.query.page || 1,
+        limit: parsedUrl.query.limit || 150,
+        force: parsedUrl.query.force === '1'
+      });
+    }
+    return;
+  }
+
+  if (pathname === '/api/screener/status' && req.method === 'GET') {
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
+    res.end(JSON.stringify(screenerEngine.getStatus()));
+    return;
+  }
+
+  if (pathname === '/api/financials/calendar' && req.method === 'GET') {
+    const rawSyms = String(parsedUrl.query.symbols || '').trim();
+    const syms = rawSyms ? rawSyms.split(',').map(s => s.trim().toUpperCase()).filter(Boolean) : undefined;
+    screenerEngine.getFinancialCalendar(syms)
+      .then((out) => {
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
+        res.end(JSON.stringify(out));
+      })
+      .catch((err) => {
+        res.writeHead(500, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: false, error: err.message }));
+      });
+    return;
+  }
+
+  if (pathname === '/api/screener/heatmap' && req.method === 'GET') {
+    screenerEngine.getHeatmap(parsedUrl.query.group || 'all')
+      .then((out) => {
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
+        res.end(JSON.stringify(out));
+      })
+      .catch((err) => {
+        res.writeHead(500, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: false, error: err.message }));
+      });
+    return;
+  }
+
+  if (pathname === '/api/fundamentals' && req.method === 'GET') {
+    screenerEngine.getFundamentals(parsedUrl.query.symbol || 'NVDA')
+      .then((out) => {
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
+        res.end(JSON.stringify(out));
+      })
+      .catch((err) => {
+        res.writeHead(500, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: false, error: err.message }));
+      });
+    return;
+  }
+
+  // API: Local Candora Formula Library Vault (publish, list, import modular scripts locally)
+  if (pathname === '/api/scripts/library' && (req.method === 'GET' || req.method === 'POST')) {
+    const libFile = path.join(os.tmpdir(), 'chartphisher_script_library.json');
+    const loadLib = () => {
+      try {
+        if (fs.existsSync(libFile)) {
+          const parsed = JSON.parse(fs.readFileSync(libFile, 'utf8'));
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch {}
+      return [];
+    };
+    const saveLib = (arr) => {
+      try { fs.writeFileSync(libFile, JSON.stringify(arr.slice(0, 200), null, 2), 'utf8'); } catch {}
+    };
+    if (req.method === 'GET') {
+      const nameQ = String(parsedUrl.query.name || '').trim().toLowerCase();
+      const all = loadLib();
+      const filtered = nameQ ? all.filter(s => String(s.name || '').toLowerCase() === nameQ) : all;
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
+      res.end(JSON.stringify({ ok: true, scripts: filtered }));
+      return;
+    }
+    readJsonBody(req).then((body) => {
+      const name = String(body.name || '').trim().slice(0, 80);
+      const code = String(body.code || '').slice(0, 30000);
+      const version = String(body.version || '1.0.0').trim().slice(0, 20);
+      if (!name || !code.trim()) throw new Error('Library name and code are required');
+      const all = loadLib().filter(s => s.name !== name);
+      const entry = { name, version, code, updatedAt: new Date().toISOString() };
+      all.unshift(entry);
+      saveLib(all);
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: true, entry }));
+    }).catch((err) => {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: false, error: err.message }));
+    });
+    return;
+  }
+
+  if (pathname === '/api/broker/disconnect' && req.method === 'POST') {
+    readJsonBody(req).then((body) => {
+      const removed = brokers.disconnectBroker(body.sessionId);
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: true, removed }));
     }).catch((err) => {
       res.writeHead(400, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ ok: false, error: err.message }));
@@ -2503,73 +2986,19 @@ const server = http.createServer((req, res) => {
       return;
     }
     readJsonBody(req).then(async (body) => {
-      loadLocalEnv();
-      const discordUrl = String(body.discordWebhookUrl || (body.useManagedDiscord ? (process.env.DISCORD_WEBHOOK_URL || '') : '')).trim();
-      const tgToken = String(body.telegramBotToken || (body.useManagedTelegram ? (process.env.TELEGRAM_BOT_TOKEN || '') : '')).trim();
-      const tgChatId = String(body.telegramChatId || '').trim();
-      const emailTo = String(body.emailTo || '').trim();
-      const title = String(body.title || 'ChartPhisher Price Alert').trim().slice(0, 120);
-      const message = String(body.message || 'Alert triggered').trim().slice(0, 600);
-
-      const results = { ok: true, sent: [] };
-      const errors = [];
-
-      if (discordUrl) {
-        const validDiscord = /^https:\/\/(discord\.com|discordapp\.com)\/api\/webhooks\//i.test(discordUrl);
-        if (!validDiscord) {
-          errors.push('Discord URL must start with https://discord.com/api/webhooks/');
-        } else {
-          try {
-            await postHttpsJson(discordUrl, {
-              username: 'ChartPhisher Alerts',
-              content: `**${title}**\n${message}`
-            });
-            results.sent.push('discord');
-          } catch (err) {
-            errors.push('Discord: ' + err.message);
-          }
+      const usesManagedRelay = Boolean((body && (body.useManagedDiscord || body.useManagedTelegram || body.emailTo)));
+      if (usesManagedRelay && !isLoopbackRequest(req)) {
+        const tok = String((body && body.token) || req.headers['x-auth-token'] || '').trim();
+        const sess = tok ? await dbGetSessionUser(tok).catch(() => null) : null;
+        if (!sess || !sess.user) {
+          throw new Error('Sign in required to send managed server relay alerts');
         }
       }
-
-      if (tgToken && tgChatId) {
-        const cleanToken = tgToken.replace(/[^0-9A-Za-z:_-]/g, '');
-        const tgUrl = `https://api.telegram.org/bot${cleanToken}/sendMessage`;
-        try {
-          await postHttpsJson(tgUrl, {
-            chat_id: tgChatId,
-            text: `${title}\n${message}`
-          });
-          results.sent.push('telegram');
-        } catch (err) {
-          errors.push('Telegram: ' + err.message);
-        }
-      }
-
-      if (emailTo) {
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailTo)) {
-          errors.push('Invalid email address');
-        } else {
-          try {
-            await sendAlertEmailViaResend(emailTo, title, message);
-            results.sent.push('email');
-          } catch (err) {
-            errors.push('Email: ' + err.message);
-          }
-        }
-      }
-
-      if (!discordUrl && !(tgToken && tgChatId) && !emailTo) {
-        throw new Error('Provide an Email address, Discord Webhook URL, or Telegram Bot Token + Chat ID');
-      }
-      if (errors.length > 0 && results.sent.length === 0) {
-        throw new Error(errors.join(' | '));
-      }
-      if (errors.length > 0) results.warnings = errors;
-
+      const results = await dispatchAlertChannels(body);
       res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
       res.end(JSON.stringify(results));
     }).catch((err) => {
-      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.writeHead(err.statusCode || 400, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ ok: false, error: err.message }));
     });
     return;
@@ -2593,12 +3022,13 @@ const server = http.createServer((req, res) => {
 
     const token = String(req.headers['x-auth-token'] || parsedUrl.query.token || '').trim();
     const resolveSess = token ? dbGetSessionUser(token).catch(() => null) : Promise.resolve(null);
+    const directPeerId = String((req.socket && req.socket.remoteAddress) || 'guest');
 
     if (req.method === 'GET') {
       resolveSess.then((sess) => {
         const ownerEmail = (sess && sess.user && sess.user.email) ? String(sess.user.email).toLowerCase() : '';
-        const clientId = ownerEmail || String(getClientIp(req) || 'guest');
-        const all = loadTickets().filter(t => !t.ownerId || t.ownerId === clientId);
+        const clientId = ownerEmail || directPeerId;
+        const all = loadTickets().filter(t => t && t.ownerId && t.ownerId === clientId);
         res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
         res.end(JSON.stringify({ ok: true, tickets: all.slice(0, 50) }));
       }).catch((err) => {
@@ -2617,7 +3047,7 @@ const server = http.createServer((req, res) => {
 
     Promise.all([readJsonBody(req), resolveSess]).then(async ([body, sess]) => {
       const ownerEmail = (sess && sess.user && sess.user.email) ? String(sess.user.email).toLowerCase() : '';
-      const clientId = ownerEmail || String(getClientIp(req) || 'guest');
+      const clientId = ownerEmail || directPeerId;
       const subject = String(body.subject || '').trim().slice(0, 140);
       const message = String(body.message || '').trim().slice(0, 2000);
       const contactEmail = String(body.email || ownerEmail || '').trim().slice(0, 120);
@@ -2689,7 +3119,7 @@ const server = http.createServer((req, res) => {
         const sourceHidden = body.sourceHidden !== false;
         if (!code.trim()) throw new Error('Script code cannot be empty');
         const inviteId = crypto.randomBytes(6).toString('hex').toUpperCase();
-        const sig = crypto.createHmac('sha256', process.env.SESSION_SECRET || 'cp_invite_secret')
+        const sig = crypto.createHmac('sha256', process.env.SESSION_SECRET || EPHEMERAL_INVITE_SECRET)
           .update(inviteId)
           .digest('hex')
           .slice(0, 8)
@@ -2725,13 +3155,17 @@ const server = http.createServer((req, res) => {
         const sig = (parts[1] || '').toUpperCase();
         const db = loadInvites();
         const rec = db[inviteId];
-        if (!rec || rec.sig !== sig) throw new Error('Invite-only key not found or invalid signature');
+        const sigBuf = Buffer.from(sig, 'utf8');
+        const recBuf = Buffer.from((rec && rec.sig) || '', 'utf8');
+        if (!rec || sigBuf.length !== recBuf.length || !crypto.timingSafeEqual(sigBuf, recBuf)) {
+          throw new Error('Invite-only key not found or invalid signature');
+        }
         if (Array.isArray(rec.allowedUsers) && rec.allowedUsers.length > 0) {
-          const token = String(req.headers['x-auth-token'] || '').trim();
+          const token = String(req.headers['x-auth-token'] || body.token || '').trim();
           const sess = token ? await dbGetSessionUser(token).catch(() => null) : null;
           const sessEmail = (sess && sess.user && sess.user.email) ? String(sess.user.email).toLowerCase() : '';
-          if (!rec.allowedUsers.includes(handle) && (!sessEmail || !rec.allowedUsers.includes(sessEmail))) {
-            throw new Error('Access denied: handle/email not on author invite list');
+          if (!sessEmail || !rec.allowedUsers.includes(sessEmail)) {
+            throw new Error('Access denied: sign in with an invited account email to unlock this script');
           }
         }
         res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
@@ -2757,21 +3191,42 @@ const server = http.createServer((req, res) => {
   ]);
   const PUBLIC_STATIC_ALLOWLIST = {
     'index.html': 'index.html',
-    'chart_viewer.html': 'chart_viewer.html',
     'manifest.webmanifest': 'manifest.webmanifest',
     'sw.js': 'sw.js',
     'icon-192.png': 'icon-192.png',
     'icon-512.png': 'icon-512.png',
     'upi-qr.png': 'upi-qr.png',
     'chartphisher_logo_icon.png': 'chartphisher_logo_icon.PNG',
-    'favicon.ico': 'chartphisher_logo_icon.PNG'
+    'favicon.ico': 'chartphisher_logo_icon.PNG',
+    'styles/app.css': 'styles/app.css',
+    'modules/pineengine.js': 'modules/pineEngine.js',
+    'modules/pineparser.js': 'modules/pineParser.js',
+    'modules/pinestdlib.js': 'modules/pineStdlib.js',
+    'modules/indicatormath.js': 'modules/indicatorMath.js',
+    'modules/indicatorcache.js': 'modules/indicatorCache.js',
+    'modules/chartengine.js': 'modules/chartEngine.js',
+    'modules/chartlayers.js': 'modules/chartLayers.js',
+    'modules/marketcatalog.js': 'modules/marketCatalog.js',
+    'modules/screenerheatmap.js': 'modules/screenerHeatmap.js',
+    'modules/backtestui.js': 'modules/backtestUi.js',
+    'modules/paperbrokerpanel.js': 'modules/paperBrokerPanel.js',
+    'modules/proindicators.js': 'modules/proIndicators.js',
+    'modules/showcasemarketsui.js': 'modules/showcaseMarketsUi.js',
+    'modules/authaccountui.js': 'modules/authAccountUi.js',
+    'modules/alertstemplatesui.js': 'modules/alertsTemplatesUi.js',
+    'modules/computeworker.js': 'modules/computeWorker.js',
+    'modules/workerclient.js': 'modules/workerClient.js',
+    'modules/marketstream.js': 'modules/marketStream.js',
+    'modules/serveralerts.js': 'modules/serverAlerts.js',
+    'modules/livebroker.js': 'modules/liveBroker.js',
+    'modules/appbootstrap.js': 'modules/appBootstrap.js'
   };
   let requestedName = '';
   if (legalSpaRoutes.has(pathname.toLowerCase())) {
     requestedName = 'index.html';
   } else {
     const cleanRel = pathname.replace(/^\/+/, '');
-    if (!cleanRel.includes('..') && !cleanRel.includes('/') && !cleanRel.includes('\\') && !cleanRel.startsWith('.')) {
+    if (!cleanRel.includes('..') && !cleanRel.includes('\\') && !cleanRel.startsWith('.')) {
       requestedName = PUBLIC_STATIC_ALLOWLIST[cleanRel.toLowerCase()] || '';
     }
   }
@@ -2800,23 +3255,163 @@ const server = http.createServer((req, res) => {
       'Pragma': 'no-cache',
       'Expires': '0'
     });
-    fs.createReadStream(filePath).pipe(res);
+    const stream = fs.createReadStream(filePath);
+    stream.on('error', () => {
+      if (!res.headersSent) res.writeHead(500, { 'Content-Type': 'text/plain' });
+      res.end('Read error');
+    });
+    stream.pipe(res);
   } else {
     res.writeHead(404, { 'Content-Type': 'text/plain' });
     res.end('404 Not Found');
   }
 });
 
-initData();
+async function dispatchAlertChannels(body = {}) {
+  loadLocalEnv();
+  const discordUrl = String(body.discordWebhookUrl || (body.useManagedDiscord ? (process.env.DISCORD_WEBHOOK_URL || '') : '')).trim();
+  const tgToken = String(body.telegramBotToken || (body.useManagedTelegram ? (process.env.TELEGRAM_BOT_TOKEN || '') : '')).trim();
+  const tgChatId = String(body.telegramChatId || '').trim();
+  const emailTo = String(body.emailTo || '').trim();
+  const customWebhookUrl = String(body.customWebhookUrl || '').trim();
+  const title = String(body.title || 'ChartPhisher Price Alert').trim().slice(0, 120);
+  const message = String(body.message || 'Alert triggered').trim().slice(0, 600);
 
-if (require.main === module) {
-  server.listen(PORT, () => {
+  const results = { ok: true, sent: [] };
+  const errors = [];
+
+  if (discordUrl) {
+    const validDiscord = /^https:\/\/(discord\.com|discordapp\.com)\/api\/webhooks\//i.test(discordUrl);
+    if (!validDiscord) {
+      errors.push('Discord URL must start with https://discord.com/api/webhooks/');
+    } else {
+      try {
+        await postHttpsJson(discordUrl, { username: 'ChartPhisher Alerts', content: `**${title}**\n${message}` });
+        results.sent.push('discord');
+      } catch (err) {
+        errors.push('Discord: ' + err.message);
+      }
+    }
+  }
+
+  if (tgToken && tgChatId) {
+    const cleanToken = tgToken.replace(/[^0-9A-Za-z:_-]/g, '');
+    const tgUrl = `https://api.telegram.org/bot${cleanToken}/sendMessage`;
+    try {
+      await postHttpsJson(tgUrl, { chat_id: tgChatId, text: `${title}\n${message}` });
+      results.sent.push('telegram');
+    } catch (err) {
+      errors.push('Telegram: ' + err.message);
+    }
+  }
+
+  if (emailTo) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailTo)) {
+      errors.push('Invalid email address');
+    } else {
+      try {
+        await sendAlertEmailViaResend(emailTo, title, message);
+        results.sent.push('email');
+      } catch (err) {
+        errors.push('Email: ' + err.message);
+      }
+    }
+  }
+
+  if (customWebhookUrl) {
+    if (!isSafeExternalHttpsUrl(customWebhookUrl)) {
+      errors.push('Custom webhook URL blocked (must be public HTTPS)');
+    } else {
+      try {
+        await postHttpsJson(customWebhookUrl, { title, message, ts: new Date().toISOString() });
+        results.sent.push('webhook');
+      } catch (err) {
+        errors.push('Webhook: ' + err.message);
+      }
+    }
+  }
+
+  if (!discordUrl && !(tgToken && tgChatId) && !emailTo && !customWebhookUrl) {
+    throw new Error('Provide an Email address, Discord Webhook URL, or Telegram Bot Token + Chat ID');
+  }
+  if (errors.length > 0 && results.sent.length === 0) {
+    throw new Error(errors.join(' | '));
+  }
+  if (errors.length > 0) results.warnings = errors;
+  return results;
+}
+
+async function fetchCandlesForServerAlert(symbol) {
+  const sym = String(symbol || '').toUpperCase().trim();
+  if (/^[A-Z0-9]{4,14}(USDT|USDC|BUSD|BTC)$/.test(sym)) {
+    const rows = await marketHub.cachedFetch(`alertklines:${sym}`, 10000, () =>
+      fetchBinanceJson('/klines', 'spot', `symbol=${encodeURIComponent(sym)}&interval=15m&limit=60`)
+    );
+    if (Array.isArray(rows)) {
+      return rows.map(k => [Math.floor(Number(k[0]) / 1000), parseFloat(k[1]), parseFloat(k[2]), parseFloat(k[3]), parseFloat(k[4]), parseFloat(k[5]) || 0]);
+    }
+  } else {
+    const yUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?interval=15m&range=5d`;
+    const raw = await marketHub.cachedFetch(`alertyahoo:${sym}`, 15000, () => fetchHttpsJson(yUrl));
+    const parsed = parseYahooChartPayload(raw, sym);
+    if (parsed && Array.isArray(parsed.candles)) return parsed.candles;
+  }
+  return [];
+}
+
+const dataProviders = createDataProviderManager({
+  fetchHttpsJson,
+  fetchBinanceJson,
+  parseYahooChartPayload,
+  buildSpotMetalChart,
+  resolveSpotMetalKind,
+  env: process.env
+});
+const screenerEngine = createScreenerEngine({
+  marketHub,
+  fetchBinanceJson,
+  fetchHttpsJson,
+  parseYahooChartPayload,
+  runWithConcurrency,
+  enableDiskCache: require.main === module
+});
+
+initData();
+alertsWorker.marketHub = marketHub;
+alertsWorker.dispatchWebhook = dispatchAlertChannels;
+alertsWorker.fetchCandlesForSymbol = fetchCandlesForServerAlert;
+
+let __serverStarted = false;
+function startServer(port = PORT) {
+  if (__serverStarted) return server;
+  __serverStarted = true;
+  marketHub.start({ fetchJson: fetchHttpsJson });
+  alertsWorker.start({
+    marketHub,
+    dispatchWebhook: dispatchAlertChannels,
+    fetchCandlesForSymbol: fetchCandlesForServerAlert
+  });
+  // Background Screener Precompute (every 60s when running standalone)
+  setTimeout(() => { screenerEngine.scan({ filter: 'all' }).catch(() => {}); }, 4000).unref();
+  setInterval(() => { screenerEngine.scan({ filter: 'all', force: true }).catch(() => {}); }, 60000).unref();
+  server.listen(port, () => {
     console.log(`\n=================================================`);
-    console.log(` Chart Server is running on: http://localhost:${PORT}`);
+    console.log(` Chart Server is running on: http://localhost:${port}`);
     console.log(` Available symbols: ${Object.keys(datasets).join(', ')}`);
     console.log(`=================================================\n`);
   });
+  return server;
 }
 
-module.exports = (req, res) => server.emit('request', req, res);
+if (require.main === module) {
+  startServer(PORT);
+}
+
+const handler = (req, res) => server.emit('request', req, res);
+handler.server = server;
+handler.startServer = startServer;
+handler.marketHub = marketHub;
+handler.parseYahooChartPayload = parseYahooChartPayload;
+handler.isSafeExternalHttpsUrl = isSafeExternalHttpsUrl;
+module.exports = handler;
 
