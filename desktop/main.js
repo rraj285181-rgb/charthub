@@ -7,6 +7,15 @@ process.env.PORT = String(PORT);
 
 let mainWindow = null;
 
+function isSafeHttpUrl(rawUrl) {
+  try {
+    const u = new URL(String(rawUrl || ''));
+    return u.protocol === 'https:' || u.protocol === 'http:';
+  } catch {
+    return false;
+  }
+}
+
 function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1440,
@@ -18,14 +27,21 @@ function createWindow() {
     icon: path.join(__dirname, '..', 'chartphisher_logo_icon.PNG'),
     webPreferences: {
       nodeIntegration: false,
-      contextIsolation: true
+      contextIsolation: true,
+      sandbox: true
     }
   });
 
-  mainWindow.loadURL(`http://127.0.0.1:${PORT}/`);
+  const localOrigin = `http://127.0.0.1:${PORT}`;
+  mainWindow.loadURL(`${localOrigin}/`);
   mainWindow.webContents.setWindowOpenHandler(({ url }) => {
-    shell.openExternal(url);
+    if (isSafeHttpUrl(url)) shell.openExternal(url);
     return { action: 'deny' };
+  });
+  mainWindow.webContents.on('will-navigate', (event, url) => {
+    if (url.startsWith(localOrigin)) return;
+    event.preventDefault();
+    if (isSafeHttpUrl(url)) shell.openExternal(url);
   });
   mainWindow.on('closed', () => {
     mainWindow = null;
@@ -41,7 +57,10 @@ app.whenReady().then(() => {
     });
     req.on('error', () => {
       // Start local server inline inside Desktop runtime if not already running
-      require(path.join(__dirname, '..', 'server.js'));
+      const serverMod = require(path.join(__dirname, '..', 'server.js'));
+      if (serverMod && typeof serverMod.startServer === 'function') {
+        serverMod.startServer();
+      }
       setTimeout(createWindow, 800);
     });
   } catch {
