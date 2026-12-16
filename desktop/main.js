@@ -24,7 +24,7 @@ function createWindow() {
     minHeight: 620,
     title: 'ChartPhisher Pro Terminal',
     backgroundColor: '#000000',
-    icon: path.join(__dirname, '..', 'chartphisher_logo_icon.PNG'),
+    icon: path.join(__dirname, '..', 'chartphisher_logo_icon.png'),
     webPreferences: {
       nodeIntegration: false,
       contextIsolation: true,
