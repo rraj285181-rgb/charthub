@@ -1,0 +1,702 @@
+const https = require('https');
+const crypto = require('crypto');
+
+const sessions = new Map();
+const BROKER_SESSION_TTL_MS = 12 * 60 * 60 * 1000;
+const MAX_BROKER_SESSIONS = 200;
+
+function pruneExpiredSessions() {
+  const now = Date.now();
+  for (const [sid, s] of sessions.entries()) {
+    if (!s || (now - s.createdAt) > BROKER_SESSION_TTL_MS) {
+      sessions.delete(sid);
+    }
+  }
+  while (sessions.size >= MAX_BROKER_SESSIONS) {
+    const oldest = sessions.keys().next().value;
+    sessions.delete(oldest);
+  }
+}
+
+function httpsRequest(targetUrl, { method = 'GET', headers = {}, body = null } = {}) {
+  return new Promise((resolve, reject) => {
+    const parsed = new URL(targetUrl);
+    const reqHeaders = {
+      'User-Agent': 'ChartPhisher-Terminal/1.0',
+      ...headers
+    };
+    if (body !== null && body !== undefined && !reqHeaders['Content-Length']) {
+      reqHeaders['Content-Length'] = Buffer.byteLength(body);
+    }
+    const req = https.request({
+      hostname: parsed.hostname,
+      port: parsed.port || 443,
+      path: parsed.pathname + parsed.search,
+      method,
+      headers: reqHeaders,
+      timeout: 15000
+    }, (res) => {
+      const chunks = [];
+      let totalBytes = 0;
+      let aborted = false;
+      res.on('data', (c) => {
+        if (aborted) return;
+        totalBytes += c.length;
+        if (totalBytes > 2 * 1024 * 1024) {
+          aborted = true;
+          req.destroy(new Error('Broker API response too large'));
+          return;
+        }
+        chunks.push(c);
+      });
+      res.on('end', () => {
+        if (aborted) return;
+        const text = Buffer.concat(chunks).toString('utf8');
+        let json = null;
+        try { json = text ? JSON.parse(text) : null; } catch { json = { raw: text }; }
+        resolve({ status: res.statusCode || 0, ok: res.statusCode >= 200 && res.statusCode < 300, data: json });
+      });
+    });
+    req.on('timeout', () => req.destroy(new Error('Broker API timeout')));
+    req.on('error', reject);
+    if (body !== null && body !== undefined) req.write(body);
+    req.end();
+  });
+}
+
+function assertSafeBrokerToken(val, label = 'identifier') {
+  const s = String(val || '').trim();
+  if (!s || s.includes('..') || s.includes('/') || s.includes('\\') || /[\x00-\x1f]/.test(s)) {
+    throw new Error(`Invalid ${label}`);
+  }
+  return s;
+}
+
+function hmacSha256(secret, payload) {
+  return crypto.createHmac('sha256', String(secret)).update(String(payload)).digest('hex');
+}
+
+// ---------- DELTA EXCHANGE INDIA ----------
+async function deltaSigned(creds, method, path, query = '', bodyObj = null) {
+  const ts = String(Math.floor(Date.now() / 1000));
+  const bodyStr = bodyObj ? JSON.stringify(bodyObj) : '';
+  const prehash = `${method}${ts}${path}${query}${bodyStr}`;
+  const sig = hmacSha256(creds.apiSecret, prehash);
+  const url = `https://api.india.delta.exchange${path}${query}`;
+  return httpsRequest(url, {
+    method,
+    headers: {
+      'api-key': creds.apiKey,
+      'timestamp': ts,
+      'signature': sig,
+      'Content-Type': 'application/json',
+      'Accept': 'application/json'
+    },
+    body: bodyStr || null
+  });
+}
+
+async function deltaState(creds) {
+  const [balRes, posRes, ordRes] = await Promise.all([
+    deltaSigned(creds, 'GET', '/v2/wallet/balances'),
+    deltaSigned(creds, 'GET', '/v2/positions/margined'),
+    deltaSigned(creds, 'GET', '/v2/orders', '?state=open')
+  ]);
+  if (!balRes.ok) throw new Error((balRes.data && balRes.data.error && balRes.data.error.code) || 'Delta auth failed');
+  if (!posRes.ok || !ordRes.ok) throw new Error('Delta positions/orders fetch failed');
+  const balances = (balRes.data && balRes.data.result) || [];
+  const mainBal = balances.find(b => b.asset_symbol === 'USD' || b.asset_symbol === 'USDT') || balances[0] || {};
+  const positions = ((posRes.data && posRes.data.result) || []).map(p => ({
+    symbol: p.product_symbol || String(p.product_id),
+    side: Number(p.size) >= 0 ? 'BUY' : 'SELL',
+    qty: Math.abs(Number(p.size) || 0),
+    entryPrice: Number(p.entry_price) || 0,
+    pnl: Number(p.unrealized_pnl) || 0
+  }));
+  const orders = ((ordRes.data && ordRes.data.result) || []).map(o => ({
+    id: String(o.id),
+    symbol: o.product_symbol || String(o.product_id),
+    side: String(o.side || '').toUpperCase(),
+    type: String(o.order_type || '').toUpperCase(),
+    qty: Number(o.size) || 0,
+    price: Number(o.limit_price) || 0,
+    status: o.state
+  }));
+  return {
+    balanceLabel: `${Number(mainBal.available_balance || 0).toFixed(2)} ${mainBal.asset_symbol || 'USD'}`,
+    equity: Number(mainBal.balance || 0),
+    positions,
+    orders
+  };
+}
+
+async function deltaPlaceOrder(creds, order) {
+  const sym = assertSafeBrokerToken(order.symbol, 'symbol').toUpperCase();
+  const prodRes = await httpsRequest(`https://api.india.delta.exchange/v2/products/${encodeURIComponent(sym)}`);
+  const prodId = prodRes.data && prodRes.data.result && prodRes.data.result.id;
+  if (!prodId) throw new Error(`Delta product not found for ${sym}`);
+  const sizeNum = Number(order.qty);
+  if (!Number.isFinite(sizeNum) || sizeNum <= 0) throw new Error('Valid positive Delta contract size is required');
+  const payload = {
+    product_id: prodId,
+    size: Math.max(1, Math.round(sizeNum)),
+    side: order.side.toLowerCase(),
+    order_type: order.orderType === 'LIMIT' ? 'limit_order' : 'market_order'
+  };
+  if (order.orderType === 'LIMIT' && order.price > 0) {
+    payload.limit_price = String(order.price);
+  }
+  const res = await deltaSigned(creds, 'POST', '/v2/orders', '', payload);
+  if (!res.ok) throw new Error((res.data && JSON.stringify(res.data.error || res.data)) || 'Delta order rejected');
+  return { orderId: String(res.data?.result?.id || ''), raw: res.data?.result };
+}
+
+async function deltaModifyOrder(creds, order) {
+  const sym = assertSafeBrokerToken(order.symbol || 'BTCUSD', 'symbol').toUpperCase();
+  const prodRes = await httpsRequest(`https://api.india.delta.exchange/v2/products/${encodeURIComponent(sym)}`);
+  const prodId = prodRes.data && prodRes.data.result && prodRes.data.result.id;
+  if (!prodId) throw new Error(`Delta product not found for ${sym}`);
+  const oidNum = Number(order.orderId);
+  const payload = {
+    id: Number.isFinite(oidNum) ? oidNum : String(order.orderId),
+    product_id: prodId,
+    limit_price: String(order.price)
+  };
+  if (order.qty !== undefined && order.qty !== null && Number.isFinite(Number(order.qty)) && Number(order.qty) > 0) {
+    payload.size = Math.max(1, Math.round(Number(order.qty)));
+  }
+  const res = await deltaSigned(creds, 'PUT', '/v2/orders', '', payload);
+  if (!res.ok) throw new Error((res.data && JSON.stringify(res.data.error || res.data)) || 'Delta modify failed');
+  return { orderId: String(res.data?.result?.id || order.orderId), price: Number(order.price), raw: res.data?.result };
+}
+
+async function deltaCancelOrder(creds, orderId, symbol) {
+  const sym = assertSafeBrokerToken(symbol || 'BTCUSD', 'symbol').toUpperCase();
+  const prodRes = await httpsRequest(`https://api.india.delta.exchange/v2/products/${encodeURIComponent(sym)}`);
+  const prodId = prodRes.data && prodRes.data.result && prodRes.data.result.id;
+  if (!prodId) throw new Error(`Delta product not found for ${sym}`);
+  const oidNum = Number(orderId);
+  const res = await deltaSigned(creds, 'DELETE', '/v2/orders', '', { id: Number.isFinite(oidNum) ? oidNum : String(orderId), product_id: prodId });
+  if (!res.ok) throw new Error('Delta cancel failed');
+  return { cancelled: true };
+}
+
+// ---------- BINANCE SPOT / FUTURES ----------
+async function binanceSigned(creds, isFutures, method, path, params = {}) {
+  const base = isFutures ? 'https://fapi.binance.com' : 'https://api.binance.com';
+  const qsParams = new URLSearchParams({ ...params, timestamp: String(Date.now()), recvWindow: '5000' });
+  const sig = hmacSha256(creds.apiSecret, qsParams.toString());
+  qsParams.append('signature', sig);
+  const url = `${base}${path}?${qsParams.toString()}`;
+  return httpsRequest(url, {
+    method,
+    headers: { 'X-MBX-APIKEY': creds.apiKey }
+  });
+}
+
+async function binanceState(creds, isFutures) {
+  if (isFutures) {
+    const [accRes, posRes, ordRes] = await Promise.all([
+      binanceSigned(creds, true, 'GET', '/fapi/v2/account'),
+      binanceSigned(creds, true, 'GET', '/fapi/v2/positionRisk'),
+      binanceSigned(creds, true, 'GET', '/fapi/v1/openOrders')
+    ]);
+    if (!accRes.ok) throw new Error((accRes.data && accRes.data.msg) || 'Binance Futures auth failed');
+    if (!posRes.ok || !ordRes.ok) throw new Error('Binance Futures positions/orders fetch failed');
+    const positions = (Array.isArray(posRes.data) ? posRes.data : [])
+      .filter(p => Number(p.positionAmt) !== 0)
+      .map(p => ({
+        symbol: p.symbol,
+        side: Number(p.positionAmt) > 0 ? 'BUY' : 'SELL',
+        qty: Math.abs(Number(p.positionAmt)),
+        entryPrice: Number(p.entryPrice),
+        pnl: Number(p.unRealizedProfit)
+      }));
+    const orders = (Array.isArray(ordRes.data) ? ordRes.data : []).map(o => ({
+      id: String(o.orderId),
+      symbol: o.symbol,
+      side: o.side,
+      type: o.type,
+      qty: Number(o.origQty),
+      price: Number(o.price),
+      status: o.status
+    }));
+    return {
+      balanceLabel: `${Number(accRes.data.availableBalance || 0).toFixed(2)} USDT`,
+      equity: Number(accRes.data.totalMarginBalance || 0),
+      positions,
+      orders
+    };
+  }
+
+  const [accRes, ordRes] = await Promise.all([
+    binanceSigned(creds, false, 'GET', '/api/v3/account'),
+    binanceSigned(creds, false, 'GET', '/api/v3/openOrders')
+  ]);
+  if (!accRes.ok) throw new Error((accRes.data && accRes.data.msg) || 'Binance Spot auth failed');
+  const balances = (accRes.data && accRes.data.balances) || [];
+  const usdt = balances.find(b => b.asset === 'USDT') || { free: '0' };
+  const positions = balances
+    .filter(b => b.asset !== 'USDT' && (Number(b.free) + Number(b.locked)) > 0.0001)
+    .slice(0, 15)
+    .map(b => ({
+      symbol: b.asset,
+      side: 'HOLD',
+      qty: Number(b.free) + Number(b.locked),
+      entryPrice: 0,
+      pnl: 0
+    }));
+  const orders = (Array.isArray(ordRes.data) ? ordRes.data : []).map(o => ({
+    id: String(o.orderId),
+    symbol: o.symbol,
+    side: o.side,
+    type: o.type,
+    qty: Number(o.origQty),
+    price: Number(o.price),
+    status: o.status
+  }));
+  return {
+    balanceLabel: `${Number(usdt.free || 0).toFixed(2)} USDT`,
+    equity: Number(usdt.free || 0) + Number(usdt.locked || 0),
+    positions,
+    orders
+  };
+}
+
+async function binancePlaceOrder(creds, isFutures, order) {
+  const path = isFutures ? '/fapi/v1/order' : '/api/v3/order';
+  const params = {
+    symbol: order.symbol.toUpperCase(),
+    side: order.side.toUpperCase(),
+    type: order.orderType === 'LIMIT' ? 'LIMIT' : 'MARKET',
+    quantity: String(order.qty)
+  };
+  if (order.orderType === 'LIMIT') {
+    params.timeInForce = 'GTC';
+    params.price = String(order.price);
+  }
+  const res = await binanceSigned(creds, isFutures, 'POST', path, params);
+  if (!res.ok) throw new Error((res.data && res.data.msg) || 'Binance order rejected');
+  return { orderId: String(res.data?.orderId || ''), raw: res.data };
+}
+
+async function binanceModifyOrder(creds, isFutures, order) {
+  const sym = assertSafeBrokerToken(order.symbol, 'symbol').toUpperCase();
+  let side = order.side ? String(order.side).toUpperCase() : '';
+  let qty = Number(order.qty);
+  if (!['BUY', 'SELL'].includes(side) || !Number.isFinite(qty) || qty <= 0) {
+    const queryPath = isFutures ? '/fapi/v1/openOrder' : '/api/v3/openOrder';
+    const existingRes = await binanceSigned(creds, isFutures, 'GET', queryPath, {
+      symbol: sym,
+      orderId: String(order.orderId)
+    });
+    if (!existingRes.ok || !existingRes.data) {
+      throw new Error('Could not look up existing Binance order side/quantity before modify');
+    }
+    if (!['BUY', 'SELL'].includes(side)) side = String(existingRes.data.side || '').toUpperCase();
+    if (!Number.isFinite(qty) || qty <= 0) qty = Number(existingRes.data.origQty);
+  }
+  if (!['BUY', 'SELL'].includes(side) || !Number.isFinite(qty) || qty <= 0) {
+    throw new Error('Valid symbol, side (BUY/SELL), and positive quantity required for Binance modify');
+  }
+  // Binance Spot/Futures: atomic cancel + re-place LIMIT order at new price
+  await binanceCancelOrder(creds, isFutures, order.orderId, sym);
+  const replaced = await binancePlaceOrder(creds, isFutures, {
+    symbol: sym,
+    side,
+    orderType: 'LIMIT',
+    qty,
+    price: order.price
+  });
+  return { ...replaced, replacedOrderId: String(order.orderId), price: Number(order.price) };
+}
+
+async function binanceCancelOrder(creds, isFutures, orderId, symbol) {
+  const path = isFutures ? '/fapi/v1/order' : '/api/v3/order';
+  const res = await binanceSigned(creds, isFutures, 'DELETE', path, {
+    symbol: String(symbol || '').toUpperCase(),
+    orderId: String(orderId)
+  });
+  if (!res.ok) throw new Error((res.data && res.data.msg) || 'Binance cancel failed');
+  return { cancelled: true };
+}
+
+// ---------- ZERODHA KITE CONNECT ----------
+async function kiteRequest(creds, method, path, formObj = null) {
+  const body = formObj ? new URLSearchParams(formObj).toString() : null;
+  const headers = {
+    'X-Kite-Version': '3',
+    'Authorization': `token ${creds.apiKey}:${creds.accessToken}`
+  };
+  if (body) headers['Content-Type'] = 'application/x-www-form-urlencoded';
+  return httpsRequest(`https://api.kite.trade${path}`, { method, headers, body });
+}
+
+async function kiteState(creds) {
+  const [mRes, pRes, oRes] = await Promise.all([
+    kiteRequest(creds, 'GET', '/user/margins'),
+    kiteRequest(creds, 'GET', '/portfolio/positions'),
+    kiteRequest(creds, 'GET', '/orders')
+  ]);
+  if (!mRes.ok) throw new Error((mRes.data && mRes.data.message) || 'Kite Connect auth failed');
+  const eqCash = Number(mRes.data?.data?.equity?.available?.live_balance || 0);
+  const netPos = (pRes.data?.data?.net || []).filter(p => Number(p.quantity) !== 0).map(p => ({
+    symbol: p.tradingsymbol,
+    side: Number(p.quantity) > 0 ? 'BUY' : 'SELL',
+    qty: Math.abs(Number(p.quantity)),
+    entryPrice: Number(p.average_price) || 0,
+    pnl: Number(p.pnl) || 0
+  }));
+  const orders = (oRes.data?.data || [])
+    .filter(o => ['OPEN', 'TRIGGER PENDING'].includes(String(o.status || '').toUpperCase()))
+    .map(o => ({
+      id: String(o.order_id),
+      symbol: o.tradingsymbol,
+      side: o.transaction_type,
+      type: o.order_type,
+      qty: Number(o.quantity) || 0,
+      price: Number(o.price) || 0,
+      status: o.status
+    }));
+  return {
+    balanceLabel: `₹${eqCash.toFixed(2)}`,
+    equity: eqCash,
+    positions: netPos,
+    orders
+  };
+}
+
+async function kitePlaceOrder(creds, order) {
+  const cleanSym = order.symbol.toUpperCase().replace(/\.NS$|\.BO$/i, '');
+  const form = {
+    exchange: order.exchange || 'NSE',
+    tradingsymbol: cleanSym,
+    transaction_type: order.side.toUpperCase(),
+    quantity: String(Math.max(1, Math.round(Number(order.qty) || 1))),
+    product: order.product || 'MIS',
+    order_type: order.orderType === 'LIMIT' ? 'LIMIT' : 'MARKET',
+    validity: 'DAY'
+  };
+  if (order.orderType === 'LIMIT' && order.price > 0) form.price = String(order.price);
+  const res = await kiteRequest(creds, 'POST', '/orders/regular', form);
+  if (!res.ok) throw new Error((res.data && res.data.message) || 'Kite order rejected');
+  return { orderId: String(res.data?.data?.order_id || ''), raw: res.data };
+}
+
+async function kiteModifyOrder(creds, order) {
+  const form = {
+    order_type: 'LIMIT',
+    price: String(order.price)
+  };
+  if (Number.isFinite(Number(order.qty)) && Number(order.qty) > 0) {
+    form.quantity = String(Math.max(1, Math.round(Number(order.qty))));
+  }
+  const res = await kiteRequest(creds, 'PUT', `/orders/regular/${encodeURIComponent(order.orderId)}`, form);
+  if (!res.ok) throw new Error((res.data && res.data.message) || 'Kite modify failed');
+  return { orderId: String(res.data?.data?.order_id || order.orderId), price: Number(order.price), raw: res.data };
+}
+
+async function kiteCancelOrder(creds, orderId) {
+  const res = await kiteRequest(creds, 'DELETE', `/orders/regular/${encodeURIComponent(orderId)}`);
+  if (!res.ok) throw new Error((res.data && res.data.message) || 'Kite cancel failed');
+  return { cancelled: true };
+}
+
+// ---------- DHANHQ v2 ----------
+async function dhanRequest(creds, method, path, bodyObj = null) {
+  const body = bodyObj ? JSON.stringify(bodyObj) : null;
+  return httpsRequest(`https://api.dhan.co/v2${path}`, {
+    method,
+    headers: {
+      'access-token': creds.accessToken,
+      'client-id': creds.clientId,
+      'Content-Type': 'application/json'
+    },
+    body
+  });
+}
+
+async function dhanState(creds) {
+  const [fRes, pRes, oRes] = await Promise.all([
+    dhanRequest(creds, 'GET', '/fundlimit'),
+    dhanRequest(creds, 'GET', '/positions'),
+    dhanRequest(creds, 'GET', '/orders')
+  ]);
+  if (!fRes.ok) throw new Error((fRes.data && (fRes.data.errorMessage || fRes.data.message)) || 'DhanHQ auth failed');
+  const avail = Number(fRes.data?.availabelBalance || fRes.data?.availableBalance || 0);
+  const positions = (Array.isArray(pRes.data) ? pRes.data : [])
+    .filter(p => Number(p.netQty) !== 0)
+    .map(p => ({
+      symbol: p.tradingSymbol,
+      side: Number(p.netQty) > 0 ? 'BUY' : 'SELL',
+      qty: Math.abs(Number(p.netQty)),
+      entryPrice: Number(p.costPrice) || 0,
+      pnl: Number(p.unrealizedProfit) || 0
+    }));
+  const orders = (Array.isArray(oRes.data) ? oRes.data : [])
+    .filter(o => ['PENDING', 'TRANSIT'].includes(String(o.orderStatus || '').toUpperCase()))
+    .map(o => ({
+      id: String(o.orderId),
+      symbol: o.tradingSymbol,
+      side: o.transactionType,
+      type: o.orderType,
+      qty: Number(o.quantity) || 0,
+      price: Number(o.price) || 0,
+      status: o.orderStatus
+    }));
+  return {
+    balanceLabel: `₹${avail.toFixed(2)}`,
+    equity: avail,
+    positions,
+    orders
+  };
+}
+
+async function dhanPlaceOrder(creds, order) {
+  if (!order.securityId) {
+    throw new Error('DhanHQ requires securityId (e.g. 1333 for HDFCBANK) in Advanced/Security ID field');
+  }
+  const payload = {
+    dhanClientId: creds.clientId,
+    transactionType: order.side.toUpperCase(),
+    exchangeSegment: order.exchangeSegment || 'NSE_EQ',
+    productType: order.product || 'INTRADAY',
+    orderType: order.orderType === 'LIMIT' ? 'LIMIT' : 'MARKET',
+    validity: 'DAY',
+    securityId: String(order.securityId),
+    quantity: Math.max(1, Math.round(Number(order.qty) || 1)),
+    price: order.orderType === 'LIMIT' ? Number(order.price) : 0
+  };
+  const res = await dhanRequest(creds, 'POST', '/orders', payload);
+  if (!res.ok) throw new Error((res.data && (res.data.errorMessage || JSON.stringify(res.data))) || 'DhanHQ order rejected');
+  return { orderId: String(res.data?.orderId || ''), raw: res.data };
+}
+
+async function dhanModifyOrder(creds, order) {
+  const payload = {
+    dhanClientId: creds.clientId,
+    orderId: String(order.orderId),
+    orderType: 'LIMIT',
+    validity: 'DAY',
+    price: Number(order.price)
+  };
+  if (Number.isFinite(Number(order.qty)) && Number(order.qty) > 0) {
+    payload.quantity = Math.max(1, Math.round(Number(order.qty)));
+  }
+  const res = await dhanRequest(creds, 'PUT', `/orders/${encodeURIComponent(order.orderId)}`, payload);
+  if (!res.ok) throw new Error((res.data && (res.data.errorMessage || JSON.stringify(res.data))) || 'DhanHQ modify failed');
+  return { orderId: String(res.data?.orderId || order.orderId), price: Number(order.price), raw: res.data };
+}
+
+async function dhanCancelOrder(creds, orderId) {
+  const res = await dhanRequest(creds, 'DELETE', `/orders/${encodeURIComponent(orderId)}`);
+  if (!res.ok) throw new Error('DhanHQ cancel failed');
+  return { cancelled: true };
+}
+
+// ---------- SESSION MANAGER ----------
+async function connectBroker({ broker, credentials = {}, dryRun = false }) {
+  pruneExpiredSessions();
+  const id = String(broker || '').toLowerCase().trim();
+  const validBrokers = ['delta', 'binance_spot', 'binance_futures', 'zerodha', 'dhan'];
+  if (!validBrokers.includes(id)) {
+    throw new Error(`Unsupported broker: ${broker}. Supported: ${validBrokers.join(', ')}`);
+  }
+  if (!dryRun) {
+    const c = credentials || {};
+    if ((id === 'delta' || id.startsWith('binance')) && (!c.apiKey || !c.apiSecret)) {
+      throw new Error('API Key and API Secret are required for live connection');
+    }
+    if (id === 'zerodha' && (!c.apiKey || !c.accessToken)) {
+      throw new Error('Kite API Key and Access Token are required');
+    }
+    if (id === 'dhan' && (!c.clientId || !c.accessToken)) {
+      throw new Error('Dhan Client ID and Access Token are required');
+    }
+  }
+
+  const sessionId = 'brk_' + crypto.randomBytes(12).toString('hex');
+  const session = {
+    sessionId,
+    broker: id,
+    dryRun: Boolean(dryRun),
+    credentials,
+    dryOrders: [],
+    dryPositions: [],
+    createdAt: Date.now()
+  };
+
+  let state;
+  if (session.dryRun) {
+    state = {
+      balanceLabel: id === 'zerodha' || id === 'dhan' ? '₹100,000.00 (Dry-Run)' : '$10,000.00 (Dry-Run)',
+      equity: id === 'zerodha' || id === 'dhan' ? 100000 : 10000,
+      positions: [],
+      orders: []
+    };
+  } else {
+    state = await fetchBrokerState(session);
+  }
+
+  sessions.set(sessionId, session);
+  return { sessionId, broker: id, dryRun: session.dryRun, state };
+}
+
+async function fetchBrokerState(session) {
+  if (!session) throw new Error('Broker session not found');
+  if (session.dryRun) {
+    return {
+      balanceLabel: session.broker === 'zerodha' || session.broker === 'dhan' ? '₹100,000.00 (Dry-Run)' : '$10,000.00 (Dry-Run)',
+      equity: session.broker === 'zerodha' || session.broker === 'dhan' ? 100000 : 10000,
+      positions: session.dryPositions,
+      orders: session.dryOrders
+    };
+  }
+  const c = session.credentials;
+  switch (session.broker) {
+    case 'delta': return deltaState(c);
+    case 'binance_spot': return binanceState(c, false);
+    case 'binance_futures': return binanceState(c, true);
+    case 'zerodha': return kiteState(c);
+    case 'dhan': return dhanState(c);
+    default: throw new Error('Unsupported broker');
+  }
+}
+
+async function getSessionState(sessionId) {
+  const s = sessions.get(String(sessionId || ''));
+  if (!s || (Date.now() - s.createdAt) > BROKER_SESSION_TTL_MS) {
+    if (s) sessions.delete(s.sessionId);
+    throw new Error('Session expired or not connected');
+  }
+  const state = await fetchBrokerState(s);
+  return { sessionId: s.sessionId, broker: s.broker, dryRun: s.dryRun, state };
+}
+
+async function placeBrokerOrder(sessionId, order) {
+  const s = sessions.get(String(sessionId || ''));
+  if (!s || (Date.now() - s.createdAt) > BROKER_SESSION_TTL_MS) {
+    if (s) sessions.delete(s.sessionId);
+    throw new Error('Broker not connected');
+  }
+  if (!order || !order.symbol || !order.side) throw new Error('Symbol and side required');
+  const side = String(order.side).toUpperCase();
+  if (side !== 'BUY' && side !== 'SELL') throw new Error('Order side must be BUY or SELL');
+  const qty = Number(order.qty);
+  if (!Number.isFinite(qty) || qty <= 0) throw new Error('Valid positive quantity is required');
+  const orderType = String(order.orderType || 'MARKET').toUpperCase() === 'LIMIT' ? 'LIMIT' : 'MARKET';
+  const price = Number(order.price);
+  if (orderType === 'LIMIT' && (!Number.isFinite(price) || price <= 0)) {
+    throw new Error('Valid positive Limit Price is required for LIMIT orders');
+  }
+  const cleanOrder = {
+    ...order,
+    symbol: assertSafeBrokerToken(order.symbol, 'symbol').toUpperCase(),
+    side,
+    qty,
+    orderType,
+    price
+  };
+
+  if (s.dryRun) {
+    const oid = 'dry_' + crypto.randomBytes(4).toString('hex');
+    if (cleanOrder.orderType === 'LIMIT') {
+      s.dryOrders.push({
+        id: oid,
+        symbol: cleanOrder.symbol,
+        side: cleanOrder.side,
+        type: 'LIMIT',
+        qty: cleanOrder.qty,
+        price: cleanOrder.price,
+        status: 'OPEN (DRY-RUN)'
+      });
+    } else {
+      s.dryPositions.push({
+        symbol: cleanOrder.symbol,
+        side: cleanOrder.side,
+        qty: cleanOrder.qty,
+        entryPrice: cleanOrder.price || 0,
+        pnl: 0
+      });
+    }
+    return { ok: true, dryRun: true, orderId: oid };
+  }
+
+  const c = s.credentials;
+  switch (s.broker) {
+    case 'delta': return { ok: true, ...(await deltaPlaceOrder(c, cleanOrder)) };
+    case 'binance_spot': return { ok: true, ...(await binancePlaceOrder(c, false, cleanOrder)) };
+    case 'binance_futures': return { ok: true, ...(await binancePlaceOrder(c, true, cleanOrder)) };
+    case 'zerodha': return { ok: true, ...(await kitePlaceOrder(c, cleanOrder)) };
+    case 'dhan': return { ok: true, ...(await dhanPlaceOrder(c, cleanOrder)) };
+    default: throw new Error('Unsupported broker');
+  }
+}
+
+async function modifyBrokerOrder(sessionId, order) {
+  const s = sessions.get(String(sessionId || ''));
+  if (!s || (Date.now() - s.createdAt) > BROKER_SESSION_TTL_MS) {
+    if (s) sessions.delete(s.sessionId);
+    throw new Error('Broker not connected');
+  }
+  if (!order || !order.orderId) throw new Error('orderId is required');
+  assertSafeBrokerToken(order.orderId, 'orderId');
+  const price = Number(order.price);
+  if (!Number.isFinite(price) || price <= 0) throw new Error('Valid positive price is required');
+
+  if (s.dryRun) {
+    const target = s.dryOrders.find(o => o.id === String(order.orderId));
+    if (!target) throw new Error(`Order ${order.orderId} not found`);
+    target.price = price;
+    if (Number.isFinite(Number(order.qty)) && Number(order.qty) > 0) {
+      target.qty = Number(order.qty);
+    }
+    return { ok: true, dryRun: true, orderId: target.id, price: target.price };
+  }
+
+  const c = s.credentials;
+  const payload = { ...order, price };
+  switch (s.broker) {
+    case 'delta': return { ok: true, ...(await deltaModifyOrder(c, payload)) };
+    case 'binance_spot': return { ok: true, ...(await binanceModifyOrder(c, false, payload)) };
+    case 'binance_futures': return { ok: true, ...(await binanceModifyOrder(c, true, payload)) };
+    case 'zerodha': return { ok: true, ...(await kiteModifyOrder(c, payload)) };
+    case 'dhan': return { ok: true, ...(await dhanModifyOrder(c, payload)) };
+    default: throw new Error('Unsupported broker');
+  }
+}
+
+async function cancelBrokerOrder(sessionId, orderId, symbol) {
+  const s = sessions.get(String(sessionId || ''));
+  if (!s || (Date.now() - s.createdAt) > BROKER_SESSION_TTL_MS) {
+    if (s) sessions.delete(s.sessionId);
+    throw new Error('Broker not connected');
+  }
+  const cleanOrderId = assertSafeBrokerToken(orderId, 'orderId');
+  if (s.dryRun) {
+    s.dryOrders = s.dryOrders.filter(o => o.id !== cleanOrderId);
+    return { ok: true, cancelled: true };
+  }
+  const c = s.credentials;
+  switch (s.broker) {
+    case 'delta': return { ok: true, ...(await deltaCancelOrder(c, cleanOrderId, symbol)) };
+    case 'binance_spot': return { ok: true, ...(await binanceCancelOrder(c, false, cleanOrderId, symbol)) };
+    case 'binance_futures': return { ok: true, ...(await binanceCancelOrder(c, true, cleanOrderId, symbol)) };
+    case 'zerodha': return { ok: true, ...(await kiteCancelOrder(c, cleanOrderId)) };
+    case 'dhan': return { ok: true, ...(await dhanCancelOrder(c, cleanOrderId)) };
+    default: throw new Error('Unsupported broker');
+  }
+}
+
+function disconnectBroker(sessionId) {
+  return sessions.delete(String(sessionId || ''));
+}
+
+module.exports = {
+  connectBroker,
+  getSessionState,
+  placeBrokerOrder,
+  modifyBrokerOrder,
+  cancelBrokerOrder,
+  disconnectBroker
+};
