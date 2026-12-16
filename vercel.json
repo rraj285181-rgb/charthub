@@ -30,7 +30,7 @@
       "use": "@vercel/static"
     },
     {
-      "src": "chartphisher_logo_icon.PNG",
+      "src": "chartphisher_logo_icon.png",
       "use": "@vercel/static"
     },
     {
@@ -106,14 +106,14 @@
       "headers": {
         "Content-Type": "image/png"
       },
-      "dest": "/chartphisher_logo_icon.PNG"
+      "dest": "/chartphisher_logo_icon.png"
     },
     {
       "src": "/chartphisher_logo_icon\\.PNG",
       "headers": {
         "Content-Type": "image/png"
       },
-      "dest": "/chartphisher_logo_icon.PNG"
+      "dest": "/chartphisher_logo_icon.png"
     },
     {
       "src": "/favicon\\.ico",
