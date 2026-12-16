@@ -1,4 +1,4 @@
-const CACHE_NAME = 'chartphisher-pwa-v14';
+const CACHE_NAME = 'chartphisher-pwa-v21';
 const APP_SHELL = [
   '/',
   '/styles/app.css',
@@ -18,6 +18,16 @@ const APP_SHELL = [
   '/modules/showcaseMarketsUi.js',
   '/modules/authAccountUi.js',
   '/modules/alertsTemplatesUi.js',
+  '/modules/replayController.js',
+  '/modules/alertsWatchlistUi.js',
+  '/modules/toolsBrokerShowcaseUi.js',
+  '/modules/chartWorkspaceUi.js',
+  '/modules/marketDataFeedUi.js',
+  '/modules/homeDashboardUi.js',
+  '/modules/proFeaturesIndicatorsUi.js',
+  '/modules/terminalBootController.js',
+  '/modules/compareWorkspaceOverlaysUi.js',
+  '/modules/pwaDataHubNav.js',
   '/modules/computeWorker.js',
   '/modules/workerClient.js',
   '/modules/marketStream.js',

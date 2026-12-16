@@ -6,6 +6,7 @@
   "scripts": {
     "start": "node server.js",
     "test": "node tests/run-tests.mjs",
+    "test:e2e": "node tests/browser-e2e.mjs",
     "dev:vite": "vite",
     "build:web": "vite build",
     "desktop": "electron desktop/main.js",
@@ -34,7 +35,7 @@
       "icon-192.png",
       "icon-512.png",
       "upi-qr.png",
-      "chartphisher_logo_icon.PNG",
+      "chartphisher_logo_icon.png",
       "package.json"
     ],
     "win": {

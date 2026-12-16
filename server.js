@@ -692,7 +692,7 @@ const server = http.createServer((req, res) => {
       const isLocalOrigin = (uo.hostname === 'localhost' || uo.hostname === '127.0.0.1') || uo.protocol === 'capacitor:';
       const isSameHost = reqHost && uo.host.toLowerCase() === reqHost;
       if (isLocalOrigin || isSameHost) allowOrigin = reqOrigin;
-    } catch {}
+    } catch { }
     if (allowOrigin) {
       res.setHeader('Access-Control-Allow-Origin', allowOrigin);
       res.setHeader('Vary', 'Origin');
@@ -1343,7 +1343,7 @@ const server = http.createServer((req, res) => {
             totalBytes += c.length;
             if (totalBytes > 2 * 1024 * 1024) {
               aborted = true;
-              try { req.destroy(); } catch {}
+              try { req.destroy(); } catch { }
               return resolve('');
             }
             chunks.push(c);
@@ -1630,7 +1630,7 @@ const server = http.createServer((req, res) => {
                 basisInfo = { ts: Date.now(), basis, prevClose: Number.isFinite(refPrev) ? Number((refPrev + basis).toFixed(dec)) : px };
                 spotBasisCache.set(spotKind, basisInfo);
               }
-            } catch {}
+            } catch { }
           }
           const prevClose = (basisInfo && Number.isFinite(basisInfo.prevClose)) ? basisInfo.prevClose : px;
           const changePct = prevClose ? ((px - prevClose) / prevClose) * 100 : 0;
@@ -1773,7 +1773,7 @@ const server = http.createServer((req, res) => {
         total += c.length;
         if (total > 1048576) {
           aborted = true;
-          try { request.resume(); } catch {}
+          try { request.resume(); } catch { }
           const err = new Error('Body too large');
           err.statusCode = 413;
           return reject(err);
@@ -1849,14 +1849,14 @@ const server = http.createServer((req, res) => {
         if (byEmail && (byEmail.plan === 'pro' || !byEmail.passHash)) {
           existing = byEmail;
         }
-      } catch {}
+      } catch { }
     }
     existing = existing || {};
     const finalUid = existing.id && String(existing.id).startsWith('g_') ? existing.id : uid;
     if (existing.id && existing.id !== finalUid && existing.plan === 'pro') {
       try {
         await dbSaveUser({ ...existing, plan: 'free', proSince: null, proTier: null, proExpiresAt: null });
-      } catch {}
+      } catch { }
     }
     const user = {
       ...existing,
@@ -1993,7 +1993,7 @@ const server = http.createServer((req, res) => {
     readJsonBody(req).then(async (body) => {
       const token = String((body && body.token) || req.headers['x-auth-token'] || '').trim();
       if (token) {
-        try { await dbDeleteSession(token); } catch {}
+        try { await dbDeleteSession(token); } catch { }
       }
       res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
       res.end(JSON.stringify({ ok: true }));
@@ -2416,7 +2416,7 @@ const server = http.createServer((req, res) => {
         const j = await fetchHttpsJson(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ySym)}?interval=1d&range=2d`);
         const p = parseYahooChartPayload(j, ySym);
         if (p && Number.isFinite(p.regularMarketPrice) && p.regularMarketPrice > 0) spot = p.regularMarketPrice;
-      } catch {}
+      } catch { }
       const step = nseSym === 'BANKNIFTY' ? 100 : (nseSym === 'MIDCPNIFTY' ? 25 : 50);
       const atm = Math.round(spot / step) * step;
       const rows = [];
@@ -2528,7 +2528,7 @@ const server = http.createServer((req, res) => {
         cachedTelegramBotInfo = { token, username: String(me.result.username).trim() };
         return cachedTelegramBotInfo;
       }
-    } catch {}
+    } catch { }
     return { token, username: '' };
   }
 
@@ -2934,11 +2934,11 @@ const server = http.createServer((req, res) => {
           const parsed = JSON.parse(fs.readFileSync(libFile, 'utf8'));
           if (Array.isArray(parsed)) return parsed;
         }
-      } catch {}
+      } catch { }
       return [];
     };
     const saveLib = (arr) => {
-      try { fs.writeFileSync(libFile, JSON.stringify(arr.slice(0, 200), null, 2), 'utf8'); } catch {}
+      try { fs.writeFileSync(libFile, JSON.stringify(arr.slice(0, 200), null, 2), 'utf8'); } catch { }
     };
     if (req.method === 'GET') {
       const nameQ = String(parsedUrl.query.name || '').trim().toLowerCase();
@@ -3013,11 +3013,11 @@ const server = http.createServer((req, res) => {
           const parsed = JSON.parse(fs.readFileSync(supportFile, 'utf8'));
           if (Array.isArray(parsed)) return parsed;
         }
-      } catch {}
+      } catch { }
       return [];
     };
     const saveTickets = (arr) => {
-      try { fs.writeFileSync(supportFile, JSON.stringify(arr.slice(0, 200), null, 2), 'utf8'); } catch {}
+      try { fs.writeFileSync(supportFile, JSON.stringify(arr.slice(0, 200), null, 2), 'utf8'); } catch { }
     };
 
     const token = String(req.headers['x-auth-token'] || parsedUrl.query.token || '').trim();
@@ -3074,7 +3074,7 @@ const server = http.createServer((req, res) => {
           supportNotifyTo,
           `[FIRST PRIORITY ${ticket.id}] ${subject}`,
           `From: ${contactEmail || clientId}\n\n${message}`
-        ).catch(() => {});
+        ).catch(() => { });
       }
       res.writeHead(201, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
       res.end(JSON.stringify({ ok: true, ticket }));
@@ -3085,8 +3085,8 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  // Server-Vault Invite-Only Pine Script API (supports author access-list / passphrase + hidden source execution)
-  if ((pathname === '/api/pine/invite' || pathname === '/api/pine/unlock') && req.method === 'POST') {
+  // Server-Vault Invite-Only Pine Script API (supports author access-list / passphrase + true server-side source-hidden execution)
+  if ((pathname === '/api/pine/invite' || pathname === '/api/pine/unlock' || pathname === '/api/pine/execute') && req.method === 'POST') {
     const inviteFile = path.join(os.tmpdir(), 'chartphisher_pine_invites.json');
     const loadInvites = () => {
       try {
@@ -3094,11 +3094,35 @@ const server = http.createServer((req, res) => {
           const parsed = JSON.parse(fs.readFileSync(inviteFile, 'utf8'));
           if (parsed && typeof parsed === 'object') return parsed;
         }
-      } catch {}
+      } catch { }
       return {};
     };
     const saveInvites = (obj) => {
-      try { fs.writeFileSync(inviteFile, JSON.stringify(obj), 'utf8'); } catch {}
+      try { fs.writeFileSync(inviteFile, JSON.stringify(obj), 'utf8'); } catch { }
+    };
+
+    const verifyInviteAccess = async (body) => {
+      const rawKey = String(body.key || '').trim();
+      if (!rawKey.startsWith('CP-SRV:')) throw new Error('Expected CP-SRV:... invite key');
+      const parts = rawKey.slice(7).split('-');
+      const inviteId = (parts[0] || '').toUpperCase();
+      const sig = (parts[1] || '').toUpperCase();
+      const db = loadInvites();
+      const rec = db[inviteId];
+      const sigBuf = Buffer.from(sig, 'utf8');
+      const recBuf = Buffer.from((rec && rec.sig) || '', 'utf8');
+      if (!rec || sigBuf.length !== recBuf.length || !crypto.timingSafeEqual(sigBuf, recBuf)) {
+        throw new Error('Invite-only key not found or invalid signature');
+      }
+      if (Array.isArray(rec.allowedUsers) && rec.allowedUsers.length > 0) {
+        const token = String(req.headers['x-auth-token'] || body.token || '').trim();
+        const sess = token ? await dbGetSessionUser(token).catch(() => null) : null;
+        const sessEmail = (sess && sess.user && sess.user.email) ? String(sess.user.email).toLowerCase() : '';
+        if (!sessEmail || !rec.allowedUsers.includes(sessEmail)) {
+          throw new Error('Access denied: sign in with an invited account email to unlock this script');
+        }
+      }
+      return { rec, rawKey };
     };
 
     const rl = checkRateLimit('pineinv:' + getClientIp(req), 25, 60000);
@@ -3147,34 +3171,41 @@ const server = http.createServer((req, res) => {
 
     if (pathname === '/api/pine/unlock') {
       readJsonBody(req).then(async (body) => {
-        const rawKey = String(body.key || '').trim();
-        const handle = String(body.handle || '').trim().toLowerCase();
-        if (!rawKey.startsWith('CP-SRV:')) throw new Error('Expected CP-SRV:... invite key');
-        const parts = rawKey.slice(7).split('-');
-        const inviteId = (parts[0] || '').toUpperCase();
-        const sig = (parts[1] || '').toUpperCase();
-        const db = loadInvites();
-        const rec = db[inviteId];
-        const sigBuf = Buffer.from(sig, 'utf8');
-        const recBuf = Buffer.from((rec && rec.sig) || '', 'utf8');
-        if (!rec || sigBuf.length !== recBuf.length || !crypto.timingSafeEqual(sigBuf, recBuf)) {
-          throw new Error('Invite-only key not found or invalid signature');
-        }
-        if (Array.isArray(rec.allowedUsers) && rec.allowedUsers.length > 0) {
-          const token = String(req.headers['x-auth-token'] || body.token || '').trim();
-          const sess = token ? await dbGetSessionUser(token).catch(() => null) : null;
-          const sessEmail = (sess && sess.user && sess.user.email) ? String(sess.user.email).toLowerCase() : '';
-          if (!sessEmail || !rec.allowedUsers.includes(sessEmail)) {
-            throw new Error('Access denied: sign in with an invited account email to unlock this script');
-          }
-        }
+        const { rec, rawKey } = await verifyInviteAccess(body);
+        const isHidden = Boolean(rec.sourceHidden);
         res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
         res.end(JSON.stringify({
           ok: true,
           name: rec.name,
-          code: rec.code,
-          sourceHidden: !!rec.sourceHidden
+          code: isHidden ? '' : rec.code,
+          serverKey: isHidden ? rawKey : '',
+          sourceHidden: isHidden,
+          serverExecuted: isHidden
         }));
+      }).catch((err) => {
+        res.writeHead(403, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: false, error: err.message }));
+      });
+      return;
+    }
+
+    if (pathname === '/api/pine/execute') {
+      readJsonBody(req).then(async (body) => {
+        const { rec } = await verifyInviteAccess(body);
+        const rawCandles = Array.isArray(body.candles) ? body.candles.slice(-2000) : [];
+        if (rawCandles.length === 0) throw new Error('Candles array required to execute protected script');
+        const cleanCandles = rawCandles
+          .filter(c => Array.isArray(c) && Number.isFinite(Number(c[0])) && Number.isFinite(Number(c[4])))
+          .map(c => [Number(c[0]), Number(c[1]), Number(c[2]), Number(c[3]), Number(c[4]), Number(c[5]) || 0]);
+        if (cleanCandles.length === 0) throw new Error('No valid candle bars supplied');
+        const { pathToFileURL } = require('url');
+        const engineUrl = pathToFileURL(path.join(__dirname, 'modules', 'pineEngine.js')).href;
+        const { executePineV2 } = await import(engineUrl);
+        const result = executePineV2(rec.code, cleanCandles, {
+          symbolInfo: (body.symbolInfo && typeof body.symbolInfo === 'object') ? body.symbolInfo : {}
+        });
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+        res.end(JSON.stringify({ ok: true, name: rec.name, result }));
       }).catch((err) => {
         res.writeHead(403, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ ok: false, error: err.message }));
@@ -3214,6 +3245,16 @@ const server = http.createServer((req, res) => {
     'modules/showcasemarketsui.js': 'modules/showcaseMarketsUi.js',
     'modules/authaccountui.js': 'modules/authAccountUi.js',
     'modules/alertstemplatesui.js': 'modules/alertsTemplatesUi.js',
+    'modules/replaycontroller.js': 'modules/replayController.js',
+    'modules/alertswatchlistui.js': 'modules/alertsWatchlistUi.js',
+    'modules/toolsbrokershowcaseui.js': 'modules/toolsBrokerShowcaseUi.js',
+    'modules/chartworkspaceui.js': 'modules/chartWorkspaceUi.js',
+    'modules/marketdatafeedui.js': 'modules/marketDataFeedUi.js',
+    'modules/homedashboardui.js': 'modules/homeDashboardUi.js',
+    'modules/profeaturesindicatorsui.js': 'modules/proFeaturesIndicatorsUi.js',
+    'modules/terminalbootcontroller.js': 'modules/terminalBootController.js',
+    'modules/compareworkspaceoverlaysui.js': 'modules/compareWorkspaceOverlaysUi.js',
+    'modules/pwadatahubnav.js': 'modules/pwaDataHubNav.js',
     'modules/computeworker.js': 'modules/computeWorker.js',
     'modules/workerclient.js': 'modules/workerClient.js',
     'modules/marketstream.js': 'modules/marketStream.js',
@@ -3392,8 +3433,8 @@ function startServer(port = PORT) {
     fetchCandlesForSymbol: fetchCandlesForServerAlert
   });
   // Background Screener Precompute (every 60s when running standalone)
-  setTimeout(() => { screenerEngine.scan({ filter: 'all' }).catch(() => {}); }, 4000).unref();
-  setInterval(() => { screenerEngine.scan({ filter: 'all', force: true }).catch(() => {}); }, 60000).unref();
+  setTimeout(() => { screenerEngine.scan({ filter: 'all' }).catch(() => { }); }, 4000).unref();
+  setInterval(() => { screenerEngine.scan({ filter: 'all', force: true }).catch(() => { }); }, 60000).unref();
   server.listen(port, () => {
     console.log(`\n=================================================`);
     console.log(` Chart Server is running on: http://localhost:${port}`);
