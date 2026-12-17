@@ -2680,6 +2680,18 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  if (pathname === '/api/orderflow/footprint' && req.method === 'GET') {
+    const q = parsedUrl.query || {};
+    const sym = String(q.symbol || 'BTCUSDT').trim().toUpperCase();
+    const tf = Math.max(1, Number(q.tf) || 15);
+    const limit = Math.max(1, Math.min(200, Number(q.limit) || 60));
+    if (sym) marketHub.addSymbols([sym]);
+    const bars = marketHub.getFootprintBars(sym, tf, limit);
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
+    res.end(JSON.stringify({ ok: true, symbol: sym, tf, bars }));
+    return;
+  }
+
   // API: 24/7 Server-Side Alert Rules CRUD & Cron Tick
   if (pathname === '/api/alerts/rules') {
     if (req.method === 'GET') {
@@ -2975,6 +2987,56 @@ const server = http.createServer((req, res) => {
       res.writeHead(400, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ ok: false, error: err.message }));
     });
+    return;
+  }
+
+  if (pathname === '/api/broker/oauth/start' && req.method === 'POST') {
+    readJsonBody(req).then((body) => {
+      const proto = req.headers['x-forwarded-proto'] || 'http';
+      const host = req.headers.host || '127.0.0.1:3000';
+      const redirectUri = body.redirectUri || `${proto}://${host}/api/broker/oauth/callback`;
+      const out = brokers.createBrokerOAuthStart({
+        broker: body.broker,
+        apiKey: body.apiKey,
+        apiSecret: body.apiSecret,
+        redirectUri
+      });
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify(out));
+    }).catch((err) => {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: false, error: err.message }));
+    });
+    return;
+  }
+
+  if (pathname === '/api/broker/oauth/callback' && req.method === 'GET') {
+    const q = parsedUrl.query || {};
+    brokers.completeBrokerOAuthCallback({
+      state: q.state || '',
+      request_token: q.request_token || '',
+      code: q.code || ''
+    }).then((out) => {
+      const safeJson = JSON.stringify({ type: 'cp_broker_oauth', ok: true, ...out }).replace(/</g, '\\u003c');
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(`<!doctype html><html><body style="background:#000;color:#e2e8f0;font-family:sans-serif;padding:24px;text-align:center;"><h3>Broker Connected</h3><p>Returning to ChartPhisher...</p><script>if(window.opener){window.opener.postMessage(${safeJson}, window.location.origin);}setTimeout(()=>window.close(), 350);</script></body></html>`);
+    }).catch((err) => {
+      const safeErr = JSON.stringify({ type: 'cp_broker_oauth', ok: false, error: err.message }).replace(/</g, '\\u003c');
+      res.writeHead(400, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.end(`<!doctype html><html><body style="background:#000;color:#fca5a5;font-family:sans-serif;padding:24px;text-align:center;"><h3>Broker Auth Failed</h3><p>${String(err.message || '').replace(/[<>&]/g, '')}</p><script>if(window.opener){window.opener.postMessage(${safeErr}, window.location.origin);}</script></body></html>`);
+    });
+    return;
+  }
+
+  if (pathname === '/api/broker/tick' && req.method === 'POST') {
+    readJsonBody(req).then((body) => brokers.processBrokerAutomationTick(body.symbol, body.price))
+      .then((out) => {
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: true, ...out }));
+      }).catch((err) => {
+        res.writeHead(400, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: false, error: err.message }));
+      });
     return;
   }
 
@@ -3427,6 +3489,11 @@ function startServer(port = PORT) {
   if (__serverStarted) return server;
   __serverStarted = true;
   marketHub.start({ fetchJson: fetchHttpsJson });
+  marketHub.on('tick', (tick) => {
+    if (tick && tick.symbol && Number.isFinite(tick.price)) {
+      brokers.processBrokerAutomationTick(tick.symbol, tick.price).catch(() => {});
+    }
+  });
   alertsWorker.start({
     marketHub,
     dispatchWebhook: dispatchAlertChannels,
