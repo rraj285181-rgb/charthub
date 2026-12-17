@@ -1380,27 +1380,36 @@
 
       const appendDropItem = (c, isRemote = false) => {
         const item = document.createElement('div');
-        item.className = `crypto-item ${c.symbol === app.binanceCrypto ? 'active' : ''}`;
+        item.className = `home-sr-item ${c.symbol === app.binanceCrypto ? 'focused' : ''}`;
         const iconTxt = String(c.icon || c.symbol.slice(0, 3));
         const fsBadge = iconTxt.length > 2 ? '8px' : (iconTxt.length > 1 ? '9px' : '11px');
         const qObj = app.watchlistQuotes[c.symbol];
-        let rightHtml = `<span style="font-size: 10px; color: #868996;">${escapeAlertHtml(c.tag || c.category || 'Global')}</span>`;
+        let priceTxt = '';
+        let chgHtml = '';
         if (!isRemote && qObj && typeof qObj.price === 'number' && !isNaN(qObj.price)) {
           const chg = typeof qObj.changePct === 'number' ? qObj.changePct : null;
-          const cCol = chg === null ? '#868996' : (chg >= 0 ? '#089981' : '#f23645');
+          const cls = chg === null ? '' : (chg >= 0 ? 'up' : 'down');
           const uInfo = getMarketUnitInfo(c.symbol);
           const suffix = uInfo.unit === '%' ? '%' : '';
-          rightHtml = `<span style="font-size:10px;color:#d1d4dc;">${escapeAlertHtml(uInfo.prefix + formatPrice(qObj.price, c.symbol) + suffix)}</span>${chg !== null ? `<span style="font-size:10px;font-weight:700;color:${cCol};margin-left:4px;">${chg >= 0 ? '+' : ''}${chg.toFixed(2)}%</span>` : ''}`;
+          priceTxt = uInfo.prefix + formatPrice(qObj.price, c.symbol) + suffix;
+          if (chg !== null) {
+            chgHtml = `<span class="bm-chg ${cls}">${chg >= 0 ? '+' : ''}${chg.toFixed(2)}%</span>`;
+          }
         }
+        const tagText = c.tag || c.category || 'Global';
         item.innerHTML = `
-          <div class="crypto-item-left">
-            ${(typeof renderMarketIconHtml === 'function') ? renderMarketIconHtml(c.symbol, 20, iconTxt, c.color || '#2962ff') : `<span class="crypto-icon-badge" style="background: ${c.color || '#2962ff'}; font-size: ${fsBadge};">${escapeAlertHtml(iconTxt)}</span>`}
-            <div>
-              <div class="crypto-item-sym">${escapeAlertHtml(c.display || c.symbol)}</div>
-              <div class="crypto-item-name">${escapeAlertHtml(c.name)}</div>
+          <div class="home-sr-left">
+            ${(typeof renderMarketIconHtml === 'function') ? renderMarketIconHtml(c.symbol, 22, iconTxt, c.color || '#2962ff') : `<span class="crypto-icon-badge" style="width:22px;height:22px;background: ${c.color || '#2962ff'}; font-size: ${fsBadge};">${escapeAlertHtml(iconTxt)}</span>`}
+            <div style="min-width:0;">
+              <div class="home-sr-sym">${escapeAlertHtml(c.display || c.symbol)}</div>
+              <div class="home-sr-name">${escapeAlertHtml(c.name)}</div>
             </div>
           </div>
-          <div style="display:flex;align-items:center;gap:4px;flex-shrink:0;">${rightHtml}</div>
+          <div class="home-sr-right">
+            ${priceTxt ? `<span class="home-sr-price">${escapeAlertHtml(priceTxt)}</span>` : ''}
+            ${chgHtml}
+            <span class="bm-tag">${escapeAlertHtml(tagText)}</span>
+          </div>
         `;
         item.addEventListener('click', () => {
           if (c.action === 'heatmap' || c.group === 'heatmap') {
@@ -2072,7 +2081,7 @@
       cryptoSearchInput.addEventListener('click', e => e.stopPropagation());
       cryptoSearchInput.addEventListener('keydown', e => {
         if (e.key === 'Enter') {
-          const first = document.querySelector('#cryptoList .crypto-item');
+          const first = document.querySelector('#cryptoList .home-sr-item');
           if (first) first.click();
         }
       });
