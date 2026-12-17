@@ -77,6 +77,8 @@ export function computeVisibleRangeVolumeProfile(candles, startIndex, endIndex, 
   }));
 
   let grandTotal = 0;
+  let buyTotal = 0;
+  let sellTotal = 0;
   for (let i = s; i <= e; i++) {
     const c = candles[i];
     if (!c) continue;
@@ -93,6 +95,8 @@ export function computeVisibleRangeVolumeProfile(candles, startIndex, endIndex, 
       else rows[b].sellVol += perBin;
       rows[b].totalVol += perBin;
     }
+    if (isUp) buyTotal += vol;
+    else sellTotal += vol;
     grandTotal += vol;
   }
 
@@ -128,6 +132,9 @@ export function computeVisibleRangeVolumeProfile(candles, startIndex, endIndex, 
   return {
     rows,
     maxVol,
+    totalVolume: grandTotal,
+    buyTotal,
+    sellTotal,
     pocPrice: rows[pocIdx].mid,
     pocIdx,
     vahPrice: rows[vaHighIdx].high,
@@ -135,6 +142,52 @@ export function computeVisibleRangeVolumeProfile(candles, startIndex, endIndex, 
     vaLowIdx,
     vaHighIdx
   };
+}
+
+/**
+ * Computes Fixed-Range Volume Profile (FRVP) across two bar indices (shares core profiler).
+ */
+export function computeFixedRangeVolumeProfile(candles, startIndex, endIndex, binCount = 24) {
+  if (!Array.isArray(candles) || candles.length === 0) return null;
+  const s = Math.max(0, Math.min(startIndex || 0, endIndex ?? (startIndex || 0)));
+  const e = Math.min(candles.length - 1, Math.max(startIndex || 0, endIndex ?? (candles.length - 1)));
+  return computeVisibleRangeVolumeProfile(candles, s, e, binCount);
+}
+
+/**
+ * Computes Anchored VWAP and volume-weighted ±1σ / ±2σ standard deviation bands from `anchorIdx`.
+ */
+export function computeAnchoredVwapWithBands(candles, anchorIdx) {
+  if (!Array.isArray(candles) || candles.length === 0) return null;
+  const start = Math.max(0, Math.min(candles.length - 1, Math.round(anchorIdx || 0)));
+  let cumV = 0;
+  let cumPV = 0;
+  let cumPV2 = 0;
+  const points = [];
+  for (let i = start; i < candles.length; i++) {
+    const c = candles[i];
+    if (!c) continue;
+    const tp = (Number(c[2]) + Number(c[3]) + Number(c[4])) / 3;
+    const vol = Math.max(1, Number(c[5]) || 1);
+    cumV += vol;
+    cumPV += tp * vol;
+    cumPV2 += tp * tp * vol;
+    const vwap = cumPV / cumV;
+    const variance = Math.max(0, (cumPV2 / cumV) - (vwap * vwap));
+    const std = Math.sqrt(variance);
+    points.push({
+      idx: i,
+      vwap,
+      std,
+      upper1: vwap + std,
+      lower1: vwap - std,
+      upper2: vwap + 2 * std,
+      lower2: vwap - 2 * std
+    });
+  }
+  if (!points.length) return null;
+  const last = points[points.length - 1];
+  return { points, lastVwap: last.vwap, lastStd: last.std };
 }
 
 export function renderVisibleRangeVolumeProfile(chart, ctx, candles, startIndex, endIndex, chartW, chartH) {
@@ -202,49 +255,119 @@ export function renderVisibleRangeVolumeProfile(chart, ctx, candles, startIndex,
 }
 
 /**
- * Renders estimated Intrabar Footprint (Buy/Sell Volume Delta & POC bar) onto main price canvas
- * when candles lack L2 tick data, giving orderflow intuition directly on OHLCV bars.
+ * Renders live tick-aggregated Footprint (from @aggTrade / marketHub) when available for a bar,
+ * and falls back cleanly to OHLCV intrabar estimation on older historical bars.
  */
 export function renderFootprintOverlay(chart, ctx, candles, startIndex, endIndex, chartW, chartH, step) {
   if (!Array.isArray(candles) || candles.length === 0 || step < 10) return;
+
+  // Throttled live @aggTrade tick orderflow fetch (max once per 3s per symbol/TF)
+  if (typeof fetch === 'function' && chart && chart.symbol) {
+    const now = Date.now();
+    const tf = Number(chart.timeframe) || 15;
+    const fpKey = `${chart.symbol}:${tf}`;
+    if (!chart._tickFootprintMap) chart._tickFootprintMap = new Map();
+    if (chart._tickFootprintKey !== fpKey) {
+      chart._tickFootprintKey = fpKey;
+      chart._tickFootprintFetchedAt = 0;
+      chart._tickFootprintMap.clear();
+    }
+    if (!chart._tickFootprintLoading && (now - (chart._tickFootprintFetchedAt || 0)) > 3000) {
+      chart._tickFootprintLoading = true;
+      chart._tickFootprintFetchedAt = now;
+      fetch(`/api/orderflow/footprint?symbol=${encodeURIComponent(chart.symbol)}&tf=${encodeURIComponent(tf)}&limit=80`)
+        .then(r => (r.ok ? r.json() : null))
+        .then(data => {
+          if (data && Array.isArray(data.bars) && chart._tickFootprintKey === fpKey) {
+            for (const bar of data.bars) {
+              if (bar && Number.isFinite(bar.time)) chart._tickFootprintMap.set(bar.time, bar);
+            }
+          }
+        })
+        .catch(() => {})
+        .finally(() => { chart._tickFootprintLoading = false; });
+    }
+  }
+
   const maxBarsToDraw = 65;
   const fromIdx = Math.max(startIndex, endIndex - maxBarsToDraw);
   ctx.save();
   ctx.font = 'bold 9px monospace';
   ctx.textAlign = 'center';
 
+  const fmtVol = (v) => {
+    const abs = Math.abs(v);
+    if (abs >= 1e6) return (abs / 1e6).toFixed(1) + 'M';
+    if (abs >= 1e3) return (abs / 1e3).toFixed(1) + 'K';
+    return abs >= 10 ? String(Math.round(abs)) : abs.toFixed(1);
+  };
+
   for (let i = fromIdx; i <= endIndex; i++) {
     const c = candles[i];
     if (!c) continue;
-    const [, o, h, l, cl, rawVol] = c;
-    const vol = Math.max(1, Number(rawVol) || Math.abs(cl - o) * 100 || 10);
-    const range = Math.max(1e-9, h - l);
-    const bodyRatio = (cl - o) / range; // -1..+1
-    const upperWickPct = (h - Math.max(o, cl)) / range;
-    const lowerWickPct = (Math.min(o, cl) - l) / range;
-    const deltaPct = Math.max(-0.95, Math.min(0.95, bodyRatio * 0.72 + (lowerWickPct - upperWickPct) * 0.28));
-    const delta = Math.round(vol * deltaPct);
-
+    const [ts, o, h, l, cl, rawVol] = c;
     const x = Math.round(chartW - (endIndex - i + 0.5) * step);
     const yHi = chart.priceToY(h);
     const yLo = chart.priceToY(l);
-    const barH = Math.max(4, yLo - yHi);
-    const rows = Math.min(6, Math.max(3, Math.floor(barH / 10)));
-    const rowH = barH / rows;
-    const pocPrice = o + (cl - o) * 0.55;
-    const pocY = chart.priceToY(pocPrice);
+    const halfW = Math.max(4, Math.min(20, step * 0.36));
+    const realBar = chart && chart._tickFootprintMap ? chart._tickFootprintMap.get(ts) : null;
 
-    // Draw horizontal delta levels across candle width
-    const halfW = Math.max(4, Math.min(18, step * 0.34));
-    for (let r = 0; r < rows; r++) {
-      const ry = yHi + r * rowH;
-      const isBuyDominant = delta >= 0 ? (r >= 1) : (r === rows - 1);
-      ctx.fillStyle = isBuyDominant ? 'rgba(16, 185, 129, 0.20)' : 'rgba(244, 63, 94, 0.20)';
-      ctx.fillRect(x - halfW, ry, halfW * 2, Math.max(1, rowH - 1));
+    let delta = 0;
+    let pocPrice = o + (cl - o) * 0.55;
+    let isRealTick = false;
+
+    if (realBar && realBar.isRealTick && Array.isArray(realBar.levels) && realBar.levels.length > 0) {
+      isRealTick = true;
+      delta = realBar.delta;
+      if (Number.isFinite(realBar.pocPrice)) pocPrice = realBar.pocPrice;
+
+      let maxLvl = 1e-9;
+      for (const lv of realBar.levels) {
+        maxLvl = Math.max(maxLvl, lv.buyVol + lv.sellVol);
+      }
+      const lvlH = Math.max(4, Math.min(12, Math.abs(yLo - yHi) / Math.max(3, realBar.levels.length)));
+      for (const lv of realBar.levels) {
+        const ly = chart.priceToY(lv.price) - lvlH / 2;
+        const sellW = (lv.sellVol / maxLvl) * halfW;
+        const buyW = (lv.buyVol / maxLvl) * halfW;
+        if (sellW > 0) {
+          ctx.fillStyle = 'rgba(244, 63, 94, 0.38)';
+          ctx.fillRect(x - sellW, ly, sellW, Math.max(1.5, lvlH - 1));
+        }
+        if (buyW > 0) {
+          ctx.fillStyle = 'rgba(16, 185, 129, 0.38)';
+          ctx.fillRect(x, ly, buyW, Math.max(1.5, lvlH - 1));
+        }
+        if (step >= 32) {
+          ctx.fillStyle = '#fda4af';
+          ctx.fillText(fmtVol(lv.sellVol), x - halfW * 0.5, ly + lvlH * 0.72);
+          ctx.fillStyle = '#6ee7b7';
+          ctx.fillText(fmtVol(lv.buyVol), x + halfW * 0.5, ly + lvlH * 0.72);
+        }
+      }
+    } else {
+      const vol = Math.max(1, Number(rawVol) || Math.abs(cl - o) * 100 || 10);
+      const range = Math.max(1e-9, h - l);
+      const bodyRatio = (cl - o) / range;
+      const upperWickPct = (h - Math.max(o, cl)) / range;
+      const lowerWickPct = (Math.min(o, cl) - l) / range;
+      const deltaPct = Math.max(-0.95, Math.min(0.95, bodyRatio * 0.72 + (lowerWickPct - upperWickPct) * 0.28));
+      delta = Math.round(vol * deltaPct);
+
+      const barH = Math.max(4, yLo - yHi);
+      const rows = Math.min(6, Math.max(3, Math.floor(barH / 10)));
+      const rowH = barH / rows;
+      for (let r = 0; r < rows; r++) {
+        const ry = yHi + r * rowH;
+        const isBuyDominant = delta >= 0 ? (r >= 1) : (r === rows - 1);
+        ctx.fillStyle = isBuyDominant ? 'rgba(16, 185, 129, 0.20)' : 'rgba(244, 63, 94, 0.20)';
+        ctx.fillRect(x - halfW, ry, halfW * 2, Math.max(1, rowH - 1));
+      }
     }
 
     // Highlight Point of Control tick
-    ctx.strokeStyle = '#fbbf24';
+    const pocY = chart.priceToY(pocPrice);
+    ctx.strokeStyle = isRealTick ? '#38bdf8' : '#fbbf24';
     ctx.lineWidth = 1.6;
     ctx.beginPath();
     ctx.moveTo(x - halfW - 1, pocY);
@@ -253,14 +376,9 @@ export function renderFootprintOverlay(chart, ctx, candles, startIndex, endIndex
 
     // Delta value label below candle low when space permits
     if (step >= 18) {
-      const fmtDelta = (d) => {
-        const abs = Math.abs(d);
-        const s = abs >= 1e6 ? (abs / 1e6).toFixed(1) + 'M' : abs >= 1e3 ? (abs / 1e3).toFixed(1) + 'K' : String(abs);
-        return (d >= 0 ? '+' : '-') + s;
-      };
       const lblY = Math.min(chartH - 6, yLo + 11);
       ctx.fillStyle = delta >= 0 ? '#34d399' : '#fb7185';
-      ctx.fillText(fmtDelta(delta), x, lblY);
+      ctx.fillText((delta >= 0 ? '+' : '-') + fmtVol(delta) + (isRealTick ? '•' : ''), x, lblY);
     }
   }
   ctx.restore();

@@ -735,6 +735,8 @@ function executePineAST(ast, candles, options = {}) {
     cell_set_text: (tb, c, r, t) => { if (tb?.cells?.[r]?.[c]) tb.cells[r][c].text = String(t ?? ''); return null; },
     cell_set_bgcolor: (tb, c, r, bg) => { if (tb?.cells?.[r]?.[c]) tb.cells[r][c].bgcolor = bg; return null; },
     cell_set_text_color: (tb, c, r, tc) => { if (tb?.cells?.[r]?.[c]) tb.cells[r][c].text_color = tc; return null; },
+    cell_set_text_halign: (tb, c, r, ha) => { if (tb?.cells?.[r]?.[c]) tb.cells[r][c].text_halign = String(ha || 'center'); return null; },
+    cell_set_text_size: (tb, c, r, sz) => { if (tb?.cells?.[r]?.[c]) tb.cells[r][c].text_size = String(sz || 'small'); return null; },
     clear: (tb) => { if (tb?.cells) tb.cells = tb.cells.map((row) => row.map(() => null)); return null; },
     delete: (tb) => { if (tb) tb.deleted = true; return null; }
   };
@@ -851,6 +853,56 @@ function executePineAST(ast, candles, options = {}) {
     return exprAst ? evalExpr(exprAst, scope) : null;
   }
 
+  function evalSecurityLowerTf(callNode, scope) {
+    const cKey = 'ltf_' + callScopeKey(callNode.callId);
+    const exprAst = callNode.args[2] || callNode.kwargs.find((k) => k.key === 'expression')?.val;
+    if (!securityCache.has(cKey)) {
+      const symVal = evalExpr(callNode.args[0], scope);
+      const tfVal = evalExpr(callNode.args[1], scope);
+      const tfMs = parseTimeframeMs(tfVal);
+      const reqSym = String(symVal || '').toUpperCase();
+      const extMap = options.externalSymbols || {};
+      const extKey = Object.keys(extMap).find((k) => k.toUpperCase() === reqSym || reqSym.endsWith(':' + k.toUpperCase()));
+      let subCandles = Array.isArray(options.lowerTfCandles) && options.lowerTfCandles.length > 0
+        ? options.lowerTfCandles
+        : (Array.isArray(options.intrabarCandles) && options.intrabarCandles.length > 0 ? options.intrabarCandles : null);
+      if (extKey && Array.isArray(extMap[extKey]) && extMap[extKey].length > 0) {
+        subCandles = extMap[extKey];
+      }
+
+      if (subCandles && subCandles.length > 0 && exprAst) {
+        const sortedSub = [...subCandles]
+          .filter(b => Array.isArray(b) && Number.isFinite(Number(b[0])) && Number.isFinite(Number(b[4])))
+          .sort((a, b) => a[0] - b[0]);
+        const evalBars = (tfMs && sortedSub.length >= 2 && Math.abs(sortedSub[1][0] - sortedSub[0][0]) * (sortedSub[0][0] < 1e11 ? 1000 : 1) < tfMs)
+          ? resampleCandles(sortedSub, tfMs).htfCandles
+          : sortedSub;
+        const subAst = { type: 'Program', body: [{ type: 'ExprStmt', expr: exprAst }] };
+        const subSeries = evalSubExpressionSeries(evalBars, subAst, options);
+        const grouped = Array.from({ length: len }, () => []);
+        let ptr = 0;
+        for (let bi = 0; bi < len; bi++) {
+          const barStart = candles[bi][0];
+          const barNext = (bi + 1 < len) ? candles[bi + 1][0] : Infinity;
+          while (ptr < evalBars.length && evalBars[ptr][0] < barStart) ptr++;
+          let scan = ptr;
+          while (scan < evalBars.length && evalBars[scan][0] < barNext) {
+            if (subSeries[scan] !== null && subSeries[scan] !== undefined) grouped[bi].push(subSeries[scan]);
+            scan++;
+          }
+        }
+        securityCache.set(cKey, grouped);
+      } else {
+        securityCache.set(cKey, null);
+      }
+    }
+    const cached = securityCache.get(cKey);
+    if (cached) return [...(cached[curBar] || [])];
+    if (!exprAst) return [];
+    const v = evalExpr(exprAst, scope);
+    return (v !== null && v !== undefined) ? [v] : [];
+  }
+
   function evalMethodCall(objVal, prop, pos, kw, callNode, scope) {
     // Array method syntax: arr.push(x), arr.get(i), etc.
     if (Array.isArray(objVal) && typeof arrayNs[prop] === 'function') {
@@ -898,9 +950,12 @@ function executePineAST(ast, candles, options = {}) {
   function evalBuiltinNamespaceCall(nsName, fnName, callNode, scope) {
     const callId = callScopeKey(callNode.callId);
 
-    // request.security / security
+    // request.security / request.security_lower_tf / security
     if ((nsName === 'request' && fnName === 'security') || (!nsName && fnName === 'security')) {
       return evalSecurity(callNode, scope);
+    }
+    if (nsName === 'request' && fnName === 'security_lower_tf') {
+      return evalSecurityLowerTf(callNode, scope);
     }
 
     const { pos, kw } = resolveArgs(callNode, scope);

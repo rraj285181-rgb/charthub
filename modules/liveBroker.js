@@ -28,6 +28,10 @@ export function initLiveBrokerUI({ getActiveSymbol, getLatestPrice, showToast })
     dhan: [
       { key: 'clientId', label: 'Dhan Client ID', type: 'text', placeholder: 'Dhan Client ID' },
       { key: 'accessToken', label: 'Dhan Access Token', type: 'password', placeholder: 'Dhan JWT Access Token' }
+    ],
+    upstox: [
+      { key: 'apiKey', label: 'Upstox Client ID', type: 'text', placeholder: 'Upstox API Key / Client ID' },
+      { key: 'accessToken', label: 'Upstox Access Token', type: 'password', placeholder: 'Upstox Bearer Token' }
     ]
   };
 
@@ -76,6 +80,7 @@ export function initLiveBrokerUI({ getActiveSymbol, getLatestPrice, showToast })
           <option value="binance_futures">Binance USDT-M Futures</option>
           <option value="zerodha">Zerodha Kite Connect (NSE/BSE)</option>
           <option value="dhan">DhanHQ v2 (NSE/BSE/F&amp;O)</option>
+          <option value="upstox">Upstox v2 (NSE/BSE/F&amp;O)</option>
         </select>
       </div>
       <div style="display:flex;flex-direction:column;justify-content:flex-end;gap:6px;">
@@ -85,6 +90,7 @@ export function initLiveBrokerUI({ getActiveSymbol, getLatestPrice, showToast })
         </label>
         <div style="display:flex;gap:6px;">
           <button type="button" class="tv-btn primary" id="btnLbConnect" style="flex:1;justify-content:center;">Connect Broker</button>
+          <button type="button" class="tv-btn" id="btnLbOAuth" style="display:none;color:#38bdf8;border-color:#1e3a5f;" title="1-Click OAuth Redirect Login">🔐 1-Click OAuth</button>
           <button type="button" class="tv-btn" id="btnLbDisconnect" style="display:none;color:#f87171;">Disconnect</button>
         </div>
       </div>
@@ -101,11 +107,17 @@ export function initLiveBrokerUI({ getActiveSymbol, getLatestPrice, showToast })
         <button type="button" class="alert-mini-btn" id="btnLbRefreshState">↻ Refresh Account</button>
       </div>
 
-      <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:6px;margin-bottom:10px;">
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:6px;margin-bottom:8px;">
         <div><label style="font-size:10px;color:#94a3b8;font-weight:700;">SYMBOL</label><input type="text" id="lbSymInput" class="cp-auth-input" style="margin-bottom:0;"></div>
         <div><label style="font-size:10px;color:#94a3b8;font-weight:700;">ORDER TYPE</label><select class="alert-select" id="lbOrderType" style="width:100%;"><option value="MARKET">MARKET</option><option value="LIMIT">LIMIT</option></select></div>
         <div><label style="font-size:10px;color:#94a3b8;font-weight:700;">QTY</label><input type="number" step="any" id="lbQtyInput" value="1" class="cp-auth-input" style="margin-bottom:0;"></div>
         <div><label style="font-size:10px;color:#94a3b8;font-weight:700;">LIMIT PRICE</label><input type="number" step="any" id="lbLimitPrice" placeholder="Market" class="cp-auth-input" style="margin-bottom:0;"></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:6px;margin-bottom:10px;align-items:end;">
+        <div><label style="font-size:10px;color:#f87171;font-weight:700;">STOP LOSS</label><input type="number" step="any" id="lbSlPrice" placeholder="Optional" class="cp-auth-input" style="margin-bottom:0;"></div>
+        <div><label style="font-size:10px;color:#34d399;font-weight:700;">TAKE PROFIT</label><input type="number" step="any" id="lbTpPrice" placeholder="Optional" class="cp-auth-input" style="margin-bottom:0;"></div>
+        <div><label style="font-size:10px;color:#fbbf24;font-weight:700;">TRAIL OFFSET</label><input type="number" step="any" id="lbTrailOffset" placeholder="0 (Trailing)" class="cp-auth-input" style="margin-bottom:0;"></div>
+        <label style="display:inline-flex;align-items:center;gap:5px;font-size:11px;color:#cbd5e1;padding-bottom:6px;cursor:pointer;" title="One-Cancels-Other: hitting SL automatically cancels TP & vice versa"><input type="checkbox" id="lbOcoChk" checked style="accent-color:#2962ff;"><span>OCO</span></label>
       </div>
 
       <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;">
@@ -141,6 +153,8 @@ export function initLiveBrokerUI({ getActiveSymbol, getLatestPrice, showToast })
     const wrap = document.getElementById('lbCredFields');
     const secInput = document.getElementById('lbSecurityId');
     if (secInput) secInput.style.display = b === 'dhan' ? 'block' : 'none';
+    const oauthBtn = document.getElementById('btnLbOAuth');
+    if (oauthBtn) oauthBtn.style.display = (b === 'zerodha' || b === 'upstox') ? 'inline-flex' : 'none';
     if (!wrap) return;
     wrap.innerHTML = fields.map(f => `
       <div>
@@ -282,6 +296,49 @@ export function initLiveBrokerUI({ getActiveSymbol, getLatestPrice, showToast })
     if (st) { st.style.color = '#94a3b8'; st.textContent = 'Disconnected.'; }
   });
 
+  document.getElementById('btnLbOAuth')?.addEventListener('click', async () => {
+    const broker = document.getElementById('lbBrokerSelect')?.value || 'zerodha';
+    const apiKey = document.querySelector('[data-lb-cred="apiKey"]')?.value.trim() || '';
+    const apiSecret = window.prompt(`Enter ${broker.toUpperCase()} API Secret (leave blank if configured on server env):`, '') ?? '';
+    const st = document.getElementById('lbStatusMsg');
+    try {
+      const r = await fetch('/api/broker/oauth/start', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ broker, apiKey, apiSecret })
+      });
+      const d = await r.json();
+      if (!r.ok || !d.ok || !d.authUrl) {
+        if (st) { st.style.color = '#f87171'; st.textContent = d.error || 'OAuth start failed'; }
+        return;
+      }
+      window.open(d.authUrl, 'cp_broker_oauth', 'width=560,height=700');
+      if (st) { st.style.color = '#38bdf8'; st.textContent = 'Complete broker login in the popup window...'; }
+    } catch (err) {
+      if (st) { st.style.color = '#f87171'; st.textContent = err.message; }
+    }
+  });
+
+  window.addEventListener('message', (ev) => {
+    if (ev.origin !== window.location.origin) return;
+    const d = ev.data;
+    if (!d || d.type !== 'cp_broker_oauth') return;
+    const st = document.getElementById('lbStatusMsg');
+    if (d.ok && d.sessionId) {
+      sessionId = d.sessionId;
+      connectedBroker = d.broker;
+      if (st) { st.style.color = '#34d399'; st.textContent = `✓ OAuth Connected to ${String(d.broker).toUpperCase()} (LIVE)`; }
+      const hdr = document.getElementById('liveBrokerHeaderBadge');
+      if (hdr) hdr.textContent = `Connected: ${String(d.broker).toUpperCase()} (LIVE)`;
+      const disBtn = document.getElementById('btnLbDisconnect');
+      if (disBtn) disBtn.style.display = '';
+      renderAccountState(d);
+    } else if (st) {
+      st.style.color = '#f87171';
+      st.textContent = d.error || 'OAuth login failed';
+    }
+  });
+
   document.getElementById('btnLbRefreshState')?.addEventListener('click', refreshState);
 
   const sendOrder = async (side) => {
@@ -290,6 +347,10 @@ export function initLiveBrokerUI({ getActiveSymbol, getLatestPrice, showToast })
     const orderType = document.getElementById('lbOrderType')?.value || 'MARKET';
     const qty = parseFloat(document.getElementById('lbQtyInput')?.value || '1');
     const limitPx = parseFloat(document.getElementById('lbLimitPrice')?.value || '0');
+    const sl = parseFloat(document.getElementById('lbSlPrice')?.value || '0') || null;
+    const tp = parseFloat(document.getElementById('lbTpPrice')?.value || '0') || null;
+    const trailOffset = parseFloat(document.getElementById('lbTrailOffset')?.value || '0') || 0;
+    const oco = Boolean(document.getElementById('lbOcoChk')?.checked);
     const securityId = (document.getElementById('lbSecurityId')?.value || '').trim();
     const px = orderType === 'LIMIT' ? limitPx : (typeof getLatestPrice === 'function' ? getLatestPrice() : 0);
     const st = document.getElementById('lbStatusMsg');
@@ -298,7 +359,7 @@ export function initLiveBrokerUI({ getActiveSymbol, getLatestPrice, showToast })
       const r = await fetch('/api/broker/order', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sessionId, symbol, side, orderType, qty, price: px, securityId })
+        body: JSON.stringify({ sessionId, symbol, side, orderType, qty, price: px, sl, tp, trailOffset, oco, securityId })
       });
       const d = await r.json();
       if (r.ok && d.ok) {

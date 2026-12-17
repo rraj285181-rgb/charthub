@@ -4255,6 +4255,15 @@
             const ax = this.candleIndexToX(anchorIdx);
             const ay = this.priceToY((candles[anchorIdx][2] + candles[anchorIdx][3] + candles[anchorIdx][4]) / 3);
             if (Math.abs(mx - ax) <= tol || Math.hypot(mx - ax, my - ay) <= 16) return d;
+            // Also hit-test along the computed AVWAP curve
+            let cumV = 0, cumPV = 0;
+            for (let i = anchorIdx; i < candles.length; i++) {
+              const c = candles[i];
+              const tp = (c[2] + c[3] + c[4]) / 3, v = Math.max(1, Number(c[5]) || 1);
+              cumV += v; cumPV += tp * v;
+              const px = this.candleIndexToX(i), py = this.priceToY(cumPV / cumV);
+              if (Math.hypot(mx - px, my - py) <= tol + 2) return d;
+            }
           } else if (d.point) {
             const tx = this.resolvePointX(d.point, candles), ty = this.priceToY(d.point.price);
             if (d.type === 'sticker' || d.type === 'pin' || d.type === 'flagmark' || ['arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(d.type)) {
@@ -4608,21 +4617,70 @@
           const ax = this.candleIndexToX(anchorIdx);
           ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)'; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
           ctx.beginPath(); ctx.moveTo(ax, 0); ctx.lineTo(ax, chartH); ctx.stroke(); ctx.setLineDash([]);
-          let cumPV = 0, cumV = 0, lastVwap = candles[anchorIdx][4];
-          ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2; ctx.beginPath();
-          for (let i = anchorIdx; i < candles.length; i++) {
-            const c = candles[i], tp = (c[2] + c[3] + c[4]) / 3, vol = Math.max(1, Number(c[5]) || 1);
-            cumPV += tp * vol; cumV += vol; lastVwap = cumPV / cumV;
-            const px = this.candleIndexToX(i), py = this.priceToY(lastVwap);
-            if (i === anchorIdx) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+
+          const avData = (typeof window !== 'undefined' && typeof window.computeAnchoredVwapWithBands === 'function')
+            ? window.computeAnchoredVwapWithBands(candles, anchorIdx)
+            : (() => {
+              let cumV = 0, cumPV = 0, cumPV2 = 0;
+              const pts = [];
+              for (let i = anchorIdx; i < candles.length; i++) {
+                const c = candles[i], tp = (c[2] + c[3] + c[4]) / 3, vol = Math.max(1, Number(c[5]) || 1);
+                cumV += vol; cumPV += tp * vol; cumPV2 += tp * tp * vol;
+                const vw = cumPV / cumV;
+                const st = Math.sqrt(Math.max(0, (cumPV2 / cumV) - vw * vw));
+                pts.push({ idx: i, vwap: vw, upper1: vw + st, lower1: vw - st, upper2: vw + 2 * st, lower2: vw - 2 * st });
+              }
+              return pts.length ? { points: pts, lastVwap: pts[pts.length - 1].vwap } : null;
+            })();
+
+          if (avData && avData.points.length > 0) {
+            const pts = avData.points;
+            // Shaded ±1σ value channel
+            ctx.fillStyle = 'rgba(56, 189, 248, 0.08)';
+            ctx.beginPath();
+            pts.forEach((p, k) => {
+              const px = this.candleIndexToX(p.idx), py = this.priceToY(p.upper1);
+              if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            });
+            for (let k = pts.length - 1; k >= 0; k--) {
+              ctx.lineTo(this.candleIndexToX(pts[k].idx), this.priceToY(pts[k].lower1));
+            }
+            ctx.closePath();
+            ctx.fill();
+
+            // ±1σ & ±2σ StDev bands
+            const drawBandCurve = (key, dash, col) => {
+              ctx.strokeStyle = col; ctx.lineWidth = 1; ctx.setLineDash(dash); ctx.beginPath();
+              pts.forEach((p, k) => {
+                const px = this.candleIndexToX(p.idx), py = this.priceToY(p[key]);
+                if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+              });
+              ctx.stroke();
+            };
+            drawBandCurve('upper1', [4, 3], 'rgba(56, 189, 248, 0.48)');
+            drawBandCurve('lower1', [4, 3], 'rgba(56, 189, 248, 0.48)');
+            drawBandCurve('upper2', [2, 4], 'rgba(14, 165, 233, 0.30)');
+            drawBandCurve('lower2', [2, 4], 'rgba(14, 165, 233, 0.30)');
+            ctx.setLineDash([]);
+
+            // Primary Anchored VWAP line
+            ctx.strokeStyle = d.color || '#38bdf8';
+            ctx.lineWidth = (Number.isFinite(d.lineWidth) && d.lineWidth > 0) ? Math.min(4, d.lineWidth) : 2;
+            ctx.beginPath();
+            pts.forEach((p, k) => {
+              const px = this.candleIndexToX(p.idx), py = this.priceToY(p.vwap);
+              if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+            });
+            ctx.stroke();
+
+            const lastVwap = avData.lastVwap;
+            const ay = this.priceToY((candles[anchorIdx][2] + candles[anchorIdx][3] + candles[anchorIdx][4]) / 3);
+            ctx.fillStyle = d.color || '#38bdf8'; ctx.beginPath(); ctx.arc(ax, ay, 4, 0, Math.PI * 2); ctx.fill();
+            const endY = this.priceToY(lastVwap), endX = Math.min(chartW - 95, this.candleIndexToX(candles.length - 1) + 6);
+            ctx.fillStyle = 'rgba(14, 165, 233, 0.9)'; ctx.fillRect(endX, endY - 9, 92, 17);
+            ctx.fillStyle = '#fff'; ctx.font = 'bold 10px monospace'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+            ctx.fillText(`AVWAP ${formatPrice(lastVwap, this.symbol)}`, endX + 4, endY);
           }
-          ctx.stroke();
-          const ay = this.priceToY((candles[anchorIdx][2] + candles[anchorIdx][3] + candles[anchorIdx][4]) / 3);
-          ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(ax, ay, 4, 0, Math.PI * 2); ctx.fill();
-          const endY = this.priceToY(lastVwap), endX = Math.min(chartW - 95, this.candleIndexToX(candles.length - 1) + 6);
-          ctx.fillStyle = 'rgba(14, 165, 233, 0.9)'; ctx.fillRect(endX, endY - 9, 88, 17);
-          ctx.fillStyle = '#fff'; ctx.font = 'bold 10px monospace'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-          ctx.fillText(`AVWAP ${formatPrice(lastVwap, this.symbol)}`, endX + 4, endY);
           ctx.restore(); return;
         }
 
@@ -5067,11 +5125,17 @@
             drawHandleCircle(rx, ySl);
           }
         } else if (d.type === 'frvp' && candles && candles.length > 0) {
-          const i1 = Math.max(0, Math.min(candles.length - 1, Math.round(Math.min(d.start.ci, d.end.ci))));
-          const i2 = Math.max(0, Math.min(candles.length - 1, Math.round(Math.max(d.start.ci, d.end.ci))));
+          const ci1 = Math.round(this.getResolvedCi(d.start, candles));
+          const ci2 = Math.round(this.getResolvedCi(d.end, candles));
+          const i1 = Math.max(0, Math.min(candles.length - 1, Math.min(ci1, ci2)));
+          const i2 = Math.max(0, Math.min(candles.length - 1, Math.max(ci1, ci2)));
           const leftX = Math.min(x1, x2);
           const rightX = Math.max(x1, x2);
           const spanW = Math.max(60, rightX - leftX);
+
+          const frvpProf = (typeof window !== 'undefined' && typeof window.computeFixedRangeVolumeProfile === 'function')
+            ? window.computeFixedRangeVolumeProfile(candles, i1, i2, 24)
+            : null;
 
           let lo = Infinity, hi = -Infinity;
           for (let i = i1; i <= i2; i++) {
@@ -5079,73 +5143,87 @@
             if (candles[i][2] > hi) hi = candles[i][2];
           }
           if (!Number.isFinite(lo) || hi <= lo) { lo = Math.min(d.start.price, d.end.price); hi = Math.max(d.start.price, d.end.price) + 1e-6; }
-          const bins = 24;
-          const stepP = (hi - lo) / bins;
-          const buckets = Array.from({ length: bins }, (_, b) => ({ buy: 0, sell: 0, tot: 0, mid: lo + (b + 0.5) * stepP }));
-          let totalVol = 0;
-          for (let i = i1; i <= i2; i++) {
-            const c = candles[i];
-            const typical = (c[2] + c[3] + c[4]) / 3;
-            const bIdx = Math.max(0, Math.min(bins - 1, Math.floor((typical - lo) / Math.max(1e-9, stepP))));
-            const vol = Math.max(1, Number(c[5]) || Math.abs(c[4] - c[1]) * 100 || 1);
-            if (c[4] >= c[1]) buckets[bIdx].buy += vol;
-            else buckets[bIdx].sell += vol;
-            buckets[bIdx].tot += vol;
-            totalVol += vol;
-          }
-          let maxBinV = 1, pocIdx = 0;
-          buckets.forEach((bk, idx) => {
-            if (bk.tot > maxBinV) { maxBinV = bk.tot; pocIdx = idx; }
-          });
 
-          // 70% Value Area expanding from POC
-          let vaVol = buckets[pocIdx].tot, loVa = pocIdx, hiVa = pocIdx;
-          const targetVa = totalVol * 0.70;
-          while (vaVol < targetVa && (loVa > 0 || hiVa < bins - 1)) {
-            const prevV = loVa > 0 ? buckets[loVa - 1].tot : -1;
-            const nextV = hiVa < bins - 1 ? buckets[hiVa + 1].tot : -1;
-            if (nextV >= prevV) { hiVa++; vaVol += Math.max(0, nextV); }
-            else { loVa--; vaVol += Math.max(0, prevV); }
-          }
+          const prof = frvpProf || (() => {
+            const bins = 24, stepP = (hi - lo) / bins;
+            const rows = Array.from({ length: bins }, (_, idx) => ({ idx, low: lo + idx * stepP, high: lo + (idx + 1) * stepP, mid: lo + (idx + 0.5) * stepP, buyVol: 0, sellVol: 0, totalVol: 0 }));
+            let totalVolume = 0, buyTotal = 0, sellTotal = 0;
+            for (let i = i1; i <= i2; i++) {
+              const c = candles[i], vol = Math.max(1, Number(c[5]) || Math.abs(c[4] - c[1]) * 100 || 1);
+              const bIdx = Math.max(0, Math.min(bins - 1, Math.floor(((c[2] + c[3] + c[4]) / 3 - lo) / Math.max(1e-9, stepP))));
+              if (c[4] >= c[1]) { rows[bIdx].buyVol += vol; buyTotal += vol; } else { rows[bIdx].sellVol += vol; sellTotal += vol; }
+              rows[bIdx].totalVol += vol; totalVolume += vol;
+            }
+            let maxVol = 1, pocIdx = 0;
+            rows.forEach((bk, idx) => { if (bk.totalVol > maxVol) { maxVol = bk.totalVol; pocIdx = idx; } });
+            let vaVol = rows[pocIdx].totalVol, vaLowIdx = pocIdx, vaHighIdx = pocIdx;
+            while (vaVol < totalVolume * 0.7 && (vaLowIdx > 0 || vaHighIdx < bins - 1)) {
+              const pv = vaLowIdx > 0 ? rows[vaLowIdx - 1].totalVol : -1;
+              const nv = vaHighIdx < bins - 1 ? rows[vaHighIdx + 1].totalVol : -1;
+              if (nv >= pv) { vaHighIdx++; vaVol += Math.max(0, nv); } else { vaLowIdx--; vaVol += Math.max(0, pv); }
+            }
+            return { rows, maxVol, totalVolume, buyTotal, sellTotal, pocPrice: rows[pocIdx].mid, pocIdx, vahPrice: rows[vaHighIdx].high, valPrice: rows[vaLowIdx].low, vaLowIdx, vaHighIdx };
+          })();
 
           const yTop = this.priceToY(hi);
           const yBot = this.priceToY(lo);
-          ctx.fillStyle = 'rgba(56, 189, 248, 0.06)';
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.05)';
           ctx.fillRect(leftX, yTop, spanW, Math.max(4, yBot - yTop));
           ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
           ctx.lineWidth = 1;
           ctx.strokeRect(leftX, yTop, spanW, Math.max(4, yBot - yTop));
 
-          // Value Area shading
-          const yVah = this.priceToY(lo + (hiVa + 1) * stepP);
-          const yVal = this.priceToY(lo + loVa * stepP);
-          ctx.fillStyle = 'rgba(59, 130, 246, 0.14)';
+          // Value Area shading (70%)
+          const yVah = this.priceToY(prof.vahPrice);
+          const yVal = this.priceToY(prof.valPrice);
+          ctx.fillStyle = 'rgba(59, 130, 246, 0.13)';
           ctx.fillRect(leftX, yVah, spanW, Math.max(2, yVal - yVah));
 
           const maxBarW = Math.min(spanW * 0.72, 160);
-          buckets.forEach((bk, b) => {
-            const yHiB = this.priceToY(lo + (b + 1) * stepP);
-            const yLoB = this.priceToY(lo + b * stepP);
+          prof.rows.forEach((bk) => {
+            const yHiB = this.priceToY(bk.high);
+            const yLoB = this.priceToY(bk.low);
             const bh = Math.max(2, Math.abs(yLoB - yHiB) - 1);
-            const wBuy = (bk.buy / maxBinV) * maxBarW;
-            const wSell = (bk.sell / maxBinV) * maxBarW;
-            ctx.fillStyle = 'rgba(16, 185, 129, 0.62)';
+            const wBuy = (bk.buyVol / prof.maxVol) * maxBarW;
+            const wSell = (bk.sellVol / prof.maxVol) * maxBarW;
+            const inVA = bk.idx >= prof.vaLowIdx && bk.idx <= prof.vaHighIdx;
+            ctx.fillStyle = inVA ? 'rgba(16, 185, 129, 0.68)' : 'rgba(16, 185, 129, 0.34)';
             ctx.fillRect(leftX + 1, yHiB, wBuy, bh);
-            ctx.fillStyle = 'rgba(239, 68, 68, 0.62)';
+            ctx.fillStyle = inVA ? 'rgba(239, 68, 68, 0.68)' : 'rgba(239, 68, 68, 0.34)';
             ctx.fillRect(leftX + 1 + wBuy, yHiB, wSell, bh);
           });
 
-          // Point of Control (POC) line & label
-          const yPoc = Math.round(this.priceToY(buckets[pocIdx].mid));
-          ctx.strokeStyle = '#f59e0b';
-          ctx.lineWidth = 1.6;
+          // VAH / VAL lines & labels
+          ctx.setLineDash([3, 3]);
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.65)';
+          ctx.lineWidth = 1;
+          for (const [lbl, vy, pxVal] of [['VAH', Math.round(yVah), prof.vahPrice], ['VAL', Math.round(yVal), prof.valPrice]]) {
+            ctx.beginPath(); ctx.moveTo(leftX, vy); ctx.lineTo(leftX + spanW, vy); ctx.stroke();
+            ctx.fillStyle = '#38bdf8'; ctx.font = '9px monospace'; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
+            ctx.fillText(`${lbl} ${formatPrice(pxVal, this.symbol)}`, leftX + spanW - 4, vy - 1);
+          }
           ctx.setLineDash([]);
+
+          // Point of Control (POC) line & label
+          const yPoc = Math.round(this.priceToY(prof.pocPrice));
+          ctx.strokeStyle = '#f59e0b';
+          ctx.lineWidth = 1.8;
           ctx.beginPath(); ctx.moveTo(leftX, yPoc); ctx.lineTo(leftX + spanW, yPoc); ctx.stroke();
           ctx.fillStyle = '#f59e0b';
           ctx.font = 'bold 10px monospace';
           ctx.textAlign = 'left';
           ctx.textBaseline = 'bottom';
-          ctx.fillText(`POC ${formatPrice(buckets[pocIdx].mid, this.symbol)}`, leftX + 4, yPoc - 2);
+          ctx.fillText(`POC ${formatPrice(prof.pocPrice, this.symbol)}`, leftX + 4, yPoc - 2);
+
+          // Summary header (Total Vol & Buy/Sell Delta %)
+          const deltaNet = (prof.buyTotal || 0) - (prof.sellTotal || 0);
+          const tot = Math.max(1, prof.totalVolume || 1);
+          const deltaPct = ((deltaNet / tot) * 100).toFixed(1);
+          ctx.fillStyle = deltaNet >= 0 ? '#34d399' : '#fb7185';
+          ctx.font = 'bold 9.5px monospace';
+          ctx.textAlign = 'left';
+          ctx.textBaseline = 'top';
+          ctx.fillText(`FRVP Δ ${deltaNet >= 0 ? '+' : ''}${deltaPct}%`, leftX + 4, yTop + 3);
         }
 
         ctx.restore();

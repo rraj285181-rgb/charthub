@@ -326,6 +326,94 @@ export function createMatrixNamespace() {
       if (!m?.data) return null;
       const vals = m.data.flat().filter((v) => !isNa(v)).map(Number);
       return vals.length ? Math.max(...vals) : null;
+    },
+    median: (m) => {
+      if (!m?.data) return null;
+      const vals = m.data.flat().filter((v) => !isNa(v)).map(Number).sort((a, b) => a - b);
+      if (!vals.length) return null;
+      const mid = Math.floor(vals.length / 2);
+      return vals.length % 2 ? vals[mid] : (vals[mid - 1] + vals[mid]) / 2;
+    },
+    stdev: (m) => {
+      if (!m?.data) return null;
+      const vals = m.data.flat().filter((v) => !isNa(v)).map(Number);
+      if (!vals.length) return null;
+      const mean = vals.reduce((a, b) => a + b, 0) / vals.length;
+      return Math.sqrt(vals.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / vals.length);
+    },
+    reverse: (m) => { if (m?.data) m.data.reverse(); return null; },
+    swap_rows: (m, r1 = 0, r2 = 0) => {
+      if (m?.data?.[r1] !== undefined && m.data[r2] !== undefined) {
+        [m.data[r1], m.data[r2]] = [m.data[r2], m.data[r1]];
+      }
+      return null;
+    },
+    swap_columns: (m, c1 = 0, c2 = 0) => {
+      if (m?.data) {
+        for (const row of m.data) {
+          if (c1 >= 0 && c1 < row.length && c2 >= 0 && c2 < row.length) {
+            [row[c1], row[c2]] = [row[c2], row[c1]];
+          }
+        }
+      }
+      return null;
+    },
+    sort: (m, col = 0, ord = 'ascending') => {
+      if (!m?.data) return null;
+      const desc = String(ord || '').toLowerCase().includes('desc');
+      m.data.sort((ra, rb) => {
+        const a = Number(ra[col] ?? 0), b = Number(rb[col] ?? 0);
+        return desc ? (b - a) : (a - b);
+      });
+      return null;
+    },
+    concat: (m1, m2) => {
+      if (m1?.data && m2?.data) {
+        m2.data.forEach(r => m1.data.push([...r]));
+      }
+      return m1 || null;
+    },
+    submatrix: (m, fromRow = 0, toRow, fromCol = 0, toCol) => {
+      if (!m?.data) return mk(0, 0);
+      const rE = toRow ?? m.data.length;
+      const cE = toCol ?? (m.data[0]?.length ?? 0);
+      return {
+        __kind: 'matrix',
+        data: m.data.slice(fromRow, rE).map(r => r.slice(fromCol, cE))
+      };
+    },
+    reshape: (m, rows = 0, cols = 0) => {
+      if (!m?.data) return null;
+      const r = Math.max(0, Math.round(nz(rows, 0)));
+      const c = Math.max(0, Math.round(nz(cols, 0)));
+      const flat = m.data.flat();
+      const next = [];
+      for (let i = 0; i < r; i++) {
+        const row = [];
+        for (let j = 0; j < c; j++) row.push(flat[i * c + j] ?? null);
+        next.push(row);
+      }
+      m.data = next;
+      return null;
+    },
+    is_zero: (m) => Boolean(m?.data && m.data.length > 0 && m.data.every(r => r.every(v => Number(v) === 0))),
+    is_diagonal: (m) => {
+      if (!m?.data || !m.data.length || m.data.length !== m.data[0]?.length) return false;
+      for (let r = 0; r < m.data.length; r++) {
+        for (let c = 0; c < m.data[r].length; c++) {
+          if (r !== c && Number(m.data[r][c]) !== 0) return false;
+        }
+      }
+      return true;
+    },
+    is_identity: (m) => {
+      if (!m?.data || !m.data.length || m.data.length !== m.data[0]?.length) return false;
+      for (let r = 0; r < m.data.length; r++) {
+        for (let c = 0; c < m.data[r].length; c++) {
+          if (Number(m.data[r][c]) !== (r === c ? 1 : 0)) return false;
+        }
+      }
+      return true;
     }
   };
 }

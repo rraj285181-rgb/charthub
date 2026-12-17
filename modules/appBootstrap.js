@@ -2,7 +2,7 @@ import { executePineV2, PINE_PRESETS_V2 } from '/modules/pineEngine.js';
 import { indicatorMathExports } from '/modules/indicatorMath.js';
 import { installIndicatorMemoization } from '/modules/indicatorCache.js';
 import { computeWorkerClient } from '/modules/workerClient.js';
-import { isDrawingVisibleOnTimeframe, renderFootprintOverlay, renderVisibleRangeVolumeProfile, getDrawingPriceAtTime, initObjectTreeUI } from '/modules/chartLayers.js';
+import { isDrawingVisibleOnTimeframe, renderFootprintOverlay, renderVisibleRangeVolumeProfile, computeVisibleRangeVolumeProfile, computeFixedRangeVolumeProfile, computeAnchoredVwapWithBands, getDrawingPriceAtTime, initObjectTreeUI } from '/modules/chartLayers.js';
 import { marketStream } from '/modules/marketStream.js';
 import { initLiveBrokerUI } from '/modules/liveBroker.js';
 
@@ -14,6 +14,9 @@ window.computeWorkerClient = computeWorkerClient;
 window.isDrawingVisibleOnTimeframe = isDrawingVisibleOnTimeframe;
 window.renderFootprintOverlay = renderFootprintOverlay;
 window.renderVisibleRangeVolumeProfile = renderVisibleRangeVolumeProfile;
+window.computeVisibleRangeVolumeProfile = computeVisibleRangeVolumeProfile;
+window.computeFixedRangeVolumeProfile = computeFixedRangeVolumeProfile;
+window.computeAnchoredVwapWithBands = computeAnchoredVwapWithBands;
 window.getDrawingPriceAtTime = getDrawingPriceAtTime;
 window.redrawAllChartsForBroker = () => {
   if (typeof app !== 'undefined' && Array.isArray(app.charts)) {
