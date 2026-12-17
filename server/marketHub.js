@@ -14,6 +14,7 @@ class MarketHub extends EventEmitter {
     this.cache = new Map();
     this.inFlight = new Map();
     this.latestTicks = new Map();
+    this.orderflowBuckets = new Map();
     this.sseClients = new Set();
     this.subscribedSymbols = new Set(['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT', 'XRPUSDT']);
     this.wsSocket = null;
@@ -123,6 +124,114 @@ class MarketHub extends EventEmitter {
 
   getLatestTick(symbol) {
     return this.latestTicks.get(String(symbol || '').toUpperCase().trim()) || null;
+  }
+
+  /**
+   * Records an individual trade tick (e.g. Binance @aggTrade or NSE/Polygon WS trade print)
+   * into bounded 1-minute per-price-level orderflow footprint buckets.
+   */
+  recordTickTrade(symbol, rawPrice, rawQty, isBuyerMaker = false, tsMs = Date.now()) {
+    const sym = String(symbol || '').toUpperCase().trim();
+    const price = Number(rawPrice);
+    const qty = Number(rawQty);
+    if (!sym || !Number.isFinite(price) || price <= 0 || !Number.isFinite(qty) || qty <= 0) return null;
+
+    if (!this.orderflowBuckets.has(sym)) {
+      if (this.orderflowBuckets.size >= 30) {
+        this.orderflowBuckets.delete(this.orderflowBuckets.keys().next().value);
+      }
+      this.orderflowBuckets.set(sym, new Map());
+    }
+    const symMap = this.orderflowBuckets.get(sym);
+    const tsSec = Math.floor((Number(tsMs) > 1e11 ? Number(tsMs) : Number(tsMs) * 1000) / 60000) * 60;
+    let bucket = symMap.get(tsSec);
+    if (!bucket) {
+      if (symMap.size >= 180) {
+        symMap.delete(symMap.keys().next().value);
+      }
+      bucket = { time: tsSec, buyVol: 0, sellVol: 0, bins: new Map() };
+      symMap.set(tsSec, bucket);
+    }
+
+    const step = Math.pow(10, Math.floor(Math.log10(price)) - 3);
+    const safeStep = Number.isFinite(step) && step > 0 ? step : 0.01;
+    const priceBin = Number((Math.round(price / safeStep) * safeStep).toPrecision(8));
+    let lvl = bucket.bins.get(priceBin);
+    if (!lvl) {
+      if (bucket.bins.size >= 80) {
+        // Merge into nearest existing level if extremely volatile single minute
+        const firstKey = bucket.bins.keys().next().value;
+        lvl = bucket.bins.get(firstKey);
+      } else {
+        lvl = { buyVol: 0, sellVol: 0 };
+        bucket.bins.set(priceBin, lvl);
+      }
+    }
+
+    if (isBuyerMaker) {
+      bucket.sellVol += qty;
+      lvl.sellVol += qty;
+    } else {
+      bucket.buyVol += qty;
+      lvl.buyVol += qty;
+    }
+    return bucket;
+  }
+
+  /**
+   * Aggregates 1-minute live tick orderflow buckets into target chart timeframe (`tfMinutes`).
+   */
+  getFootprintBars(symbol, tfMinutes = 15, limit = 60) {
+    const sym = String(symbol || '').toUpperCase().trim();
+    const symMap = this.orderflowBuckets.get(sym);
+    if (!symMap || symMap.size === 0) return [];
+
+    const tfSec = Math.max(60, Math.round(Number(tfMinutes) || 15) * 60);
+    const rolled = new Map();
+    for (const mBucket of symMap.values()) {
+      const parentTs = Math.floor(mBucket.time / tfSec) * tfSec;
+      let target = rolled.get(parentTs);
+      if (!target) {
+        target = { time: parentTs, buyVol: 0, sellVol: 0, bins: new Map() };
+        rolled.set(parentTs, target);
+      }
+      target.buyVol += mBucket.buyVol;
+      target.sellVol += mBucket.sellVol;
+      for (const [px, bVal] of mBucket.bins.entries()) {
+        const cur = target.bins.get(px) || { buyVol: 0, sellVol: 0 };
+        cur.buyVol += bVal.buyVol;
+        cur.sellVol += bVal.sellVol;
+        target.bins.set(px, cur);
+      }
+    }
+
+    const sorted = Array.from(rolled.values())
+      .sort((a, b) => a.time - b.time)
+      .slice(-Math.max(1, Math.min(200, Number(limit) || 60)));
+
+    return sorted.map((bar) => {
+      let pocPrice = null;
+      let maxLvlVol = -1;
+      const levels = [];
+      for (const [price, lv] of bar.bins.entries()) {
+        const tot = lv.buyVol + lv.sellVol;
+        if (tot > maxLvlVol) {
+          maxLvlVol = tot;
+          pocPrice = price;
+        }
+        levels.push({ price, buyVol: Number(lv.buyVol.toFixed(4)), sellVol: Number(lv.sellVol.toFixed(4)) });
+      }
+      levels.sort((a, b) => a.price - b.price);
+      return {
+        time: bar.time,
+        buyVol: Number(bar.buyVol.toFixed(4)),
+        sellVol: Number(bar.sellVol.toFixed(4)),
+        delta: Number((bar.buyVol - bar.sellVol).toFixed(4)),
+        pocPrice,
+        isRealTick: true,
+        levels
+      };
+    });
   }
 
   addSymbols(symbols = []) {
@@ -281,10 +390,12 @@ class MarketHub extends EventEmitter {
     if (!this.running) return;
     this.closeUpstreamWS();
 
-    const streams = Array.from(this.subscribedSymbols)
+    const syms = Array.from(this.subscribedSymbols)
       .filter(s => /^[A-Z0-9]{4,14}$/.test(s))
-      .slice(0, 30)
-      .map(s => `${s.toLowerCase()}@miniTicker`);
+      .slice(0, 30);
+    const tickerStreams = syms.map(s => `${s.toLowerCase()}@miniTicker`);
+    const aggTradeStreams = syms.filter(s => s.endsWith('USDT')).slice(0, 6).map(s => `${s.toLowerCase()}@aggTrade`);
+    const streams = [...tickerStreams, ...aggTradeStreams];
     if (streams.length === 0) return;
 
     const path = `/stream?streams=${streams.join('/')}`;
@@ -410,7 +521,12 @@ class MarketHub extends EventEmitter {
         try {
           const msg = JSON.parse(payload.toString('utf8'));
           const d = msg && msg.data ? msg.data : msg;
-          if (d && d.s && d.c) {
+          if (d && d.e === 'aggTrade' && d.s && d.p && d.q) {
+            const tradePx = parseFloat(d.p);
+            const tradeQty = parseFloat(d.q);
+            this.recordTickTrade(d.s, tradePx, tradeQty, Boolean(d.m), Number(d.T) || Date.now());
+            this.updateTick(d.s, tradePx, { source: 'binance-aggtrade' });
+          } else if (d && d.s && d.c) {
             const closePx = parseFloat(d.c);
             const openPx = parseFloat(d.o);
             const pct = openPx > 0 ? ((closePx - openPx) / openPx) * 100 : 0;

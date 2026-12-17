@@ -636,11 +636,187 @@ async function dhanCancelOrder(creds, orderId) {
   return { cancelled: true };
 }
 
+// ---------- UPSTOX v2 ----------
+async function upstoxRequest(creds, method, path, bodyObj = null) {
+  const body = bodyObj ? JSON.stringify(bodyObj) : null;
+  const headers = {
+    'Accept': 'application/json',
+    'Authorization': `Bearer ${creds.accessToken}`
+  };
+  if (body) headers['Content-Type'] = 'application/json';
+  return httpsRequest(`https://api.upstox.com/v2${path}`, { method, headers, body });
+}
+
+async function upstoxState(creds) {
+  const [fRes, pRes, oRes] = await Promise.all([
+    upstoxRequest(creds, 'GET', '/user/get-funds-and-margin?segment=SEC'),
+    upstoxRequest(creds, 'GET', '/portfolio/short-term-positions'),
+    upstoxRequest(creds, 'GET', '/order/retrieve-all')
+  ]);
+  if (!fRes.ok) throw new Error((fRes.data && (fRes.data.errors?.[0]?.message || fRes.data.message)) || 'Upstox auth failed');
+  const eq = Number(fRes.data?.data?.equity?.available_margin || 0);
+  const positions = (Array.isArray(pRes.data?.data) ? pRes.data.data : [])
+    .filter(p => Number(p.quantity) !== 0)
+    .map(p => ({
+      symbol: p.tradingsymbol || p.instrument_token,
+      side: Number(p.quantity) > 0 ? 'BUY' : 'SELL',
+      qty: Math.abs(Number(p.quantity)),
+      entryPrice: Number(p.average_price) || 0,
+      pnl: Number(p.pnl) || 0
+    }));
+  const orders = (Array.isArray(oRes.data?.data) ? oRes.data.data : [])
+    .filter(o => ['open', 'trigger pending', 'validation pending'].includes(String(o.status || '').toLowerCase()))
+    .map(o => ({
+      id: String(o.order_id),
+      symbol: o.tradingsymbol || o.instrument_token,
+      side: String(o.transaction_type || '').toUpperCase(),
+      type: String(o.order_type || '').toUpperCase(),
+      qty: Number(o.quantity) || 0,
+      price: Number(o.price) || 0,
+      status: o.status
+    }));
+  return { balanceLabel: `₹${eq.toFixed(2)}`, equity: eq, positions, orders };
+}
+
+async function upstoxPlaceOrder(creds, order) {
+  const token = order.instrumentToken || order.securityId || order.symbol;
+  const payload = {
+    quantity: Math.max(1, Math.round(Number(order.qty) || 1)),
+    product: order.product || 'I',
+    validity: 'DAY',
+    price: order.orderType === 'LIMIT' ? Number(order.price) : 0,
+    instrument_token: String(token),
+    order_type: order.orderType === 'LIMIT' ? 'LIMIT' : 'MARKET',
+    transaction_type: order.side.toUpperCase(),
+    disclosed_quantity: 0,
+    trigger_price: 0,
+    is_amo: false
+  };
+  const res = await upstoxRequest(creds, 'POST', '/order/place', payload);
+  if (!res.ok) throw new Error((res.data && (res.data.errors?.[0]?.message || JSON.stringify(res.data))) || 'Upstox order rejected');
+  return { orderId: String(res.data?.data?.order_id || ''), raw: res.data };
+}
+
+async function upstoxModifyOrder(creds, order) {
+  const res = await upstoxRequest(creds, 'PUT', '/order/modify', {
+    order_id: String(order.orderId),
+    order_type: 'LIMIT',
+    validity: 'DAY',
+    price: Number(order.price),
+    quantity: Math.max(1, Math.round(Number(order.qty) || 1)),
+    trigger_price: 0
+  });
+  if (!res.ok) throw new Error((res.data && res.data.errors?.[0]?.message) || 'Upstox modify failed');
+  return { orderId: String(res.data?.data?.order_id || order.orderId), price: Number(order.price) };
+}
+
+async function upstoxCancelOrder(creds, orderId) {
+  const res = await upstoxRequest(creds, 'DELETE', `/order/cancel?order_id=${encodeURIComponent(orderId)}`);
+  if (!res.ok) throw new Error('Upstox cancel failed');
+  return { cancelled: true };
+}
+
+// ---------- OAUTH 1-CLICK LOGIN STATE ----------
+const oauthPending = new Map();
+const OAUTH_TTL_MS = 10 * 60 * 1000;
+
+function pruneOAuthStates() {
+  const now = Date.now();
+  for (const [k, v] of oauthPending.entries()) {
+    if (!v || (now - v.createdAt) > OAUTH_TTL_MS) oauthPending.delete(k);
+  }
+  while (oauthPending.size >= 200) {
+    oauthPending.delete(oauthPending.keys().next().value);
+  }
+}
+
+function createBrokerOAuthStart({ broker, apiKey = '', apiSecret = '', redirectUri = '' } = {}) {
+  pruneOAuthStates();
+  const id = String(broker || '').toLowerCase().trim();
+  const envKeys = {
+    zerodha: { k: process.env.KITE_API_KEY || '', s: process.env.KITE_API_SECRET || '' },
+    upstox: { k: process.env.UPSTOX_CLIENT_ID || '', s: process.env.UPSTOX_CLIENT_SECRET || '' },
+    dhan: { k: process.env.DHAN_CLIENT_ID || '', s: '' }
+  };
+  const cfg = envKeys[id];
+  if (!cfg) throw new Error(`OAuth login is supported for: zerodha, upstox, dhan (not ${broker})`);
+  const resolvedKey = String(apiKey || cfg.k || '').trim();
+  const resolvedSecret = String(apiSecret || cfg.s || '').trim();
+  if (!resolvedKey) {
+    throw new Error(`Missing ${id.toUpperCase()} API Key / Client ID (supply in dialog or set server env var)`);
+  }
+
+  const state = crypto.randomBytes(18).toString('hex');
+  oauthPending.set(state, { broker: id, apiKey: resolvedKey, apiSecret: resolvedSecret, redirectUri, createdAt: Date.now() });
+
+  let authUrl = '';
+  if (id === 'zerodha') {
+    authUrl = `https://kite.zerodha.com/connect/login?v=3&api_key=${encodeURIComponent(resolvedKey)}&redirect_params=${encodeURIComponent('state=' + state + '&broker=zerodha')}`;
+  } else if (id === 'upstox') {
+    authUrl = `https://api.upstox.com/v2/login/authorization/dialog?response_type=code&client_id=${encodeURIComponent(resolvedKey)}&redirect_uri=${encodeURIComponent(redirectUri)}&state=${encodeURIComponent(state)}`;
+  } else if (id === 'dhan') {
+    authUrl = `https://web.dhan.co/?client_id=${encodeURIComponent(resolvedKey)}&state=${encodeURIComponent(state)}`;
+  }
+  return { ok: true, broker: id, state, authUrl };
+}
+
+async function completeBrokerOAuthCallback({ state = '', request_token = '', code = '' } = {}) {
+  pruneOAuthStates();
+  const pending = oauthPending.get(String(state || ''));
+  if (!pending) throw new Error('Invalid or expired OAuth state token');
+  oauthPending.delete(String(state));
+
+  if (pending.broker === 'zerodha') {
+    if (!request_token) throw new Error('Missing request_token from Kite Connect redirect');
+    if (!pending.apiSecret) throw new Error('Kite API Secret required to exchange request_token');
+    const checksum = crypto.createHash('sha256').update(pending.apiKey + request_token + pending.apiSecret).digest('hex');
+    const form = new URLSearchParams({
+      api_key: pending.apiKey,
+      request_token: String(request_token),
+      checksum
+    }).toString();
+    const res = await httpsRequest('https://api.kite.trade/session/token', {
+      method: 'POST',
+      headers: { 'X-Kite-Version': '3', 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: form
+    });
+    const accessToken = res.data?.data?.access_token;
+    if (!res.ok || !accessToken) {
+      throw new Error((res.data && res.data.message) || 'Kite OAuth token exchange failed');
+    }
+    return connectBroker({ broker: 'zerodha', credentials: { apiKey: pending.apiKey, accessToken }, dryRun: false });
+  }
+
+  if (pending.broker === 'upstox') {
+    if (!code) throw new Error('Missing authorization code from Upstox redirect');
+    if (!pending.apiSecret) throw new Error('Upstox Client Secret required to exchange code');
+    const form = new URLSearchParams({
+      code: String(code),
+      client_id: pending.apiKey,
+      client_secret: pending.apiSecret,
+      redirect_uri: pending.redirectUri || '',
+      grant_type: 'authorization_code'
+    }).toString();
+    const res = await httpsRequest('https://api.upstox.com/v2/login/authorization/token', {
+      method: 'POST',
+      headers: { 'Accept': 'application/json', 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: form
+    });
+    const accessToken = res.data?.access_token;
+    if (!res.ok || !accessToken) {
+      throw new Error((res.data && res.data.errors?.[0]?.message) || 'Upstox OAuth token exchange failed');
+    }
+    return connectBroker({ broker: 'upstox', credentials: { apiKey: pending.apiKey, accessToken }, dryRun: false });
+  }
+
+  throw new Error(`OAuth callback exchange not applicable for ${pending.broker}`);
+}
+
 // ---------- SESSION MANAGER ----------
 async function connectBroker({ broker, credentials = {}, dryRun = false }) {
   pruneExpiredSessions();
   const id = String(broker || '').toLowerCase().trim();
-  const validBrokers = ['delta', 'binance_spot', 'binance_futures', 'zerodha', 'dhan'];
+  const validBrokers = ['delta', 'binance_spot', 'binance_futures', 'zerodha', 'dhan', 'upstox'];
   if (!validBrokers.includes(id)) {
     throw new Error(`Unsupported broker: ${broker}. Supported: ${validBrokers.join(', ')}`);
   }
@@ -655,8 +831,12 @@ async function connectBroker({ broker, credentials = {}, dryRun = false }) {
     if (id === 'dhan' && (!c.clientId || !c.accessToken)) {
       throw new Error('Dhan Client ID and Access Token are required');
     }
+    if (id === 'upstox' && !c.accessToken) {
+      throw new Error('Upstox Access Token is required');
+    }
   }
 
+  const isInr = id === 'zerodha' || id === 'dhan' || id === 'upstox';
   const sessionId = 'brk_' + crypto.randomBytes(12).toString('hex');
   const session = {
     sessionId,
@@ -665,14 +845,17 @@ async function connectBroker({ broker, credentials = {}, dryRun = false }) {
     credentials,
     dryOrders: [],
     dryPositions: [],
+    dryEquity: isInr ? 100000 : 10000,
+    dryRealized: 0,
     createdAt: Date.now()
   };
 
   let state;
   if (session.dryRun) {
     state = {
-      balanceLabel: id === 'zerodha' || id === 'dhan' ? '₹100,000.00 (Dry-Run)' : '$10,000.00 (Dry-Run)',
-      equity: id === 'zerodha' || id === 'dhan' ? 100000 : 10000,
+      balanceLabel: `${isInr ? '₹' : '$'}${session.dryEquity.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (Dry-Run)`,
+      equity: session.dryEquity,
+      realized: 0,
       positions: [],
       orders: []
     };
@@ -687,9 +870,12 @@ async function connectBroker({ broker, credentials = {}, dryRun = false }) {
 async function fetchBrokerState(session) {
   if (!session) throw new Error('Broker session not found');
   if (session.dryRun) {
+    const isInr = session.broker === 'zerodha' || session.broker === 'dhan' || session.broker === 'upstox';
+    const eq = Number((session.dryEquity + (session.dryRealized || 0)).toFixed(2));
     return {
-      balanceLabel: session.broker === 'zerodha' || session.broker === 'dhan' ? '₹100,000.00 (Dry-Run)' : '$10,000.00 (Dry-Run)',
-      equity: session.broker === 'zerodha' || session.broker === 'dhan' ? 100000 : 10000,
+      balanceLabel: `${isInr ? '₹' : '$'}${eq.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (Dry-Run)`,
+      equity: eq,
+      realized: Number((session.dryRealized || 0).toFixed(2)),
       positions: session.dryPositions,
       orders: session.dryOrders
     };
@@ -701,6 +887,7 @@ async function fetchBrokerState(session) {
     case 'binance_futures': return binanceState(c, true);
     case 'zerodha': return kiteState(c);
     case 'dhan': return dhanState(c);
+    case 'upstox': return upstoxState(c);
     default: throw new Error('Unsupported broker');
   }
 }
@@ -733,8 +920,18 @@ async function placeBrokerOrder(sessionId, order) {
   }
   const rawSl = Number(order.sl);
   const rawTp = Number(order.tp);
-  const sl = Number.isFinite(rawSl) && rawSl > 0 ? rawSl : null;
+  const rawTrailOff = Number(order.trailOffset);
+  const rawTrailPct = Number(order.trailPct);
+  const trailOffset = Number.isFinite(rawTrailOff) && rawTrailOff > 0 ? rawTrailOff : 0;
+  const trailPct = Number.isFinite(rawTrailPct) && rawTrailPct > 0 ? rawTrailPct : 0;
+  let sl = Number.isFinite(rawSl) && rawSl > 0 ? rawSl : null;
+  if (!sl && (trailOffset > 0 || trailPct > 0) && Number.isFinite(price) && price > 0) {
+    sl = side === 'BUY'
+      ? (trailOffset > 0 ? price - trailOffset : price * (1 - trailPct / 100))
+      : (trailOffset > 0 ? price + trailOffset : price * (1 + trailPct / 100));
+  }
   const tp = Number.isFinite(rawTp) && rawTp > 0 ? rawTp : null;
+  const oco = order.oco !== false && Boolean(sl && tp);
   const cleanOrder = {
     ...order,
     symbol: assertSafeBrokerToken(order.symbol, 'symbol').toUpperCase(),
@@ -743,17 +940,25 @@ async function placeBrokerOrder(sessionId, order) {
     orderType,
     price,
     sl,
-    tp
+    tp,
+    oco,
+    trailOffset,
+    trailPct
   };
 
   if (s.dryRun) {
     const oid = 'dry_' + crypto.randomBytes(4).toString('hex');
     const oppSide = cleanOrder.side === 'BUY' ? 'SELL' : 'BUY';
+    const ocoGroup = oco ? ('oco_' + oid) : null;
+    const trail = (trailOffset > 0 || trailPct > 0)
+      ? { offset: trailOffset, pct: trailPct, peakPrice: cleanOrder.price || 0, entrySide: cleanOrder.side }
+      : null;
     let slOrderId = null;
     let tpOrderId = null;
     if (cleanOrder.orderType === 'LIMIT') {
       s.dryOrders.push({
         id: oid,
+        ocoGroup,
         symbol: cleanOrder.symbol,
         side: cleanOrder.side,
         type: 'LIMIT',
@@ -765,6 +970,8 @@ async function placeBrokerOrder(sessionId, order) {
       });
     } else {
       s.dryPositions.push({
+        id: oid,
+        ocoGroup,
         symbol: cleanOrder.symbol,
         side: cleanOrder.side,
         qty: cleanOrder.qty,
@@ -779,13 +986,15 @@ async function placeBrokerOrder(sessionId, order) {
       s.dryOrders.push({
         id: slOrderId,
         parentOrderId: oid,
+        ocoGroup,
+        trail,
         tag: 'SL',
         symbol: cleanOrder.symbol,
         side: oppSide,
         type: 'STOP_MARKET',
         qty: cleanOrder.qty,
         price: cleanOrder.sl,
-        status: 'ARMED SL (DRY-RUN)'
+        status: trail ? 'TRAILING SL (DRY-RUN)' : 'ARMED SL (DRY-RUN)'
       });
     }
     if (cleanOrder.tp) {
@@ -793,6 +1002,7 @@ async function placeBrokerOrder(sessionId, order) {
       s.dryOrders.push({
         id: tpOrderId,
         parentOrderId: oid,
+        ocoGroup,
         tag: 'TP',
         symbol: cleanOrder.symbol,
         side: oppSide,
@@ -802,7 +1012,7 @@ async function placeBrokerOrder(sessionId, order) {
         status: 'ARMED TP (DRY-RUN)'
       });
     }
-    return { ok: true, dryRun: true, orderId: oid, slOrderId, tpOrderId };
+    return { ok: true, dryRun: true, orderId: oid, slOrderId, tpOrderId, ocoGroup };
   }
 
   const c = s.credentials;
@@ -812,6 +1022,7 @@ async function placeBrokerOrder(sessionId, order) {
     case 'binance_futures': return { ok: true, ...(await binancePlaceOrder(c, true, cleanOrder)) };
     case 'zerodha': return { ok: true, ...(await kitePlaceOrder(c, cleanOrder)) };
     case 'dhan': return { ok: true, ...(await dhanPlaceOrder(c, cleanOrder)) };
+    case 'upstox': return { ok: true, ...(await upstoxPlaceOrder(c, cleanOrder)) };
     default: throw new Error('Unsupported broker');
   }
 }
@@ -845,6 +1056,7 @@ async function modifyBrokerOrder(sessionId, order) {
     case 'binance_futures': return { ok: true, ...(await binanceModifyOrder(c, true, payload)) };
     case 'zerodha': return { ok: true, ...(await kiteModifyOrder(c, payload)) };
     case 'dhan': return { ok: true, ...(await dhanModifyOrder(c, payload)) };
+    case 'upstox': return { ok: true, ...(await upstoxModifyOrder(c, payload)) };
     default: throw new Error('Unsupported broker');
   }
 }
@@ -867,8 +1079,122 @@ async function cancelBrokerOrder(sessionId, orderId, symbol) {
     case 'binance_futures': return { ok: true, ...(await binanceCancelOrder(c, true, cleanOrderId, symbol)) };
     case 'zerodha': return { ok: true, ...(await kiteCancelOrder(c, cleanOrderId)) };
     case 'dhan': return { ok: true, ...(await dhanCancelOrder(c, cleanOrderId)) };
+    case 'upstox': return { ok: true, ...(await upstoxCancelOrder(c, cleanOrderId)) };
     default: throw new Error('Unsupported broker');
   }
+}
+
+/**
+ * Evaluates live ticks against Dry-Run LIMIT fills, Trailing Stop-Loss ratcheting,
+ * and OCO (One-Cancels-Other) protective SL/TP execution.
+ */
+async function processBrokerAutomationTick(symbol, rawPrice) {
+  const sym = String(symbol || '').toUpperCase().trim();
+  const price = Number(rawPrice);
+  if (!sym || !Number.isFinite(price) || price <= 0) return { triggered: [] };
+  const triggered = [];
+
+  for (const s of sessions.values()) {
+    if (!s || !s.dryRun) continue;
+
+    // 1. Update open position mark-to-market unrealized P&L
+    for (const p of s.dryPositions) {
+      if (p.symbol !== sym) continue;
+      if (p.entryPrice > 0) {
+        p.pnl = p.side === 'BUY' ? (price - p.entryPrice) * p.qty : (p.entryPrice - price) * p.qty;
+      }
+    }
+
+    // 2. Fill pending LIMIT entry orders when crossed
+    for (let i = s.dryOrders.length - 1; i >= 0; i--) {
+      const o = s.dryOrders[i];
+      if (o.symbol !== sym || o.type !== 'LIMIT') continue;
+      const shouldFill = o.side === 'BUY' ? (price <= o.price) : (price >= o.price);
+      if (!shouldFill) continue;
+      s.dryOrders.splice(i, 1);
+      s.dryPositions.push({
+        id: o.id,
+        ocoGroup: o.ocoGroup || null,
+        symbol: o.symbol,
+        side: o.side,
+        qty: o.qty,
+        entryPrice: o.price,
+        sl: o.sl || null,
+        tp: o.tp || null,
+        pnl: 0
+      });
+      triggered.push({ sessionId: s.sessionId, event: 'LIMIT_FILL', orderId: o.id, price: o.price });
+    }
+
+    // 3. Ratchet Trailing Stop-Loss orders (never loosens)
+    for (const o of s.dryOrders) {
+      if (o.symbol !== sym || o.tag !== 'SL' || !o.trail) continue;
+      const tr = o.trail;
+      const isLongPos = tr.entrySide === 'BUY' || o.side === 'SELL';
+      if (isLongPos) {
+        if (!tr.peakPrice || price > tr.peakPrice) {
+          tr.peakPrice = price;
+          const nextSl = tr.offset > 0 ? (price - tr.offset) : (price * (1 - tr.pct / 100));
+          if (nextSl > o.price) {
+            o.price = Number(nextSl.toFixed(6));
+            const pos = s.dryPositions.find(p => p.id === o.parentOrderId || (p.ocoGroup && p.ocoGroup === o.ocoGroup));
+            if (pos) pos.sl = o.price;
+          }
+        }
+      } else {
+        if (!tr.peakPrice || price < tr.peakPrice) {
+          tr.peakPrice = price;
+          const nextSl = tr.offset > 0 ? (price + tr.offset) : (price * (1 + tr.pct / 100));
+          if (nextSl < o.price) {
+            o.price = Number(nextSl.toFixed(6));
+            const pos = s.dryPositions.find(p => p.id === o.parentOrderId || (p.ocoGroup && p.ocoGroup === o.ocoGroup));
+            if (pos) pos.sl = o.price;
+          }
+        }
+      }
+    }
+
+    // 4. Execute OCO SL / TP protective orders and auto-cancel opposite OCO sibling
+    const closedGroups = new Set();
+    for (let i = 0; i < s.dryOrders.length; i++) {
+      const o = s.dryOrders[i];
+      if (o.symbol !== sym || (o.tag !== 'SL' && o.tag !== 'TP')) continue;
+      if (o.ocoGroup && closedGroups.has(o.ocoGroup)) continue;
+
+      const posIdx = s.dryPositions.findIndex(p =>
+        p.symbol === sym && (p.id === o.parentOrderId || (o.ocoGroup && p.ocoGroup === o.ocoGroup))
+      );
+      if (posIdx === -1) continue; // Wait until parent LIMIT fills into an open position
+
+      const pos = s.dryPositions[posIdx];
+      const isLongPos = pos.side === 'BUY';
+      const hit = o.tag === 'SL'
+        ? (isLongPos ? price <= o.price : price >= o.price)
+        : (isLongPos ? price >= o.price : price <= o.price);
+
+      if (hit) {
+        const realized = pos.entryPrice > 0
+          ? (isLongPos ? (o.price - pos.entryPrice) * pos.qty : (pos.entryPrice - o.price) * pos.qty)
+          : 0;
+        s.dryRealized = (s.dryRealized || 0) + realized;
+        s.dryPositions.splice(posIdx, 1);
+        if (o.ocoGroup) closedGroups.add(o.ocoGroup);
+        triggered.push({
+          sessionId: s.sessionId,
+          event: o.tag === 'SL' ? 'OCO_SL_HIT' : 'OCO_TP_HIT',
+          orderId: o.id,
+          ocoGroup: o.ocoGroup,
+          fillPrice: o.price,
+          realized
+        });
+      }
+    }
+
+    if (closedGroups.size > 0) {
+      s.dryOrders = s.dryOrders.filter(o => !o.ocoGroup || !closedGroups.has(o.ocoGroup));
+    }
+  }
+  return { triggered };
 }
 
 function disconnectBroker(sessionId) {
@@ -877,9 +1203,12 @@ function disconnectBroker(sessionId) {
 
 module.exports = {
   connectBroker,
+  createBrokerOAuthStart,
+  completeBrokerOAuthCallback,
   getSessionState,
   placeBrokerOrder,
   modifyBrokerOrder,
   cancelBrokerOrder,
+  processBrokerAutomationTick,
   disconnectBroker
 };
