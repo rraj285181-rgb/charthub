@@ -26,6 +26,14 @@
       "use": "@vercel/static"
     },
     {
+      "src": "icon-maskable-192.png",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "use": "@vercel/static"
+    },
+    {
       "src": "upi-qr.png",
       "use": "@vercel/static"
     },
@@ -93,6 +101,20 @@
         "Content-Type": "image/png"
       },
       "dest": "/icon-512.png"
+    },
+    {
+      "src": "/icon-maskable-192\\.png",
+      "headers": {
+        "Content-Type": "image/png"
+      },
+      "dest": "/icon-maskable-192.png"
+    },
+    {
+      "src": "/icon-maskable-512\\.png",
+      "headers": {
+        "Content-Type": "image/png"
+      },
+      "dest": "/icon-maskable-512.png"
     },
     {
       "src": "/upi-qr\\.png",
