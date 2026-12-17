@@ -41,10 +41,15 @@
       overflow: hidden;
     }
 
-    /* Ultra-Thin Sleek Scrollbars (OLED Dark Theme) */
+    /* Ultra-Thin Vertical-Only Scrollbars (OLED Dark Theme — Horizontal & Rail Scrollbars Hidden) */
     ::-webkit-scrollbar {
       width: 3px;
-      height: 3px;
+      height: 0 !important;
+    }
+
+    ::-webkit-scrollbar:horizontal {
+      display: none !important;
+      height: 0 !important;
     }
 
     ::-webkit-scrollbar-track {
@@ -67,7 +72,40 @@
     }
 
     ::-webkit-scrollbar-corner {
+      display: none !important;
       background: transparent;
+    }
+
+    header.tv-topbar,
+    footer.tv-bottombar,
+    .drawing-sidebar,
+    .home-left-sidebar,
+    .wl-tabs,
+    .picker-cat-tabs,
+    .home-sr-cats,
+    .tv-cat-bar,
+    .tv-carousel-track,
+    .tv-screener-table-wrap,
+    .scr-pro-controls,
+    #topTimeframeGroup {
+      scrollbar-width: none !important;
+    }
+
+    header.tv-topbar::-webkit-scrollbar,
+    footer.tv-bottombar::-webkit-scrollbar,
+    .drawing-sidebar::-webkit-scrollbar,
+    .home-left-sidebar::-webkit-scrollbar,
+    .wl-tabs::-webkit-scrollbar,
+    .picker-cat-tabs::-webkit-scrollbar,
+    .home-sr-cats::-webkit-scrollbar,
+    .tv-cat-bar::-webkit-scrollbar,
+    .tv-carousel-track::-webkit-scrollbar,
+    .tv-screener-table-wrap::-webkit-scrollbar,
+    .scr-pro-controls::-webkit-scrollbar,
+    #topTimeframeGroup::-webkit-scrollbar {
+      display: none !important;
+      width: 0 !important;
+      height: 0 !important;
     }
 
     @supports not selector(::-webkit-scrollbar) {
@@ -2339,17 +2377,13 @@
       margin-bottom: 6px;
       border-bottom: 1px solid #1a1f2b;
       overflow-x: auto;
-      scrollbar-width: thin;
-      scrollbar-color: #334155 transparent;
+      scrollbar-width: none !important;
     }
 
     .picker-cat-tabs::-webkit-scrollbar {
-      height: 4px;
-    }
-
-    .picker-cat-tabs::-webkit-scrollbar-thumb {
-      background: #334155;
-      border-radius: 2px;
+      display: none !important;
+      width: 0 !important;
+      height: 0 !important;
     }
 
     .picker-cat-btn {
@@ -3033,17 +3067,13 @@
       z-index: 10;
       overflow-y: auto;
       overflow-x: hidden;
-      scrollbar-width: thin;
-      scrollbar-color: #2a2e39 transparent;
+      scrollbar-width: none !important;
     }
 
     .home-left-sidebar::-webkit-scrollbar {
-      width: 4px;
-    }
-
-    .home-left-sidebar::-webkit-scrollbar-thumb {
-      background: #2a2e39;
-      border-radius: 2px;
+      display: none !important;
+      width: 0 !important;
+      height: 0 !important;
     }
 
     .home-sidebar-inner {
@@ -3121,6 +3151,19 @@
       align-items: stretch;
       padding: 0 0 60px 0;
       scroll-behavior: smooth;
+    }
+
+    /* Hide all scrollbars on Home page except the main right-side vertical scroll (.home-main-scroll / #homeScreen) */
+    #homeScreen *:not(.home-main-scroll),
+    body.page-mode-home header.tv-topbar {
+      scrollbar-width: none !important;
+    }
+
+    #homeScreen *:not(.home-main-scroll)::-webkit-scrollbar,
+    body.page-mode-home header.tv-topbar::-webkit-scrollbar {
+      display: none !important;
+      width: 0 !important;
+      height: 0 !important;
     }
 
     /* TradingView Markets Container */
@@ -3268,8 +3311,7 @@
       margin-bottom: 6px;
       border-bottom: 1px solid #1e222d;
       overflow-x: auto;
-      scrollbar-width: thin;
-      scrollbar-color: #334155 transparent;
+      scrollbar-width: none;
       position: sticky;
       top: -6px;
       background: #060709;
@@ -3277,12 +3319,7 @@
     }
 
     .home-sr-cats::-webkit-scrollbar {
-      height: 4px;
-    }
-
-    .home-sr-cats::-webkit-scrollbar-thumb {
-      background: #334155;
-      border-radius: 2px;
+      display: none;
     }
 
     .home-sr-cat-btn {
