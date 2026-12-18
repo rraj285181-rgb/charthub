@@ -50,14 +50,20 @@ class AlertsWorker {
     }
   }
 
-  listRules() {
-    return this.rules.map(r => ({
+  listRules(ownerUid = null) {
+    const filterOwner = ownerUid ? String(ownerUid).trim() : '';
+    const rows = filterOwner
+      ? this.rules.filter(r => r.ownerUid === filterOwner)
+      : this.rules;
+    return rows.map(r => ({
       ...r,
       // Mask sensitive tokens and webhook URLs when listing in API responses
       channels: r.channels ? {
         ...r.channels,
         telegramBotToken: r.channels.telegramBotToken ? '***configured***' : '',
+        telegramChatId: r.channels.telegramChatId ? '***paired***' : '',
         discordWebhookUrl: r.channels.discordWebhookUrl ? '***configured***' : '',
+        discordUserId: r.channels.discordUserId ? '***paired***' : '',
         customWebhookUrl: r.channels.customWebhookUrl ? '***configured***' : ''
       } : {}
     }));
@@ -78,7 +84,7 @@ class AlertsWorker {
     }
   }
 
-  upsertRule(input = {}) {
+  upsertRule(input = {}, callerOwnerUid = null) {
     const symbol = String(input.symbol || '').toUpperCase().trim();
     const condition = String(input.condition || 'crossing').trim();
     const ALLOWED_CONDITIONS = new Set(['crossing', 'crossing_up', 'crossing_down', 'rsi_lt', 'rsi_gt', 'ema_cross_up', 'ema_cross_dn']);
@@ -91,8 +97,14 @@ class AlertsWorker {
       throw new Error('Valid numeric target/level is required');
     }
 
+    const ownerUid = String(callerOwnerUid || input.ownerUid || '').trim().slice(0, 128);
     const id = input.id ? String(input.id).slice(0, 64) : ('srv_' + crypto.randomBytes(6).toString('hex'));
     const existingIdx = this.rules.findIndex(r => r.id === id);
+    if (existingIdx >= 0 && this.rules[existingIdx].ownerUid && this.rules[existingIdx].ownerUid !== ownerUid) {
+      const err = new Error('Forbidden: cannot modify another user alert rule');
+      err.statusCode = 403;
+      throw err;
+    }
     if (this.rules.length >= 200 && existingIdx < 0) {
       throw new Error('Maximum server alert rule limit (200) reached');
     }
@@ -101,7 +113,7 @@ class AlertsWorker {
     const inCh = input.channels || {};
     const resolveSecret = (rawVal, prevVal) => {
       const s = String(rawVal || '').trim();
-      if (s === '***configured***') return prevVal || '';
+      if (s === '***configured***' || s === '***paired***') return prevVal || '';
       return s;
     };
     const nextDiscord = resolveSecret(inCh.discordWebhookUrl, prevCh.discordWebhookUrl);
@@ -115,6 +127,7 @@ class AlertsWorker {
 
     const rule = {
       id,
+      ownerUid: existingIdx >= 0 ? (this.rules[existingIdx].ownerUid || ownerUid) : ownerUid,
       symbol,
       exchange: String(input.exchange || 'auto').toLowerCase(),
       condition,
@@ -128,10 +141,12 @@ class AlertsWorker {
       expiresAt: input.expiresAt || null,
       channels: {
         emailTo: String(inCh.emailTo || '').trim(),
-        telegramChatId: String(inCh.telegramChatId || '').trim(),
+        useManagedEmail: Boolean(inCh.useManagedEmail),
+        telegramChatId: resolveSecret(inCh.telegramChatId, prevCh.telegramChatId),
         telegramBotToken: resolveSecret(inCh.telegramBotToken, prevCh.telegramBotToken),
         useManagedTelegram: Boolean(inCh.useManagedTelegram),
         discordWebhookUrl: nextDiscord,
+        discordUserId: resolveSecret(inCh.discordUserId, prevCh.discordUserId),
         useManagedDiscord: Boolean(inCh.useManagedDiscord),
         customWebhookUrl: nextCustom
       }
@@ -152,15 +167,24 @@ class AlertsWorker {
       channels: {
         ...rule.channels,
         telegramBotToken: rule.channels.telegramBotToken ? '***configured***' : '',
+        telegramChatId: rule.channels.telegramChatId ? '***paired***' : '',
         discordWebhookUrl: rule.channels.discordWebhookUrl ? '***configured***' : '',
+        discordUserId: rule.channels.discordUserId ? '***paired***' : '',
         customWebhookUrl: rule.channels.customWebhookUrl ? '***configured***' : ''
       }
     };
   }
 
-  deleteRule(id) {
+  deleteRule(id, callerOwnerUid = null) {
     const before = this.rules.length;
-    this.rules = this.rules.filter(r => r.id !== String(id));
+    const targetId = String(id || '');
+    const owner = callerOwnerUid ? String(callerOwnerUid).trim() : '';
+    this.rules = this.rules.filter(r => {
+      if (r.id !== targetId) return true;
+      if (r.ownerUid && r.ownerUid !== owner) return true;
+      if (owner && r.ownerUid !== owner) return true;
+      return false;
+    });
     if (this.rules.length !== before) {
       this.saveRules();
       return true;
@@ -237,6 +261,7 @@ class AlertsWorker {
     if (this.marketHub) {
       this.marketHub.broadcastSSE('alert', {
         id: rule.id,
+        ownerUid: rule.ownerUid || '',
         symbol: rule.symbol,
         condition: rule.condition,
         target: rule.target,
@@ -250,6 +275,7 @@ class AlertsWorker {
       try {
         await this.dispatchWebhook({
           ...rule.channels,
+          ownerUid: rule.ownerUid || '',
           title,
           message: body
         });
