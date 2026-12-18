@@ -5,6 +5,7 @@ import { computeWorkerClient } from '/modules/workerClient.js';
 import { isDrawingVisibleOnTimeframe, renderFootprintOverlay, renderVisibleRangeVolumeProfile, computeVisibleRangeVolumeProfile, computeFixedRangeVolumeProfile, computeAnchoredVwapWithBands, getDrawingPriceAtTime, initObjectTreeUI } from '/modules/chartLayers.js';
 import { marketStream } from '/modules/marketStream.js';
 import { initLiveBrokerUI } from '/modules/liveBroker.js';
+import { initServerAlertsUI } from '/modules/serverAlerts.js';
 
 // Expose modular indicator math, O(1) series memoization cache, chart layers, Web Worker & Formula runtime
 window.__indicatorMath = indicatorMathExports;
@@ -118,6 +119,10 @@ marketStream.onTick((tick) => {
   app.charts.forEach(ch => {
     if (!ch || ch.symbol !== tick.symbol || !Array.isArray(ch.candles) || ch.candles.length === 0) return;
     if (app.uploadedCsvSymbols && app.uploadedCsvSymbols.has(ch.symbol)) return;
+    const isBinance = (typeof window.isBinanceCryptoSymbol === 'function')
+      ? window.isBinanceCryptoSymbol(ch.symbol)
+      : /^[A-Z0-9]{4,14}(USDT|USDC|BUSD|FDUSD)$/.test(String(ch.symbol || '').toUpperCase());
+    if (!isBinance) return;
     if (ch.exchange && ch.exchange !== 'binance_spot' && ch.exchange !== 'binance') return;
     const last = ch.candles[ch.candles.length - 1];
     if (last && Number.isFinite(tick.price)) {
@@ -129,7 +134,17 @@ marketStream.onTick((tick) => {
   });
 });
 
+initServerAlertsUI({
+  getWebhookConfig: () => (typeof window.loadAlertWebhooks === 'function') ? window.loadAlertWebhooks() : {},
+  getHeaders: (withJson) => (typeof window.getAlertOwnerHeaders === 'function') ? window.getAlertOwnerHeaders(withJson) : (withJson ? { 'Content-Type': 'application/json' } : {}),
+  showToast: (title, sub) => {
+    if (typeof showAlertToast === 'function') showAlertToast(title, sub);
+  }
+});
+
 marketStream.onServerAlert((ev) => {
+  const myUid = (typeof window.getActiveAlertOwnerUid === 'function') ? window.getActiveAlertOwnerUid() : '';
+  if (ev && ev.ownerUid && myUid && ev.ownerUid !== myUid) return;
   if (typeof showAlertToast === 'function') {
     showAlertToast(`🚨 24/7 Server Alert: ${ev.symbol}`, `${ev.condition} ${ev.target || ''} @ ${ev.price}`);
   }

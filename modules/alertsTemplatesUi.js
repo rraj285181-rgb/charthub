@@ -224,21 +224,91 @@
 
 
     // ========================================================
-    // FEATURE #8: TELEGRAM & DISCORD WEBHOOK ALERTS CONTROLLER
+    // FEATURE #8: MULTI-USER 1-CLICK ALERT CHANNELS (NO SECRETS IN UI)
     // ========================================================
     const ALERT_WEBHOOKS_KEY = 'chartphisher_alert_webhooks';
-    let serverAlertCaps = { emailConfigured: false, telegramBotConfigured: false, telegramBotUsername: '', discordConfigured: false };
+    const ALERT_CLIENT_ID_KEY = 'chartphisher_client_id';
+    let serverAlertCaps = {
+      ownerUid: '',
+      isAuthenticated: false,
+      emailConfigured: false,
+      emailReady: false,
+      telegramBotConfigured: false,
+      telegramPaired: false,
+      telegramLabel: '',
+      telegramConfigured: false,
+      telegramBotUsername: '',
+      discordPaired: false,
+      discordLabel: '',
+      discordOAuthConfigured: false,
+      discordConfigured: false
+    };
     let tgPairPollTimer = null;
+
+    function getAlertClientId() {
+      try {
+        let cid = localStorage.getItem(ALERT_CLIENT_ID_KEY) || '';
+        if (!/^[A-Za-z0-9_-]{8,64}$/.test(cid)) {
+          cid = 'cp_' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+          localStorage.setItem(ALERT_CLIENT_ID_KEY, cid);
+        }
+        return cid;
+      } catch {
+        return '';
+      }
+    }
+
+    function getActiveWebhookStorageKey() {
+      const uid = (typeof currentAuthUser !== 'undefined' && currentAuthUser && currentAuthUser.uid)
+        ? String(currentAuthUser.uid).replace(/[^A-Za-z0-9_-]/g, '')
+        : ((typeof currentAuthUser !== 'undefined' && currentAuthUser && currentAuthUser.email)
+          ? String(currentAuthUser.email).toLowerCase().replace(/[^a-z0-9_-]/g, '_')
+          : 'guest');
+      return `${ALERT_WEBHOOKS_KEY}_${uid || 'guest'}`;
+    }
+
+    function getAlertOwnerHeaders(includeJson = true) {
+      const headers = includeJson ? { 'Content-Type': 'application/json' } : {};
+      try {
+        const tok = localStorage.getItem('chartphisher_auth_token') || '';
+        if (tok) headers['x-auth-token'] = tok;
+      } catch {}
+      const cid = getAlertClientId();
+      if (cid) headers['x-client-id'] = cid;
+      return headers;
+    }
+
+    function sanitizeWebhookConfig(raw = {}) {
+      const clean = {
+        useManagedEmail: Boolean(raw.useManagedEmail),
+        useManagedTelegram: Boolean(raw.useManagedTelegram),
+        useManagedDiscord: Boolean(raw.useManagedDiscord)
+      };
+      if (raw.useManagedTelegram && raw.telegramLabel) {
+        clean.telegramLabel = String(raw.telegramLabel).trim().slice(0, 64);
+      }
+      return clean;
+    }
 
     function loadAlertWebhooks() {
       try {
-        return JSON.parse(localStorage.getItem(ALERT_WEBHOOKS_KEY) || '{}') || {};
-      } catch (e) { return {}; }
+        // Purge any legacy shared/plain-text storage key once
+        const legacy = localStorage.getItem(ALERT_WEBHOOKS_KEY);
+        if (legacy) localStorage.removeItem(ALERT_WEBHOOKS_KEY);
+      } catch {}
+      try {
+        const raw = JSON.parse(localStorage.getItem(getActiveWebhookStorageKey()) || '{}') || {};
+        const hadLegacySecrets = Boolean(raw.telegramBotToken || raw.discordWebhookUrl || raw.customWebhookUrl || raw.emailTo || raw.telegramChatId);
+        const clean = sanitizeWebhookConfig(raw);
+        if (hadLegacySecrets) persistAlertWebhooks(clean);
+        return clean;
+      } catch (e) { return sanitizeWebhookConfig({}); }
     }
 
     function persistAlertWebhooks(cfg) {
-      try { localStorage.setItem(ALERT_WEBHOOKS_KEY, JSON.stringify(cfg)); } catch (e) {}
-      return cfg;
+      const clean = sanitizeWebhookConfig(cfg);
+      try { localStorage.setItem(getActiveWebhookStorageKey(), JSON.stringify(clean)); } catch (e) {}
+      return clean;
     }
 
     function syncOneClickAlertUI() {
@@ -255,32 +325,50 @@
       const emailSub = document.getElementById('ocEmailSub');
       const emailBadge = document.getElementById('ocEmailBadge');
       const authEmail = (typeof currentAuthUser !== 'undefined' && currentAuthUser && currentAuthUser.email) ? currentAuthUser.email : '';
-      const activeEmail = cfg.emailTo || authEmail || '';
-      const hasEmail = Boolean(cfg.emailTo);
+      const hasEmail = Boolean(cfg.useManagedEmail && authEmail);
       if (emailBtn) emailBtn.classList.toggle('connected', hasEmail);
-      if (emailSub) emailSub.textContent = activeEmail ? activeEmail : 'Sign in with Google (1 click)';
-      if (emailBadge) emailBadge.textContent = hasEmail ? '✓ Linked' : (authEmail ? '1-Click' : 'Sign In');
+      if (emailSub) emailSub.textContent = hasEmail ? authEmail : (authEmail ? '1-click your email relay' : 'Sign in with Google');
+      if (emailBadge) emailBadge.textContent = hasEmail ? '✓ Active' : (authEmail ? '1-Click' : 'Sign In');
 
       const tgBtn = document.getElementById('btnOneClickTelegram');
       const tgSub = document.getElementById('ocTgSub');
       const tgBadge = document.getElementById('ocTgBadge');
-      const hasTg = Boolean((cfg.telegramChatId && (cfg.useManagedTelegram || cfg.telegramBotToken)));
+      const hasTg = Boolean(cfg.useManagedTelegram && serverAlertCaps.telegramConfigured);
       if (tgBtn) tgBtn.classList.toggle('connected', hasTg);
-      if (tgSub) tgSub.textContent = hasTg ? (cfg.telegramLabel || `Chat ${cfg.telegramChatId}`) : (serverAlertCaps.telegramBotConfigured ? `@${serverAlertCaps.telegramBotUsername || 'Bot'} • tap Start` : '1-click pair or smart paste');
-      if (tgBadge) tgBadge.textContent = hasTg ? '✓ Paired' : 'Connect';
+      if (tgSub) {
+        tgSub.textContent = hasTg
+          ? (serverAlertCaps.telegramLabel ? `Paired (${serverAlertCaps.telegramLabel})` : (cfg.telegramLabel ? `Paired (${cfg.telegramLabel})` : 'Telegram active'))
+          : (serverAlertCaps.telegramPaired
+              ? `Paired (${serverAlertCaps.telegramLabel || 'Telegram'}) • 1-Click`
+              : (serverAlertCaps.telegramConfigured
+                  ? '1-click .env relay ready'
+                  : (serverAlertCaps.telegramBotConfigured ? `@${serverAlertCaps.telegramBotUsername || 'Bot'} • tap Start` : 'Set TELEGRAM_BOT_TOKEN in .env')));
+      }
+      if (tgBadge) tgBadge.textContent = hasTg ? '✓ Active' : (serverAlertCaps.telegramBotConfigured ? (serverAlertCaps.telegramConfigured ? '1-Click' : 'Pair') : '1-Click');
 
       const dcBtn = document.getElementById('btnOneClickDiscord');
       const dcSub = document.getElementById('ocDcSub');
       const dcBadge = document.getElementById('ocDcBadge');
-      const hasDc = Boolean(cfg.discordWebhookUrl || cfg.useManagedDiscord);
+      const hasDc = Boolean(cfg.useManagedDiscord && serverAlertCaps.discordPaired);
       if (dcBtn) dcBtn.classList.toggle('connected', hasDc);
-      if (dcSub) dcSub.textContent = hasDc ? (cfg.useManagedDiscord ? 'Server Discord channel linked' : 'Custom webhook connected') : (serverAlertCaps.discordConfigured ? '1-click default Discord link' : '1-click Smart Clipboard paste');
-      if (dcBadge) dcBadge.textContent = hasDc ? '✓ Linked' : (serverAlertCaps.discordConfigured ? '1-Click' : 'Paste');
+      if (dcSub) {
+        dcSub.textContent = hasDc
+          ? `Paired (${serverAlertCaps.discordLabel || cfg.discordLabel || 'Discord'})`
+          : (serverAlertCaps.discordPaired
+              ? `Paired (${serverAlertCaps.discordLabel || 'Discord'}) • 1-Click`
+              : (serverAlertCaps.discordOAuthConfigured ? '1-click Authorize Discord' : 'Pair your Discord'));
+      }
+      if (dcBadge) dcBadge.textContent = hasDc ? '✓ Active' : (serverAlertCaps.discordPaired ? '1-Click' : 'Pair');
+
+      const tgUnpair = document.getElementById('btnTgUnpair');
+      if (tgUnpair) tgUnpair.style.display = serverAlertCaps.telegramPaired ? '' : 'none';
+      const dcUnpair = document.getElementById('btnDcUnpair');
+      if (dcUnpair) dcUnpair.style.display = serverAlertCaps.discordPaired ? '' : 'none';
     }
 
     async function refreshAlertCapabilities() {
       try {
-        const res = await fetch('/api/alerts/capabilities');
+        const res = await fetch('/api/alerts/capabilities', { headers: getAlertOwnerHeaders(false) });
         if (res.ok) {
           const d = await res.json();
           if (d && d.ok) serverAlertCaps = d;
@@ -289,55 +377,28 @@
       syncOneClickAlertUI();
     }
 
-    function populateWebhookInputs() {
-      const cfg = loadAlertWebhooks();
-      const authEmail = (typeof currentAuthUser !== 'undefined' && currentAuthUser && currentAuthUser.email) ? currentAuthUser.email : '';
-      const eInp = document.getElementById('whAlertEmail');
-      const d = document.getElementById('whDiscordUrl');
-      const t = document.getElementById('whTelegramToken');
-      const c = document.getElementById('whTelegramChatId');
-      if (eInp) eInp.value = cfg.emailTo || authEmail || '';
-      if (d) d.value = cfg.discordWebhookUrl || '';
-      if (t) t.value = cfg.telegramBotToken || '';
-      if (c) c.value = cfg.telegramChatId || '';
-      syncOneClickAlertUI();
-    }
-
-    function saveWebhookInputs() {
-      const prev = loadAlertWebhooks();
-      const cfg = {
-        ...prev,
-        emailTo: (document.getElementById('whAlertEmail')?.value || '').trim(),
-        discordWebhookUrl: (document.getElementById('whDiscordUrl')?.value || '').trim(),
-        telegramBotToken: (document.getElementById('whTelegramToken')?.value || '').trim(),
-        telegramChatId: (document.getElementById('whTelegramChatId')?.value || '').trim()
-      };
-      if (cfg.discordWebhookUrl) cfg.useManagedDiscord = false;
-      if (cfg.telegramBotToken) cfg.useManagedTelegram = false;
-      persistAlertWebhooks(cfg);
-      syncOneClickAlertUI();
-      return cfg;
-    }
-
     async function dispatchAlertWebhook(title, message, explicitCfg = null) {
       const cfg = explicitCfg || loadAlertWebhooks();
-      const hasAny = cfg.discordWebhookUrl || cfg.useManagedDiscord || (cfg.telegramChatId && (cfg.telegramBotToken || cfg.useManagedTelegram)) || cfg.emailTo;
+      const authEmail = (typeof currentAuthUser !== 'undefined' && currentAuthUser && currentAuthUser.email) ? currentAuthUser.email : '';
+      const payload = {
+        ...cfg,
+        emailTo: cfg.useManagedEmail && authEmail ? authEmail : undefined,
+        title,
+        message
+      };
+      const hasAny = payload.useManagedDiscord || payload.useManagedTelegram || payload.useManagedEmail;
       if (!hasAny) return { ok: false, skipped: true };
       try {
         const res = await fetch('/api/alerts/webhook', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ...cfg, title, message })
+          headers: getAlertOwnerHeaders(true),
+          body: JSON.stringify(payload)
         });
         return await res.json();
       } catch (err) {
         return { ok: false, error: err.message };
       }
     }
-
-    document.getElementById('btnToggleManualWh')?.addEventListener('click', () => {
-      document.getElementById('whManualFields')?.classList.toggle('open');
-    });
 
     document.getElementById('btnEnableBrowserPush')?.addEventListener('click', async () => {
       const st = document.getElementById('whStatusText');
@@ -353,85 +414,80 @@
       }
     });
 
-    document.getElementById('btnOneClickEmail')?.addEventListener('click', () => {
+    document.getElementById('btnOneClickEmail')?.addEventListener('click', async () => {
       const st = document.getElementById('whStatusText');
+      await refreshAlertCapabilities();
+      const cfg = loadAlertWebhooks();
       const authEmail = (typeof currentAuthUser !== 'undefined' && currentAuthUser && currentAuthUser.email) ? currentAuthUser.email : '';
-      const typedEmail = (document.getElementById('whAlertEmail')?.value || '').trim();
-      const targetEmail = authEmail || typedEmail;
-      if (!targetEmail) {
-        if (typeof openAuthModal === 'function') openAuthModal();
-        else document.getElementById('btnOpenAuthModal')?.click();
-        if (st) { st.style.color = '#38bdf8'; st.textContent = 'Sign in with Google once to link email automatically.'; }
+      if (cfg.useManagedEmail) {
+        persistAlertWebhooks({ ...cfg, useManagedEmail: false });
+        syncOneClickAlertUI();
+        if (st) { st.style.color = '#94a3b8'; st.textContent = 'Email alerts turned off.'; }
         return;
       }
-      const cfg = { ...loadAlertWebhooks(), emailTo: targetEmail };
-      persistAlertWebhooks(cfg);
-      const eInp = document.getElementById('whAlertEmail');
-      if (eInp) eInp.value = targetEmail;
+      if (!authEmail) {
+        if (typeof openAuthModal === 'function') openAuthModal();
+        else document.getElementById('btnOpenAuthModal')?.click();
+        if (st) { st.style.color = '#38bdf8'; st.textContent = 'Sign in with Google to receive alerts on your email.'; }
+        return;
+      }
+      persistAlertWebhooks({ ...cfg, useManagedEmail: true });
       syncOneClickAlertUI();
-      if (st) { st.style.color = '#34d399'; st.textContent = `✓ Email alerts linked to ${targetEmail}`; }
+      if (st) { st.style.color = '#34d399'; st.textContent = `✓ Email alerts enabled (${authEmail})!`; }
     });
 
     document.getElementById('btnOneClickTelegram')?.addEventListener('click', async () => {
       const st = document.getElementById('whStatusText');
       if (tgPairPollTimer) { clearInterval(tgPairPollTimer); tgPairPollTimer = null; }
-      if (st) { st.style.color = '#38bdf8'; st.textContent = 'Starting 1-click Telegram connect...'; }
+      await refreshAlertCapabilities();
+      const cfg = loadAlertWebhooks();
+      if (cfg.useManagedTelegram) {
+        persistAlertWebhooks({ ...cfg, useManagedTelegram: false, telegramLabel: '' });
+        syncOneClickAlertUI();
+        if (st) { st.style.color = '#94a3b8'; st.textContent = 'Telegram alerts turned off.'; }
+        return;
+      }
+      if (serverAlertCaps.telegramPaired || serverAlertCaps.telegramConfigured) {
+        persistAlertWebhooks({ ...cfg, useManagedTelegram: true, telegramLabel: serverAlertCaps.telegramLabel || '' });
+        syncOneClickAlertUI();
+        if (st) { st.style.color = '#34d399'; st.textContent = `✓ Telegram alerts enabled (${serverAlertCaps.telegramLabel || 'paired'})!`; }
+        return;
+      }
+      if (st) { st.style.color = '#38bdf8'; st.textContent = 'Opening Telegram Bot to pair your account...'; }
       try {
-        const res = await fetch('/api/alerts/telegram/pair');
+        const res = await fetch('/api/alerts/telegram/pair', { headers: getAlertOwnerHeaders(false) });
         const data = await res.json();
         if (data && data.ok && data.deepLink) {
           window.open(data.deepLink, '_blank', 'noopener');
-          if (st) { st.style.color = '#fbbf24'; st.textContent = `Tap START in Telegram (@${data.botUsername})... waiting for pair`; }
+          if (st) { st.style.color = '#fbbf24'; st.textContent = `Tap START in Telegram (@${data.botUsername})... waiting`; }
           let tries = 0;
           tgPairPollTimer = setInterval(async () => {
             tries++;
             if (tries > 30) {
               clearInterval(tgPairPollTimer); tgPairPollTimer = null;
-              if (st) { st.style.color = '#94a3b8'; st.textContent = 'Telegram pair timed out — click Connect again after tapping Start.'; }
+              if (st) { st.style.color = '#94a3b8'; st.textContent = 'Telegram pair timed out — tap Telegram Bot again.'; }
               return;
             }
             try {
-              const pRes = await fetch('/api/alerts/telegram/poll?code=' + encodeURIComponent(data.code));
+              const pRes = await fetch('/api/alerts/telegram/poll?code=' + encodeURIComponent(data.code), {
+                headers: getAlertOwnerHeaders(false)
+              });
               const pData = await pRes.json();
-              if (pData && pData.ok && pData.connected && pData.chatId) {
+              if (pData && pData.ok && pData.connected) {
                 clearInterval(tgPairPollTimer); tgPairPollTimer = null;
-                const cfg = {
+                persistAlertWebhooks({
                   ...loadAlertWebhooks(),
-                  telegramChatId: pData.chatId,
-                  telegramLabel: pData.label || pData.chatId,
+                  telegramLabel: pData.label || 'Telegram',
                   useManagedTelegram: true
-                };
-                persistAlertWebhooks(cfg);
-                populateWebhookInputs();
-                if (st) { st.style.color = '#34d399'; st.textContent = `✓ Telegram connected (${cfg.telegramLabel}) — zero typing!`; }
+                });
+                await refreshAlertCapabilities();
+                if (st) { st.style.color = '#34d399'; st.textContent = `✓ Telegram paired (${pData.label || 'your chat'})!`; }
               }
             } catch {}
           }, 2000);
           return;
         }
-        // Fallback when global TELEGRAM_BOT_TOKEN is not in .env: auto-paste token or auto-detect chat ID
-        let clipText = '';
-        if (navigator.clipboard && navigator.clipboard.readText) {
-          try { clipText = (await navigator.clipboard.readText()).trim(); } catch {}
-        }
-        if (/^\d{6,}:[A-Za-z0-9_-]{20,}$/.test(clipText)) {
-          const tInp = document.getElementById('whTelegramToken');
-          if (tInp) tInp.value = clipText;
-          const dRes = await fetch('/api/alerts/telegram/detect', {
-            method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ telegramBotToken: clipText })
-          });
-          const dData = await dRes.json();
-          if (dData && dData.ok && dData.chatId) {
-            const cfg = { ...loadAlertWebhooks(), telegramBotToken: clipText, telegramChatId: dData.chatId, telegramLabel: dData.label, useManagedTelegram: false };
-            persistAlertWebhooks(cfg);
-            populateWebhookInputs();
-            if (st) { st.style.color = '#34d399'; st.textContent = `✓ Auto-paired Telegram bot & Chat (${dData.label})!`; }
-            return;
-          }
-        }
-        document.getElementById('whManualFields')?.classList.add('open');
-        if (st) { st.style.color = '#fbbf24'; st.textContent = data.error || 'Set TELEGRAM_BOT_TOKEN in .env for global 1-click Start, or paste token.'; }
+        if (st) { st.style.color = '#fbbf24'; st.textContent = 'Set TELEGRAM_BOT_TOKEN in .env.'; }
       } catch (err) {
         if (st) { st.style.color = '#f87171'; st.textContent = err.message; }
       }
@@ -439,111 +495,136 @@
 
     document.getElementById('btnOneClickDiscord')?.addEventListener('click', async () => {
       const st = document.getElementById('whStatusText');
-      if (serverAlertCaps.discordConfigured) {
-        const cfg = { ...loadAlertWebhooks(), useManagedDiscord: true };
-        persistAlertWebhooks(cfg);
+      const pop = document.getElementById('dcPairPopover');
+      await refreshAlertCapabilities();
+      const cfg = loadAlertWebhooks();
+      if (cfg.useManagedDiscord && serverAlertCaps.discordPaired) {
+        persistAlertWebhooks({ ...cfg, useManagedDiscord: false });
         syncOneClickAlertUI();
-        if (st) { st.style.color = '#34d399'; st.textContent = '✓ Discord alerts connected in 1 click!'; }
+        if (st) { st.style.color = '#94a3b8'; st.textContent = 'Discord alerts turned off.'; }
         return;
       }
-      let clipText = '';
-      if (navigator.clipboard && navigator.clipboard.readText) {
-        try { clipText = (await navigator.clipboard.readText()).trim(); } catch {}
-      }
-      if (/^https:\/\/(discord\.com|discordapp\.com)\/api\/webhooks\//i.test(clipText)) {
-        const cfg = { ...loadAlertWebhooks(), discordWebhookUrl: clipText, useManagedDiscord: false };
-        persistAlertWebhooks(cfg);
-        populateWebhookInputs();
-        if (st) { st.style.color = '#34d399'; st.textContent = '✓ Discord Webhook pasted & saved automatically!'; }
+      if (serverAlertCaps.discordPaired) {
+        persistAlertWebhooks({ ...cfg, useManagedDiscord: true });
+        syncOneClickAlertUI();
+        if (st) { st.style.color = '#34d399'; st.textContent = `✓ Discord alerts enabled (${serverAlertCaps.discordLabel || 'paired'})!`; }
         return;
       }
-      if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clipText)) {
-        const cfg = { ...loadAlertWebhooks(), emailTo: clipText };
-        persistAlertWebhooks(cfg);
-        populateWebhookInputs();
-        if (st) { st.style.color = '#34d399'; st.textContent = `✓ Email (${clipText}) auto-pasted & saved!`; }
-        return;
-      }
-      document.getElementById('whManualFields')?.classList.add('open');
-      if (st) { st.style.color = '#fbbf24'; st.textContent = 'Copy a Discord Webhook URL first & click again, or paste in Manual Setup.'; }
-    });
 
-    document.getElementById('btnAutoDetectChatId')?.addEventListener('click', async () => {
-      const st = document.getElementById('whStatusText');
-      const token = (document.getElementById('whTelegramToken')?.value || '').trim();
-      if (st) { st.style.color = '#94a3b8'; st.textContent = 'Detecting Telegram Chat ID...'; }
+      if (st) { st.style.color = '#38bdf8'; st.textContent = 'Starting Discord pairing...'; }
       try {
-        const r = await fetch('/api/alerts/telegram/detect', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ telegramBotToken: token })
-        });
-        const d = await r.json();
-        if (r.ok && d.ok && d.chatId) {
-          const cInp = document.getElementById('whTelegramChatId');
-          if (cInp) cInp.value = d.chatId;
-          saveWebhookInputs();
-          if (st) { st.style.color = '#34d399'; st.textContent = `✓ Auto-detected Chat ID (${d.label})`; }
-        } else {
-          if (st) { st.style.color = '#f87171'; st.textContent = d.error || 'Could not detect Chat ID'; }
+        const res = await fetch('/api/alerts/discord/pair', { headers: getAlertOwnerHeaders(false) });
+        const data = await res.json();
+        if (data && data.ok && data.mode === 'oauth' && data.authUrl) {
+          window.open(data.authUrl, 'cp_discord_oauth', 'width=520,height=680');
+          if (st) { st.style.color = '#fbbf24'; st.textContent = 'Authorize ChartPhisher in Discord popup...'; }
+          return;
         }
+        // Smart clipboard pair if user already copied their Discord Webhook URL
+        let clipText = '';
+        if (navigator.clipboard && navigator.clipboard.readText) {
+          try { clipText = (await navigator.clipboard.readText()).trim(); } catch {}
+        }
+        if (/^https:\/\/(discord\.com|discordapp\.com)\/api\/webhooks\/\d{15,24}\/[A-Za-z0-9_-]{20,}$/i.test(clipText)) {
+          const pRes = await fetch('/api/alerts/discord/pair-webhook', {
+            method: 'POST',
+            headers: getAlertOwnerHeaders(true),
+            body: JSON.stringify({ webhookUrl: clipText })
+          });
+          const pData = await pRes.json();
+          if (pRes.ok && pData.ok) {
+            persistAlertWebhooks({ ...loadAlertWebhooks(), useManagedDiscord: true });
+            await refreshAlertCapabilities();
+            if (pop) pop.style.display = 'none';
+            if (st) { st.style.color = '#34d399'; st.textContent = '✓ Your Discord channel paired & active!'; }
+            return;
+          }
+        }
+        if (pop) {
+          pop.style.display = 'flex';
+          document.getElementById('dcPairInput')?.focus();
+        }
+        if (st) { st.style.color = '#fbbf24'; st.textContent = 'Paste your own Discord Webhook URL above to pair your account.'; }
       } catch (err) {
         if (st) { st.style.color = '#f87171'; st.textContent = err.message; }
       }
     });
 
-    document.getElementById('btnTestEmail')?.addEventListener('click', async () => {
-      const cfg = saveWebhookInputs();
+    window.addEventListener('message', async (ev) => {
+      if (ev.origin !== window.location.origin) return;
+      if (ev.data && ev.data.type === 'cp_discord_paired') {
+        persistAlertWebhooks({ ...loadAlertWebhooks(), useManagedDiscord: true });
+        await refreshAlertCapabilities();
+        const st = document.getElementById('whStatusText');
+        if (st) { st.style.color = '#34d399'; st.textContent = `✓ Discord paired (${ev.data.label || 'connected'})!`; }
+      }
+    });
+
+    document.getElementById('btnDcPairCancel')?.addEventListener('click', () => {
+      const pop = document.getElementById('dcPairPopover');
+      const inp = document.getElementById('dcPairInput');
+      if (inp) inp.value = '';
+      if (pop) pop.style.display = 'none';
+    });
+
+    document.getElementById('btnDcPairSave')?.addEventListener('click', async () => {
       const st = document.getElementById('whStatusText');
-      if (!cfg.emailTo) {
-        if (st) { st.style.color = '#f87171'; st.textContent = 'Click Google Email above (or enter email in Manual Setup).'; }
+      const inp = document.getElementById('dcPairInput');
+      const pop = document.getElementById('dcPairPopover');
+      const webhookUrl = (inp?.value || '').trim();
+      if (!webhookUrl) {
+        if (st) { st.style.color = '#f87171'; st.textContent = 'Paste a Discord Webhook URL first.'; }
         return;
       }
-      if (st) { st.style.color = '#94a3b8'; st.textContent = 'Sending test email...'; }
       try {
-        const r = await fetch('/api/alerts/email', {
+        const res = await fetch('/api/alerts/discord/pair-webhook', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ to: cfg.emailTo, title: 'ChartPhisher Test Email Alert', message: 'Your email price alert relay is configured.' })
+          headers: getAlertOwnerHeaders(true),
+          body: JSON.stringify({ webhookUrl })
         });
-        const resp = await r.json();
-        if (st) {
-          st.style.color = (r.ok && resp.ok) ? '#34d399' : '#f87171';
-          st.textContent = (r.ok && resp.ok) ? `✓ Email sent to ${cfg.emailTo}` : (resp.error || 'Email relay not configured');
-        }
+        const data = await res.json();
+        if (!res.ok || !data.ok) throw new Error(data.error || 'Discord pairing failed');
+        if (inp) inp.value = '';
+        if (pop) pop.style.display = 'none';
+        persistAlertWebhooks({ ...loadAlertWebhooks(), useManagedDiscord: true });
+        await refreshAlertCapabilities();
+        if (st) { st.style.color = '#34d399'; st.textContent = '✓ Your Discord channel paired privately!'; }
       } catch (err) {
         if (st) { st.style.color = '#f87171'; st.textContent = err.message; }
       }
+    });
+
+    document.getElementById('btnTgUnpair')?.addEventListener('click', async () => {
+      await fetch('/api/alerts/telegram/disconnect', { method: 'POST', headers: getAlertOwnerHeaders(true), body: '{}' }).catch(() => {});
+      persistAlertWebhooks({ ...loadAlertWebhooks(), useManagedTelegram: false, telegramLabel: '' });
+      await refreshAlertCapabilities();
+      const st = document.getElementById('whStatusText');
+      if (st) { st.style.color = '#94a3b8'; st.textContent = 'Telegram unpaired.'; }
+    });
+
+    document.getElementById('btnDcUnpair')?.addEventListener('click', async () => {
+      await fetch('/api/alerts/discord/disconnect', { method: 'POST', headers: getAlertOwnerHeaders(true), body: '{}' }).catch(() => {});
+      persistAlertWebhooks({ ...loadAlertWebhooks(), useManagedDiscord: false });
+      await refreshAlertCapabilities();
+      const st = document.getElementById('whStatusText');
+      if (st) { st.style.color = '#94a3b8'; st.textContent = 'Discord unpaired.'; }
     });
 
     document.getElementById('btnToggleWebhookPanel')?.addEventListener('click', () => {
       const panel = document.getElementById('alertWebhookPanel');
       if (!panel) return;
-      populateWebhookInputs();
       panel.classList.toggle('open');
       if (panel.classList.contains('open')) refreshAlertCapabilities();
     });
 
-    document.getElementById('btnSaveWebhooks')?.addEventListener('click', () => {
-      saveWebhookInputs();
-      const st = document.getElementById('whStatusText');
-      if (st) { st.style.color = '#34d399'; st.textContent = '✓ Webhook settings saved'; }
-    });
+    window.getAlertOwnerHeaders = getAlertOwnerHeaders;
+    window.loadAlertWebhooks = loadAlertWebhooks;
+    window.refreshAlertCapabilities = refreshAlertCapabilities;
+    window.getActiveAlertOwnerUid = () => serverAlertCaps.ownerUid || ('anon:' + getAlertClientId());
 
-    document.getElementById('btnTestWebhook')?.addEventListener('click', async () => {
-      const cfg = saveWebhookInputs();
-      const st = document.getElementById('whStatusText');
-      if (st) { st.style.color = '#94a3b8'; st.textContent = 'Sending test alert...'; }
-      const resp = await dispatchAlertWebhook('ChartPhisher Test Alert', 'Your Telegram/Discord live price alert relay is connected!', cfg);
-      if (st) {
-        if (resp && resp.ok) {
-          st.style.color = '#34d399';
-          st.textContent = '✓ Sent via: ' + (resp.sent || []).join(', ');
-        } else {
-          st.style.color = '#f87171';
-          st.textContent = resp.error || 'Connect at least 1 channel above first';
-        }
-      }
-    });
+    // Purge any legacy plain-text secrets on boot & hydrate capabilities
+    loadAlertWebhooks();
+    refreshAlertCapabilities();
 
 
     // ========================================================
@@ -756,7 +837,11 @@
       const priceEl = document.getElementById('tvCryptoSumPrice');
       const pctEl = document.getElementById('tvCryptoSumPct');
 
-      if (avEl) { avEl.textContent = cfg.icon; avEl.style.background = cfg.color; avEl.style.color = cfg.textCol; }
+      if (avEl) {
+        avEl.textContent = '';
+        avEl.style.background = 'transparent';
+        avEl.innerHTML = (typeof renderMarketIconHtml === 'function') ? renderMarketIconHtml(sym, 38) : '';
+      }
       if (nameEl) nameEl.textContent = cfg.name;
       if (tickEl) tickEl.textContent = cfg.ticker;
       if (unitEl) unitEl.textContent = cfg.unit;

@@ -4,7 +4,11 @@
  */
 const escHtml = (v) => String(v ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 
-export function initServerAlertsUI({ getWebhookConfig, showToast }) {
+export function initServerAlertsUI({ getWebhookConfig, getHeaders, showToast }) {
+  const resolveHeaders = (withJson = false) => {
+    if (typeof getHeaders === 'function') return getHeaders(withJson);
+    return withJson ? { 'Content-Type': 'application/json' } : {};
+  };
   const form = document.getElementById('alertCreateForm');
   const createRow = form ? form.querySelector('.alert-create-row') : null;
   const listHeader = document.querySelector('#alertsModal .alert-list-header');
@@ -22,28 +26,12 @@ export function initServerAlertsUI({ getWebhookConfig, showToast }) {
     createRow.prepend(label);
   }
 
-  // Inject Server Alerts container below active local alerts
-  let srvBox = document.getElementById('serverAlertsSection');
-  if (!srvBox) {
-    srvBox = document.createElement('div');
-    srvBox.id = 'serverAlertsSection';
-    srvBox.style.cssText = 'margin-top:10px;border-top:1px solid #1e2330;padding-top:8px;';
-    srvBox.innerHTML = `
-      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
-        <span style="font-size:11px;font-weight:700;color:#38bdf8;">⚡ 24/7 Server-Side Alert Rules (<span id="srvAlertsCount">0</span>)</span>
-        <button type="button" class="alert-mini-btn" id="btnRefreshServerAlerts">↻ Sync</button>
-      </div>
-      <div id="serverAlertsList" style="display:flex;flex-direction:column;gap:5px;max-height:140px;overflow:auto;"></div>
-    `;
-    const localList = document.getElementById('alertsList');
-    if (localList && localList.parentNode) {
-      localList.parentNode.insertBefore(srvBox, localList.nextSibling);
-    }
-  }
+  // Remove any previously injected Server Alerts rules list box if present
+  document.getElementById('serverAlertsSection')?.remove();
 
   const refreshServerAlerts = async () => {
     try {
-      const r = await fetch('/api/alerts/rules');
+      const r = await fetch('/api/alerts/rules', { headers: resolveHeaders(false) });
       const d = await r.json();
       const rules = (d && Array.isArray(d.rules)) ? d.rules : [];
       const cntEl = document.getElementById('srvAlertsCount');
@@ -68,7 +56,7 @@ export function initServerAlertsUI({ getWebhookConfig, showToast }) {
       listEl.querySelectorAll('[data-del-srv-alert]').forEach(btn => {
         btn.addEventListener('click', async () => {
           const id = btn.getAttribute('data-del-srv-alert');
-          await fetch(`/api/alerts/rules?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+          await fetch(`/api/alerts/rules?id=${encodeURIComponent(id)}`, { method: 'DELETE', headers: resolveHeaders(false) });
           refreshServerAlerts();
         });
       });
@@ -95,7 +83,7 @@ export function initServerAlertsUI({ getWebhookConfig, showToast }) {
     try {
       const res = await fetch('/api/alerts/rules', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: resolveHeaders(true),
         body: JSON.stringify({ symbol, condition, target, frequency, message, channels })
       });
       const data = await res.json();
@@ -108,5 +96,6 @@ export function initServerAlertsUI({ getWebhookConfig, showToast }) {
     } catch {}
   });
 
+  window.refreshServerAlerts = refreshServerAlerts;
   refreshServerAlerts();
 }

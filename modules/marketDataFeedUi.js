@@ -81,6 +81,22 @@
     let yahooPollTimer = null;
     let activeMarketReqId = 0;
 
+    function closeBinanceWebSocket() {
+      clearTimeout(binanceReconnectTimer);
+      binanceReconnectTimer = null;
+      if (binanceWS) {
+        const old = binanceWS;
+        binanceWS = null;
+        try {
+          old.onopen = null;
+          old.onmessage = null;
+          old.onerror = null;
+          old.onclose = null;
+          old.close();
+        } catch (e) { }
+      }
+    }
+
     function stopYahooPolling() {
       if (yahooPollTimer) {
         clearInterval(yahooPollTimer);
@@ -195,8 +211,8 @@
           throw new Error('Empty Yahoo dataset');
         }
 
-        if (isSilentPoll && (app.mode !== 'market' || chart.symbol !== symbol || chart.timeframe !== tfMinutes)) return;
-        if (!isSilentPoll && reqId !== chart.activeReqId) return;
+        if (app.mode !== 'market' || chart.symbol !== symbol || chart.timeframe !== tfMinutes) return;
+        if (reqId !== chart.activeReqId) return;
 
         let candles = data.candles || [];
         if (chart.tickBarsMode && chart.tickBarsCount > 0) {
@@ -333,8 +349,7 @@
       }
       if (typeof isMultiExchangeSymbol === 'function' && isMultiExchangeSymbol(symbol)) {
         stopYahooPolling();
-        if (binanceWS) { try { binanceWS.close(); } catch (e) { } binanceWS = null; }
-        clearTimeout(binanceReconnectTimer);
+        closeBinanceWebSocket();
         return loadMultiExchangeKlines(symbol, tfToBinanceInterval(tfMinutes), chartIndex, false);
       }
       if (typeof stopMultiExchangePolling === 'function') stopMultiExchangePolling();
@@ -342,11 +357,7 @@
         stopYahooPolling();
         return loadBinanceKlines(symbol, tfToBinanceInterval(tfMinutes), chartIndex);
       }
-      if (binanceWS) {
-        try { binanceWS.close(); } catch (e) { }
-        binanceWS = null;
-      }
-      clearTimeout(binanceReconnectTimer);
+      closeBinanceWebSocket();
       return loadYahooKlines(symbol, tfMinutes, chartIndex, false);
     }
 
@@ -511,11 +522,7 @@
     }
 
     function connectBinanceWebSocket(symbol, interval, chartIndex = 0) {
-      if (binanceWS) {
-        try { binanceWS.close(); } catch (e) { }
-        binanceWS = null;
-      }
-      clearTimeout(binanceReconnectTimer);
+      closeBinanceWebSocket();
 
       const rawWsSym = String(symbol || 'BTCUSDT').toUpperCase().replace('/', '');
       let wsBase = 'wss://stream.binance.com:9443/ws/';
@@ -538,15 +545,17 @@
         : `${wsBase}${wsSym}@kline_${wsInterval}`;
 
       try {
-        binanceWS = new WebSocket(wsUrl);
+        const ws = new WebSocket(wsUrl);
+        binanceWS = ws;
 
-        binanceWS.onopen = () => { };
+        ws.onopen = () => { };
 
-        binanceWS.onmessage = (event) => {
+        ws.onmessage = (event) => {
+          if (ws !== binanceWS || app.mode !== 'market') return;
           try {
             const msg = JSON.parse(event.data);
             const chart = app.charts[chartIndex];
-            if (!chart || !chart.candles || chart.candles.length === 0) return;
+            if (!chart || chart.symbol !== symbol || !isBinanceCryptoSymbol(chart.symbol) || !chart.candles || chart.candles.length === 0) return;
 
             if (msg && msg.e === 'aggTrade' && chart.tickBarsMode && chart.tickBarsCount > 0) {
               const px = parseFloat(msg.p);
@@ -639,14 +648,19 @@
           }
         };
 
-        binanceWS.onerror = (err) => {
+        ws.onerror = (err) => {
           console.warn('[Binance WS] WebSocket error:', err);
         };
 
-        binanceWS.onclose = () => {
-          if (app.mode === 'market') {
+        ws.onclose = () => {
+          if (ws !== binanceWS) return;
+          const chart = app.charts[chartIndex];
+          if (app.mode === 'market' && chart && chart.symbol === symbol && isBinanceCryptoSymbol(chart.symbol)) {
             binanceReconnectTimer = setTimeout(() => {
-              connectBinanceWebSocket(symbol, interval, chartIndex);
+              const cur = app.charts[chartIndex];
+              if (app.mode === 'market' && cur && cur.symbol === symbol && isBinanceCryptoSymbol(cur.symbol)) {
+                connectBinanceWebSocket(symbol, interval, chartIndex);
+              }
             }, 3000);
           }
         };
@@ -672,21 +686,15 @@
       if (typeof updateChartProductsPill === 'function') updateChartProductsPill(symbol);
       if (badgeIcon) {
         const iconHtml = (typeof renderMarketIconHtml === 'function')
-          ? renderMarketIconHtml(symbol, 20, iconTxt, iconBg)
+          ? renderMarketIconHtml(symbol, 20)
           : '';
-        if (iconHtml) {
-          badgeIcon.innerHTML = iconHtml;
-          badgeIcon.style.background = 'transparent';
-          badgeIcon.style.padding = '0';
-          badgeIcon.style.border = 'none';
-          badgeIcon.style.display = 'inline-flex';
-          badgeIcon.style.alignItems = 'center';
-          badgeIcon.style.justifyContent = 'center';
-        } else {
-          badgeIcon.innerText = iconTxt;
-          badgeIcon.style.background = iconBg;
-          badgeIcon.style.fontSize = iconTxt.length > 2 ? '8px' : (iconTxt.length > 1 ? '9px' : '11px');
-        }
+        badgeIcon.innerHTML = iconHtml || '';
+        badgeIcon.style.background = iconHtml ? 'transparent' : '#12151e';
+        badgeIcon.style.padding = '0';
+        badgeIcon.style.border = iconHtml ? 'none' : '1px solid #1e222d';
+        badgeIcon.style.display = 'inline-flex';
+        badgeIcon.style.alignItems = 'center';
+        badgeIcon.style.justifyContent = 'center';
       }
 
       if (candle) {
@@ -842,7 +850,7 @@
         const fs = iconTxt.length > 2 ? '8px' : (iconTxt.length > 1 ? '9px' : '11px');
         row.innerHTML = `
           <div class="flyout-coin-left">
-            ${(typeof renderMarketIconHtml === 'function') ? renderMarketIconHtml(c.symbol, 22, iconTxt, c.color || '#2962ff') : `<span class="crypto-icon-badge" style="background: ${c.color || '#2962ff'}; font-size: ${fs};">${escapeAlertHtml(iconTxt)}</span>`}
+            ${(typeof renderMarketIconHtml === 'function') ? renderMarketIconHtml(c.symbol, 22) : `<span class="crypto-icon-badge is-blank-icon" style="width:22px;height:22px;"></span>`}
             <div>
               <div class="flyout-coin-sym">${escapeAlertHtml(c.display || c.symbol.replace('USDT', '/USDT'))}</div>
               <div class="flyout-coin-name">${escapeAlertHtml(c.name)}</div>
@@ -891,7 +899,7 @@
         const fs = iconTxt.length > 2 ? '8px' : (iconTxt.length > 1 ? '9px' : '10px');
         row.innerHTML = `
           <div class="flyout-coin-left">
-            ${(typeof renderMarketIconHtml === 'function') ? renderMarketIconHtml(item.symbol, 22, iconTxt, item.color || '#2962ff') : `<span class="crypto-icon-badge" style="background: ${item.color || '#2962ff'}; font-size: ${fs};">${escapeAlertHtml(iconTxt)}</span>`}
+            ${(typeof renderMarketIconHtml === 'function') ? renderMarketIconHtml(item.symbol, 22) : `<span class="crypto-icon-badge is-blank-icon" style="width:22px;height:22px;"></span>`}
             <div>
               <div class="flyout-coin-sym">${escapeAlertHtml(item.display || item.symbol)}</div>
               <div class="flyout-coin-name">${escapeAlertHtml(item.name)}</div>
@@ -1169,7 +1177,7 @@
         const affLink = (safeAffUrl && safeAffUrl !== '#') ? `<a href="${safeAffUrl}" target="_blank" rel="noopener noreferrer" class="broker-aff-link" onclick="event.stopPropagation();" title="Open ${escapeAlertHtml(b.name)}">Open ↗</a>` : '';
         row.innerHTML = `
           <div class="flyout-coin-left">
-            <span class="crypto-icon-badge" style="${badgeStyle}">${escapeAlertHtml(b.icon)}</span>
+            ${(typeof renderBrokerIconHtml === 'function') ? renderBrokerIconHtml(b, 22) : `<span class="crypto-icon-badge is-blank-icon" style="width:22px;height:22px;"></span>`}
             <div>
               <div class="flyout-coin-sym">${escapeAlertHtml(b.name)}</div>
             </div>
@@ -1399,7 +1407,7 @@
         const tagText = c.tag || c.category || 'Global';
         item.innerHTML = `
           <div class="home-sr-left">
-            ${(typeof renderMarketIconHtml === 'function') ? renderMarketIconHtml(c.symbol, 22, iconTxt, c.color || '#2962ff') : `<span class="crypto-icon-badge" style="width:22px;height:22px;background: ${c.color || '#2962ff'}; font-size: ${fsBadge};">${escapeAlertHtml(iconTxt)}</span>`}
+            ${(typeof renderMarketIconHtml === 'function') ? renderMarketIconHtml(c.symbol, 22) : `<span class="crypto-icon-badge is-blank-icon" style="width:22px;height:22px;"></span>`}
             <div style="min-width:0;">
               <div class="home-sr-sym">${escapeAlertHtml(c.display || c.symbol)}</div>
               <div class="home-sr-name">${escapeAlertHtml(c.name)}</div>
@@ -1604,10 +1612,7 @@
         if (mainWs) mainWs.style.display = 'none';
         if (marketTopControls) marketTopControls.style.display = 'none';
         if (csvTopControls) csvTopControls.style.display = 'none';
-        if (binanceWS) {
-          try { binanceWS.close(); } catch (e) { }
-          binanceWS = null;
-        }
+        closeBinanceWebSocket();
         stopYahooPolling();
         if (typeof updateHomeSessionsStatus === 'function') updateHomeSessionsStatus();
         if (typeof renderTvHomeDashboard === 'function') renderTvHomeDashboard();
@@ -1668,10 +1673,7 @@
         if (mainWs) mainWs.style.display = 'flex';
         if (marketTopControls) marketTopControls.style.display = 'none';
         if (csvTopControls) csvTopControls.style.display = 'inline-flex';
-        if (binanceWS) {
-          try { binanceWS.close(); } catch (e) { }
-          binanceWS = null;
-        }
+        closeBinanceWebSocket();
         stopYahooPolling();
 
         const symbols = Object.keys(app.datasets).filter(s => app.uploadedCsvSymbols && app.uploadedCsvSymbols.has(s));

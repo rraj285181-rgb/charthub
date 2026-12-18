@@ -410,26 +410,37 @@
       // Universal 1.5s Real-Time Ticker Poll Loop for all non-Binance active charts (Spot Gold/Silver, Forex, Futures, Stocks, Indices)
       setInterval(async () => {
         if (app.mode !== 'market' || (app.replay && app.replay.active)) return;
-        const ch = app.charts[app.activeChartIndex];
+        const reqChartIdx = app.activeChartIndex;
+        const ch = app.charts[reqChartIdx];
         if (!ch || !ch.symbol) return;
-        if (typeof isBinanceCryptoSymbol === 'function' && isBinanceCryptoSymbol(ch.symbol)) return;
-        if (typeof isMultiExchangeSymbol === 'function' && isMultiExchangeSymbol(ch.symbol)) return;
+        const reqSym = ch.symbol;
+        const reqTf = ch.timeframe;
+        if (typeof isBinanceCryptoSymbol === 'function' && isBinanceCryptoSymbol(reqSym)) return;
+        if (typeof isMultiExchangeSymbol === 'function' && isMultiExchangeSymbol(reqSym)) return;
         try {
-          const r = await fetch(`/api/yahoo/quotes?symbols=${encodeURIComponent(ch.symbol)}&live=1`);
+          const r = await fetch(`/api/yahoo/quotes?symbols=${encodeURIComponent(reqSym)}&live=1`);
           if (!r.ok) return;
           const arr = await r.json();
+          if (app.mode !== 'market' || (app.replay && app.replay.active) || app.activeChartIndex !== reqChartIdx) return;
+          const curCh = app.charts[reqChartIdx];
+          if (!curCh || curCh.symbol !== reqSym || curCh.timeframe !== reqTf) return;
           const q = Array.isArray(arr) && arr[0];
-          if (q && Number.isFinite(q.price) && q.price > 0 && ch.candles && ch.candles.length) {
-            let last = ch.candles[ch.candles.length - 1];
-            if (ch.tickBarsMode && ch.tickBarsCount > 0) {
-              ch._curBarTickCount = (ch._curBarTickCount || 0) + 1;
+          if (q && (!q.symbol || q.symbol === reqSym) && Number.isFinite(q.price) && q.price > 0 && curCh.candles && curCh.candles.length) {
+            let last = curCh.candles[curCh.candles.length - 1];
+            const pxChanged = Math.abs(q.price - last[4]) > 1e-6;
+            if (!pxChanged) {
+              app.watchlistQuotes[reqSym] = { price: q.price, changePct: q.changePct };
+              return;
+            }
+            if (curCh.tickBarsMode && curCh.tickBarsCount > 0) {
+              curCh._curBarTickCount = (curCh._curBarTickCount || 0) + 1;
               const rawTs = Math.floor(Date.now() / 1000);
-              if (ch._curBarTickCount > Math.max(1, Math.round(ch.tickBarsCount / 20))) {
+              if (curCh._curBarTickCount > Math.max(1, Math.round(curCh.tickBarsCount / 20))) {
                 const nextTs = Math.max(last[0] + 1, rawTs);
                 const newBar = [nextTs, last[4], Math.max(last[4], q.price), Math.min(last[4], q.price), q.price, 0];
-                ch.candles.push(newBar);
-                if (ch.candles.length > 35000) ch.candles.shift();
-                ch._curBarTickCount = 1;
+                curCh.candles.push(newBar);
+                if (curCh.candles.length > 35000) curCh.candles.shift();
+                curCh._curBarTickCount = 1;
                 last = newBar;
               } else {
                 last[4] = q.price;
@@ -437,7 +448,7 @@
                 last[3] = Math.min(last[3], q.price);
               }
             } else {
-              const tfMins = Number(ch.timeframe) || 1;
+              const tfMins = Number(curCh.timeframe) || 1;
               const stepSec = Math.max(1, Math.round(tfMins * 60));
               const nowBucket = Math.floor(Date.now() / 1000 / stepSec) * stepSec;
               const barGap = nowBucket - last[0];
@@ -445,19 +456,19 @@
               if (allowNewBar) {
                 const openPx = last[4];
                 const newBar = [nowBucket, openPx, Math.max(openPx, q.price), Math.min(openPx, q.price), q.price, 0];
-                ch.candles.push(newBar);
-                if (ch.candles.length > 35000) ch.candles.shift();
+                curCh.candles.push(newBar);
+                if (curCh.candles.length > 35000) curCh.candles.shift();
                 last = newBar;
-              } else if (nowBucket <= last[0] && Math.abs(q.price - last[4]) > 1e-6) {
+              } else if (nowBucket <= last[0]) {
                 last[4] = q.price;
                 last[2] = Math.max(last[2], q.price);
                 last[3] = Math.min(last[3], q.price);
               }
             }
-            app.watchlistQuotes[ch.symbol] = { price: q.price, changePct: q.changePct };
-            if (typeof updateMarketTopbar === 'function') updateMarketTopbar(ch.symbol, last);
-            if (typeof evaluateAlertsForSymbol === 'function') evaluateAlertsForSymbol(ch.symbol, last, false, null, false);
-            ch.render();
+            app.watchlistQuotes[reqSym] = { price: q.price, changePct: q.changePct };
+            if (typeof updateMarketTopbar === 'function') updateMarketTopbar(reqSym, last);
+            if (typeof evaluateAlertsForSymbol === 'function') evaluateAlertsForSymbol(reqSym, last, false, null, false);
+            curCh.render();
           }
         } catch {}
       }, 1500);

@@ -64,7 +64,9 @@
     }
 
     window.renderMarketIconHtml = renderMarketIconHtml;
+    window.renderBrokerIconHtml = renderBrokerIconHtml;
     window.getMarketLogoUrl = getMarketLogoUrl;
+    window.getMarketLogoCandidates = getMarketLogoCandidates;
 
     const HERO_COIN_INFO = {
       BTC: { name: 'Bitcoin', icon: '₿', color: '#f7931a', rank: '#1' },
@@ -487,9 +489,10 @@
 
       const avEl = document.getElementById('tvCryptoHeroAvatar');
       if (avEl) {
-        avEl.textContent = coinMeta.icon;
-        avEl.style.background = coinMeta.color;
-        avEl.style.color = coinMeta.textCol || '#fff';
+        const heroSym = (cryptoHeroState.base || 'BTC') + 'USDT';
+        avEl.textContent = '';
+        avEl.style.background = 'transparent';
+        avEl.innerHTML = (typeof renderMarketIconHtml === 'function') ? renderMarketIconHtml(heroSym, 38) : '';
       }
       const rkEl = document.getElementById('tvCryptoHeroRank');
       if (rkEl) rkEl.textContent = coinMeta.rank;
@@ -499,9 +502,10 @@
       if (symLbl) symLbl.textContent = cryptoHeroState.label;
       const srcDot = document.getElementById('heroProdSrcDot');
       if (srcDot) {
-        srcDot.textContent = cryptoHeroState.icon;
-        srcDot.style.background = cryptoHeroState.color;
-        srcDot.style.color = cryptoHeroState.textCol || '#fff';
+        const heroSym = (cryptoHeroState.base || 'BTC') + 'USDT';
+        srcDot.textContent = '';
+        srcDot.style.background = 'transparent';
+        srcDot.innerHTML = (typeof renderMarketIconHtml === 'function') ? renderMarketIconHtml(heroSym, 16) : '';
       }
       const srcLbl = document.getElementById('heroProdSrcLabel');
       if (srcLbl) srcLbl.textContent = cryptoHeroState.source;
@@ -1182,7 +1186,7 @@
           <tr class="bn-tr" data-sym="${escapeAlertHtml(item.symbol)}" style="cursor:pointer;">
             <td>
               <div style="display:flex;align-items:center;gap:8px;">
-                <span class="crypto-icon-badge" style="width:24px;height:24px;background:${iconBg};font-size:${fs};color:#fff;border-radius:4px;display:flex;align-items:center;justify-content:center;font-weight:700;">${escapeAlertHtml(iconTxt)}</span>
+                ${(typeof renderMarketIconHtml === 'function') ? renderMarketIconHtml(item.symbol, 24) : `<span class="crypto-icon-badge is-blank-icon" style="width:24px;height:24px;"></span>`}
                 <div>
                   <div style="font-weight:700;color:#f1f5f9;font-size:12.5px;">${escapeAlertHtml(item.display || item.symbol)}</div>
                   <div style="font-size:10px;color:#64748b;">${escapeAlertHtml(rawTicker)}</div>
@@ -1677,18 +1681,21 @@
 
         const stats = [
           { name: 'Total Market Cap', pill: 'TOTAL', val: totalCap, chg: capChg, isUp: capIsUp, icon: '∑', color: '#2563eb' },
-          { name: 'Bitcoin Dominance', pill: 'BTC.D', val: btcDom, chg: 'Market Share', isUp: true, icon: '₿', color: '#f7931a' },
-          { name: 'Ethereum Dominance', pill: 'ETH.D', val: ethDom, chg: 'Market Share', isUp: true, icon: 'Ξ', color: '#627eea' },
-          { name: '24h Total Volume', pill: 'VOL24H', val: '$84.6B USD', chg: 'High Liquidity', isUp: true, icon: '⚡', color: '#10b981' },
-          { name: 'Crypto Fear & Greed', pill: 'F&G', val: '29 Fear', chg: 'Cautious', isUp: false, icon: '🎯', color: '#f97316' }
+          { name: 'Bitcoin Dominance', pill: 'BTC.D', val: btcDom, chg: 'Market Share', isUp: true, sym: 'BTCUSDT' },
+          { name: 'Ethereum Dominance', pill: 'ETH.D', val: ethDom, chg: 'Market Share', isUp: true, sym: 'ETHUSDT' },
+          { name: '24h Total Volume', pill: 'VOL24H', val: '$84.6B USD', chg: 'High Liquidity', isUp: true, svg: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#10b981" stroke-width="2.2"><path d="M4 18V12M10 18V6M16 18V10M21 18V4"/></svg>', bg: '#0c1f1a' },
+          { name: 'Crypto Fear & Greed', pill: 'F&G', val: '29 Fear', chg: 'Cautious', isUp: false, svg: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#f97316" stroke-width="2.2"><circle cx="12" cy="12" r="8"/><path d="M12 12l4-4"/></svg>', bg: '#1e140c' }
         ];
 
         stats.forEach(st => {
           const row = document.createElement('div');
           row.className = 'mover-row';
+          const avatarHtml = st.sym && typeof renderMarketIconHtml === 'function'
+            ? renderMarketIconHtml(st.sym, 26)
+            : `<span class="tv-sym-avatar" style="width:26px;height:26px;background:${st.bg || '#12151e'};border:1px solid #1e222d;">${st.svg || ''}</span>`;
           row.innerHTML = `
               <div class="mover-left">
-                <span class="tv-sym-avatar" style="background:${st.color};font-size:11px;">${st.icon}</span>
+                ${avatarHtml}
                 <div class="tv-row-info">
                   <div class="tv-row-name-line"><span class="mover-sym">${st.name}</span></div>
                   <span class="tv-ticker-pill">${st.pill}</span>
@@ -1952,7 +1959,11 @@
       const unitEl = document.getElementById('tvSumUnit');
       const priceEl = document.getElementById('tvSumPrice');
       const pctEl = document.getElementById('tvSumPct');
-      if (avEl) { avEl.textContent = cfg.icon; avEl.style.background = cfg.color; }
+      if (avEl) {
+        avEl.textContent = '';
+        avEl.style.background = 'transparent';
+        avEl.innerHTML = (typeof renderMarketIconHtml === 'function') ? renderMarketIconHtml(sym, 38) : '';
+      }
       if (nameEl) nameEl.textContent = cfg.name;
       if (tickEl) tickEl.textContent = cfg.ticker;
       if (unitEl) unitEl.textContent = cfg.unit;
@@ -2421,32 +2432,39 @@
       if (!econEl) return;
       const sets = {
         econ: [
-          { time: 'Upcoming • IST', country: 'IN', bg: '#f97316', title: 'India CPI Inflation YoY', bars: 3, actual: '5.49%', forecast: '5.10%', prior: '4.87%', lbls: ['Actual', 'Forecast', 'Prior'] },
-          { time: 'Upcoming • UTC', country: 'US', bg: '#2563eb', title: 'US Consumer Price Index YoY', bars: 3, actual: '—', forecast: '2.6%', prior: '2.4%', lbls: ['Actual', 'Forecast', 'Prior'] },
-          { time: 'Scheduled • IST', country: 'IN', bg: '#16a34a', title: 'RBI Repo Interest Rate', bars: 3, actual: '6.00%', forecast: '6.00%', prior: '6.25%', lbls: ['Actual', 'Forecast', 'Prior'] },
-          { time: 'Scheduled • UTC', country: 'US', bg: '#1d4ed8', title: 'FOMC Fed Rate Decision', bars: 3, actual: '—', forecast: '4.25%', prior: '4.50%', lbls: ['Actual', 'Forecast', 'Prior'] }
+          { time: 'Upcoming • IST', flag: 'india', title: 'India CPI Inflation YoY', bars: 3, actual: '5.49%', forecast: '5.10%', prior: '4.87%', lbls: ['Actual', 'Forecast', 'Prior'] },
+          { time: 'Upcoming • UTC', flag: 'us', title: 'US Consumer Price Index YoY', bars: 3, actual: '—', forecast: '2.6%', prior: '2.4%', lbls: ['Actual', 'Forecast', 'Prior'] },
+          { time: 'Scheduled • IST', flag: 'india', title: 'RBI Repo Interest Rate', bars: 3, actual: '6.00%', forecast: '6.00%', prior: '6.25%', lbls: ['Actual', 'Forecast', 'Prior'] },
+          { time: 'Scheduled • UTC', flag: 'us', title: 'FOMC Fed Rate Decision', bars: 3, actual: '—', forecast: '4.25%', prior: '4.50%', lbls: ['Actual', 'Forecast', 'Prior'] }
         ],
         earnings: [
-          { time: 'After Close • US', country: 'NVDA', bg: '#16a34a', title: 'NVIDIA Quarterly Earnings', bars: 3, actual: '$0.89 EPS', forecast: '$0.84 EPS', prior: '$0.81 EPS', lbls: ['EPS Est', 'Consensus', 'Prior'] },
-          { time: 'NSE Results • IST', country: 'REL', bg: '#2563eb', title: 'Reliance Industries Q Results', bars: 3, actual: '₹31.4 EPS', forecast: '₹30.2 EPS', prior: '₹28.9 EPS', lbls: ['EPS', 'Est', 'Prior'] },
-          { time: 'After Close • US', country: 'AAPL', bg: '#334155', title: 'Apple Inc. Earnings Call', bars: 3, actual: '—', forecast: '$2.36 EPS', prior: '$2.18 EPS', lbls: ['Actual', 'Forecast', 'Prior'] },
-          { time: 'NSE Results • IST', country: 'TCS', bg: '#0d9488', title: 'TCS Quarterly Earnings', bars: 2, actual: '₹34.2', forecast: '₹33.8', prior: '₹32.1', lbls: ['EPS', 'Est', 'Prior'] }
+          { time: 'After Close • US', sym: 'NVDA', title: 'NVIDIA Quarterly Earnings', bars: 3, actual: '$0.89 EPS', forecast: '$0.84 EPS', prior: '$0.81 EPS', lbls: ['EPS Est', 'Consensus', 'Prior'] },
+          { time: 'NSE Results • IST', sym: 'RELIANCE.NS', title: 'Reliance Industries Q Results', bars: 3, actual: '₹31.4 EPS', forecast: '₹30.2 EPS', prior: '₹28.9 EPS', lbls: ['EPS', 'Est', 'Prior'] },
+          { time: 'After Close • US', sym: 'AAPL', title: 'Apple Inc. Earnings Call', bars: 3, actual: '—', forecast: '$2.36 EPS', prior: '$2.18 EPS', lbls: ['Actual', 'Forecast', 'Prior'] },
+          { time: 'NSE Results • IST', sym: 'TCS.NS', title: 'TCS Quarterly Earnings', bars: 2, actual: '₹34.2', forecast: '₹33.8', prior: '₹32.1', lbls: ['EPS', 'Est', 'Prior'] }
         ],
         ipo: [
-          { time: 'Upcoming Listing • NSE', country: 'IPO', bg: '#7c3aed', title: 'Tech Infra India IPO', bars: 3, actual: '₹420–445', forecast: '18.4x Sub', prior: 'Mainboard', lbls: ['Band', 'Demand', 'Board'] },
-          { time: 'Upcoming • NASDAQ', country: 'IPO', bg: '#0284c7', title: 'CloudCore Systems Listing', bars: 3, actual: '$28–$31', forecast: '$4.2B Cap', prior: 'S-1 Filed', lbls: ['Range', 'Valuation', 'Status'] },
-          { time: 'Open • BSE/NSE', country: 'IPO', bg: '#10b981', title: 'GreenGrid Energy IPO', bars: 2, actual: '₹195', forecast: '9.2x QIB', prior: 'Lot 75', lbls: ['Issue', 'Sub', 'Lot Size'] },
-          { time: 'Filed • NYSE', country: 'IPO', bg: '#f59e0b', title: 'FinPay Global Holdings', bars: 2, actual: '$22.00', forecast: '$2.8B', prior: 'Lead GS', lbls: ['Price', 'Target', 'Bank'] }
+          { time: 'Upcoming Listing • NSE', flag: 'india', title: 'Tech Infra India IPO', bars: 3, actual: '₹420–445', forecast: '18.4x Sub', prior: 'Mainboard', lbls: ['Band', 'Demand', 'Board'] },
+          { time: 'Upcoming • NASDAQ', flag: 'us', title: 'CloudCore Systems Listing', bars: 3, actual: '$28–$31', forecast: '$4.2B Cap', prior: 'S-1 Filed', lbls: ['Range', 'Valuation', 'Status'] },
+          { time: 'Open • BSE/NSE', flag: 'india', title: 'GreenGrid Energy IPO', bars: 2, actual: '₹195', forecast: '9.2x QIB', prior: 'Lot 75', lbls: ['Issue', 'Sub', 'Lot Size'] },
+          { time: 'Filed • NYSE', flag: 'us', title: 'FinPay Global Holdings', bars: 2, actual: '$22.00', forecast: '$2.8B', prior: 'Lead GS', lbls: ['Price', 'Target', 'Bank'] }
         ],
         dividends: [
-          { time: 'Ex-Date • NSE', country: 'TCS', bg: '#0ea5e9', title: 'TCS Interim + Special Dividend', bars: 3, actual: '₹76.00', forecast: '1.84%', prior: 'Annualized', lbls: ['Div/Sh', 'Yield', 'Type'] },
-          { time: 'Ex-Date • NASDAQ', country: 'AAPL', bg: '#334155', title: 'Apple Quarterly Cash Dividend', bars: 2, actual: '$0.25', forecast: '0.44%', prior: '$0.24', lbls: ['Payout', 'Yield', 'Prior'] },
-          { time: 'Ex-Date • NSE', country: 'INFY', bg: '#2563eb', title: 'Infosys Final Dividend', bars: 3, actual: '₹28.00', forecast: '2.10%', prior: '₹20.00', lbls: ['Payout', 'Yield', 'Prior'] },
-          { time: 'Monthly • NYSE', country: 'TLT', bg: '#8b5cf6', title: 'iShares 20+Y Treasury ETF Div', bars: 2, actual: '$0.34', forecast: '4.18%', prior: '$0.33', lbls: ['Dist', 'Yield', 'Prior'] }
+          { time: 'Ex-Date • NSE', sym: 'TCS.NS', title: 'TCS Interim + Special Dividend', bars: 3, actual: '₹76.00', forecast: '1.84%', prior: 'Annualized', lbls: ['Div/Sh', 'Yield', 'Type'] },
+          { time: 'Ex-Date • NASDAQ', sym: 'AAPL', title: 'Apple Quarterly Cash Dividend', bars: 2, actual: '$0.25', forecast: '0.44%', prior: '$0.24', lbls: ['Payout', 'Yield', 'Prior'] },
+          { time: 'Ex-Date • NSE', sym: 'INFY.NS', title: 'Infosys Final Dividend', bars: 3, actual: '₹28.00', forecast: '2.10%', prior: '₹20.00', lbls: ['Payout', 'Yield', 'Prior'] },
+          { time: 'Monthly • NYSE', sym: 'TLT', title: 'iShares 20+Y Treasury ETF Div', bars: 2, actual: '$0.34', forecast: '4.18%', prior: '$0.33', lbls: ['Dist', 'Yield', 'Prior'] }
         ]
       };
       const events = sets[activeCalendarTab] || sets.econ;
-      econEl.innerHTML = events.map(ev => `
+      econEl.innerHTML = events.map(ev => {
+        let iconHtml = `<span class="crypto-icon-badge is-blank-icon" style="width:22px;height:22px;"></span>`;
+        if (ev.sym && typeof renderMarketIconHtml === 'function') {
+          iconHtml = renderMarketIconHtml(ev.sym, 22);
+        } else if (ev.flag && typeof renderCountryFlagBadge === 'function') {
+          iconHtml = renderCountryFlagBadge(ev.flag, 22, ev.title);
+        }
+        return `
         <div class="tv-econ-card">
           <div class="tv-econ-top">
             <span>${escapeAlertHtml(ev.time)}</span>
@@ -2457,7 +2475,7 @@
             </span>
           </div>
           <div class="tv-econ-title-row">
-            <span class="tv-sym-avatar" style="width:22px;height:22px;background:${escapeAlertHtml(ev.bg)};font-size:8.5px;">${escapeAlertHtml(ev.country)}</span>
+            ${iconHtml}
             <span>${escapeAlertHtml(ev.title)}</span>
           </div>
           <div class="tv-econ-metrics">
@@ -2466,7 +2484,7 @@
             <div><div class="tv-econ-lbl">${escapeAlertHtml(ev.lbls[2])}</div><div class="tv-econ-val">${escapeAlertHtml(ev.prior)}</div></div>
           </div>
         </div>
-      `).join('');
+      `;}).join('');
 
       // Also render Sovereign Yield Curve Canvas when available
       const yc = document.getElementById('yieldCurveCanvas');

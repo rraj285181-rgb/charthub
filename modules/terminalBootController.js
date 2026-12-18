@@ -1124,7 +1124,10 @@
 
     // Global Window Helpers for Interactivity & Brand Logos
     window.loadMarketSymbol = loadMarketSymbol;
+    window.isBinanceCryptoSymbol = isBinanceCryptoSymbol;
     window.launchHomeAsset = launchHomeAsset;
     window.renderMarketIconHtml = renderMarketIconHtml;
+    window.renderBrokerIconHtml = renderBrokerIconHtml;
     window.getMarketLogoUrl = getMarketLogoUrl;
+    window.getMarketLogoCandidates = getMarketLogoCandidates;
     window.updateMarketTopbar = updateMarketTopbar;

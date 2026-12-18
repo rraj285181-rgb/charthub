@@ -1074,6 +1074,7 @@
 
       const paperModal = document.getElementById('paperTradeModal');
       const openPaperModal = () => { if (paperModal) { renderPaperUI(); loadDomLadder(); paperModal.classList.add('open'); } };
+      window.openPaperModal = openPaperModal;
       ['btnToolOpenPaper', 'btnFooterPaper'].forEach(id => { document.getElementById(id)?.addEventListener('click', openPaperModal); });
       document.getElementById('btnClosePaperModal')?.addEventListener('click', () => paperModal.classList.remove('open'));
       document.getElementById('btnPaperBuy')?.addEventListener('click', () => placePaperOrder('LONG'));

@@ -811,7 +811,7 @@
         row.innerHTML = `
           <div class="wl-left">
             <span class="wl-item-flag" data-flagsym="${escapeAlertHtml(sym)}" title="Cycle 7 Flag Colors" style="${flagCol ? 'background:' + escapeAlertHtml(flagCol) + ';border-color:' + escapeAlertHtml(flagCol) + ';' : ''}"></span>
-            ${(typeof renderMarketIconHtml === 'function') ? renderMarketIconHtml(sym, 20, iconTxt, iconBg) : `<span class="crypto-icon-badge" style="width:20px;height:20px;background:${iconBg};font-size:${fs};">${escapeAlertHtml(iconTxt)}</span>`}
+            ${(typeof renderMarketIconHtml === 'function') ? renderMarketIconHtml(sym, 20) : `<span class="crypto-icon-badge is-blank-icon" style="width:20px;height:20px;"></span>`}
             <div style="min-width:0;">
               <div class="wl-sym">${escapeAlertHtml(disp)}</div>
               <div class="wl-name">${escapeAlertHtml(subtitle)}</div>

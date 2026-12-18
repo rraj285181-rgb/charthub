@@ -964,13 +964,15 @@
       return null;
     }
 
-    // Built-in Crisp SVG Country Flags for Global Indices & Forex
+    // Built-in Crisp SVG Country Flags for Global Indices, Sovereign Bonds & Forex
     const COUNTRY_FLAGS_SVG = {
       india: '<svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block;"><rect width="24" height="8" y="0" fill="#FF9933"/><rect width="24" height="8" y="8" fill="#FFFFFF"/><rect width="24" height="8" y="16" fill="#138808"/><circle cx="12" cy="12" r="2.7" fill="none" stroke="#000080" stroke-width="1.2"/><circle cx="12" cy="12" r="0.8" fill="#000080"/></svg>',
       us: '<svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block;"><rect width="24" height="24" fill="#FFFFFF"/><rect width="24" height="2.2" y="0" fill="#B22234"/><rect width="24" height="2.2" y="4.4" fill="#B22234"/><rect width="24" height="2.2" y="8.8" fill="#B22234"/><rect width="24" height="2.2" y="13.2" fill="#B22234"/><rect width="24" height="2.2" y="17.6" fill="#B22234"/><rect width="24" height="2.2" y="21.8" fill="#B22234"/><rect width="12" height="12.5" fill="#3C3B6E"/><circle cx="3.2" cy="3.2" r="0.9" fill="#FFF"/><circle cx="6.2" cy="3.2" r="0.9" fill="#FFF"/><circle cx="9.2" cy="3.2" r="0.9" fill="#FFF"/><circle cx="4.7" cy="6.2" r="0.9" fill="#FFF"/><circle cx="7.7" cy="6.2" r="0.9" fill="#FFF"/><circle cx="3.2" cy="9.2" r="0.9" fill="#FFF"/><circle cx="6.2" cy="9.2" r="0.9" fill="#FFF"/><circle cx="9.2" cy="9.2" r="0.9" fill="#FFF"/></svg>',
       uk: '<svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block;"><rect width="24" height="24" fill="#012169"/><path d="M0 0L24 24M24 0L0 24" stroke="#FFF" stroke-width="4.2"/><path d="M0 0L24 24M24 0L0 24" stroke="#C8102E" stroke-width="2"/><path d="M12 0V24M0 12H24" stroke="#FFF" stroke-width="6.5"/><path d="M12 0V24M0 12H24" stroke="#C8102E" stroke-width="3.8"/></svg>',
       germany: '<svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block;"><rect width="24" height="8" y="0" fill="#000000"/><rect width="24" height="8" y="8" fill="#DD0000"/><rect width="24" height="8" y="16" fill="#FFCE00"/></svg>',
       france: '<svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block;"><rect width="8" height="24" x="0" fill="#0055A4"/><rect width="8" height="24" x="8" fill="#FFFFFF"/><rect width="8" height="24" x="16" fill="#EF4135"/></svg>',
+      italy: '<svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block;"><rect width="8" height="24" x="0" fill="#009246"/><rect width="8" height="24" x="8" fill="#FFFFFF"/><rect width="8" height="24" x="16" fill="#CE2B37"/></svg>',
+      spain: '<svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block;"><rect width="24" height="6" y="0" fill="#AA151B"/><rect width="24" height="12" y="6" fill="#F1BF00"/><rect width="24" height="6" y="18" fill="#AA151B"/><rect x="5" y="9" width="3" height="6" rx="1" fill="#AA151B"/></svg>',
       japan: '<svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block;"><rect width="24" height="24" fill="#FFFFFF"/><circle cx="12" cy="12" r="6" fill="#BC002D"/></svg>',
       hongkong: '<svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block;"><rect width="24" height="24" fill="#DE2910"/><polygon points="12,5.5 13.7,10.2 18.6,10.3 14.7,13.2 16.1,18 12,15.1 7.9,18 9.3,13.2 5.4,10.3 10.3,10.2" fill="#FFDE00"/></svg>',
       switzerland: '<svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block;"><rect width="24" height="24" fill="#D52B1E"/><rect x="10" y="5" width="4" height="14" fill="#FFFFFF"/><rect x="5" y="10" width="14" height="4" fill="#FFFFFF"/></svg>',
@@ -978,10 +980,27 @@
       korea: '<svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block;"><rect width="24" height="24" fill="#FFFFFF"/><circle cx="12" cy="12" r="5.5" fill="#C60C30"/><path d="M12 12a5.5 5.5 0 0 1-5.5 0A5.5 5.5 0 0 0 17.5 12a2.75 2.75 0 0 1-5.5 0z" fill="#003478"/></svg>',
       taiwan: '<svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block;"><rect width="24" height="24" fill="#FE0000"/><rect width="12" height="12" fill="#000095"/><circle cx="6" cy="6" r="3" fill="#FFFFFF"/></svg>',
       australia: '<svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block;"><rect width="24" height="24" fill="#00008B"/><path d="M0 0L12 12M12 0L0 12" stroke="#FFF" stroke-width="2"/><path d="M6 0V12M0 6H12" stroke="#FFF" stroke-width="3"/><path d="M6 0V12M0 6H12" stroke="#FF0000" stroke-width="1.6"/><circle cx="18" cy="7" r="1.4" fill="#FFF"/><circle cx="16" cy="15" r="1.2" fill="#FFF"/><circle cx="20" cy="17" r="1.1" fill="#FFF"/><circle cx="6" cy="18" r="1.7" fill="#FFF"/></svg>',
+      newzealand: '<svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block;"><rect width="24" height="24" fill="#00247D"/><path d="M0 0L12 12M12 0L0 12" stroke="#FFF" stroke-width="1.8"/><path d="M6 0V12M0 6H12" stroke="#FFF" stroke-width="2.8"/><path d="M6 0V12M0 6H12" stroke="#CC142B" stroke-width="1.5"/><circle cx="18" cy="6.5" r="1.3" fill="#CC142B" stroke="#FFF" stroke-width="0.5"/><circle cx="16" cy="13" r="1.2" fill="#CC142B" stroke="#FFF" stroke-width="0.5"/><circle cx="20" cy="13" r="1.2" fill="#CC142B" stroke="#FFF" stroke-width="0.5"/><circle cx="18" cy="18.5" r="1.4" fill="#CC142B" stroke="#FFF" stroke-width="0.5"/></svg>',
       canada: '<svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block;"><rect width="6" height="24" x="0" fill="#FF0000"/><rect width="12" height="24" x="6" fill="#FFFFFF"/><rect width="6" height="24" x="18" fill="#FF0000"/><polygon points="12,6.5 13.4,10 16.5,9.5 14.3,12 15.2,15 12.6,14 12.6,17.5 11.4,17.5 11.4,14 8.8,15 9.7,12 7.5,9.5 10.6,10" fill="#FF0000"/></svg>',
       denmark: '<svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block;"><rect width="24" height="24" fill="#C60C30"/><rect x="7.5" y="0" width="3.5" height="24" fill="#FFFFFF"/><rect x="0" y="10.2" width="24" height="3.5" fill="#FFFFFF"/></svg>',
+      sweden: '<svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block;"><rect width="24" height="24" fill="#006AA7"/><rect x="7.5" y="0" width="3.8" height="24" fill="#FECC02"/><rect x="0" y="10.1" width="24" height="3.8" fill="#FECC02"/></svg>',
+      norway: '<svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block;"><rect width="24" height="24" fill="#BA0C2F"/><rect x="7" y="0" width="5" height="24" fill="#FFFFFF"/><rect x="0" y="9.5" width="24" height="5" fill="#FFFFFF"/><rect x="8.2" y="0" width="2.6" height="24" fill="#00205B"/><rect x="0" y="10.7" width="24" height="2.6" fill="#00205B"/></svg>',
       europe: '<svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block;"><rect width="24" height="24" fill="#003399"/><circle cx="12" cy="4" r="0.9" fill="#FFCC00"/><circle cx="16" cy="5.1" r="0.9" fill="#FFCC00"/><circle cx="18.9" cy="8" r="0.9" fill="#FFCC00"/><circle cx="20" cy="12" r="0.9" fill="#FFCC00"/><circle cx="18.9" cy="16" r="0.9" fill="#FFCC00"/><circle cx="16" cy="18.9" r="0.9" fill="#FFCC00"/><circle cx="12" cy="20" r="0.9" fill="#FFCC00"/><circle cx="8" cy="18.9" r="0.9" fill="#FFCC00"/><circle cx="5.1" cy="16" r="0.9" fill="#FFCC00"/><circle cx="4" cy="12" r="0.9" fill="#FFCC00"/><circle cx="5.1" cy="8" r="0.9" fill="#FFCC00"/><circle cx="8" cy="5.1" r="0.9" fill="#FFCC00"/></svg>',
-      china: '<svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block;"><rect width="24" height="24" fill="#DE2910"/><polygon points="4.5,2.5 5.2,4.6 7.4,4.6 5.6,5.9 6.3,8 4.5,6.7 2.7,8 3.4,5.9 1.6,4.6 3.8,4.6" fill="#FFDE00"/><polygon points="9,1.5 9.4,2.5 10.5,2.5 9.6,3.1 10,4.1 9,3.5 8.1,4.1 8.4,3.1 7.6,2.5 8.6,2.5" fill="#FFDE00"/><polygon points="11,3.5 11.4,4.5 12.5,4.5 11.6,5.1 12,6.1 11,5.5 10.1,6.1 10.4,5.1 9.6,4.5 10.6,4.5" fill="#FFDE00"/><polygon points="11,7 11.4,8 12.5,8 11.6,8.6 12,9.6 11,9 10.1,9.6 10.4,8.6 9.6,8 10.6,8" fill="#FFDE00"/><polygon points="9,9.5 9.4,10.5 10.5,10.5 9.6,11.1 10,12.1 9,11.5 8.1,12.1 8.4,11.1 7.6,10.5 8.6,10.5" fill="#FFDE00"/></svg>'
+      china: '<svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block;"><rect width="24" height="24" fill="#DE2910"/><polygon points="4.5,2.5 5.2,4.6 7.4,4.6 5.6,5.9 6.3,8 4.5,6.7 2.7,8 3.4,5.9 1.6,4.6 3.8,4.6" fill="#FFDE00"/><polygon points="9,1.5 9.4,2.5 10.5,2.5 9.6,3.1 10,4.1 9,3.5 8.1,4.1 8.4,3.1 7.6,2.5 8.6,2.5" fill="#FFDE00"/><polygon points="11,3.5 11.4,4.5 12.5,4.5 11.6,5.1 12,6.1 11,5.5 10.1,6.1 10.4,5.1 9.6,4.5 10.6,4.5" fill="#FFDE00"/><polygon points="11,7 11.4,8 12.5,8 11.6,8.6 12,9.6 11,9 10.1,9.6 10.4,8.6 9.6,8 10.6,8" fill="#FFDE00"/><polygon points="9,9.5 9.4,10.5 10.5,10.5 9.6,11.1 10,12.1 9,11.5 8.1,12.1 8.4,11.1 7.6,10.5 8.6,10.5" fill="#FFDE00"/></svg>',
+      singapore: '<svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block;"><rect width="24" height="12" y="0" fill="#EF3340"/><rect width="24" height="12" y="12" fill="#FFFFFF"/><circle cx="7" cy="6" r="3.4" fill="#FFFFFF"/><circle cx="8.2" cy="6" r="3.1" fill="#EF3340"/><circle cx="10.5" cy="4.3" r="0.7" fill="#FFF"/><circle cx="12" cy="5.7" r="0.7" fill="#FFF"/><circle cx="11.2" cy="7.6" r="0.7" fill="#FFF"/><circle cx="9.2" cy="7.6" r="0.7" fill="#FFF"/><circle cx="8.7" cy="5.7" r="0.7" fill="#FFF"/></svg>',
+      indonesia: '<svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block;"><rect width="24" height="12" y="0" fill="#CE1126"/><rect width="24" height="12" y="12" fill="#FFFFFF"/></svg>',
+      poland: '<svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block;"><rect width="24" height="12" y="0" fill="#FFFFFF"/><rect width="24" height="12" y="12" fill="#DC143C"/></svg>',
+      brazil: '<svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block;"><rect width="24" height="24" fill="#009B3A"/><polygon points="12,4 21,12 12,20 3,12" fill="#FEDF00"/><circle cx="12" cy="12" r="4.2" fill="#002776"/></svg>',
+      mexico: '<svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block;"><rect width="8" height="24" x="0" fill="#006847"/><rect width="8" height="24" x="8" fill="#FFFFFF"/><rect width="8" height="24" x="16" fill="#CE1126"/><circle cx="12" cy="12" r="2.2" fill="#8B5A2B"/></svg>',
+      israel: '<svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block;"><rect width="24" height="24" fill="#FFFFFF"/><rect width="24" height="3" y="2.5" fill="#0038B8"/><rect width="24" height="3" y="18.5" fill="#0038B8"/><polygon points="12,7.5 15.8,14 8.2,14" fill="none" stroke="#0038B8" stroke-width="1.2"/><polygon points="12,16.5 15.8,10 8.2,10" fill="none" stroke="#0038B8" stroke-width="1.2"/></svg>',
+      saudi: '<svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block;"><rect width="24" height="24" fill="#006C35"/><rect x="5" y="14" width="14" height="1.6" rx="0.8" fill="#FFFFFF"/><rect x="6" y="8.5" width="12" height="2.4" rx="0.8" fill="#FFFFFF"/></svg>',
+      thailand: '<svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block;"><rect width="24" height="4" y="0" fill="#A51931"/><rect width="24" height="4" y="4" fill="#FFFFFF"/><rect width="24" height="8" y="8" fill="#2D2A4A"/><rect width="24" height="4" y="16" fill="#FFFFFF"/><rect width="24" height="4" y="20" fill="#A51931"/></svg>',
+      uae: '<svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block;"><rect width="24" height="8" y="0" fill="#00732F"/><rect width="24" height="8" y="8" fill="#FFFFFF"/><rect width="24" height="8" y="16" fill="#000000"/><rect width="6.5" height="24" x="0" fill="#FF0000"/></svg>',
+      argentina: '<svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block;"><rect width="24" height="8" y="0" fill="#74ACDF"/><rect width="24" height="8" y="8" fill="#FFFFFF"/><rect width="24" height="8" y="16" fill="#74ACDF"/><circle cx="12" cy="12" r="2.6" fill="#F6B40E"/></svg>',
+      southafrica: '<svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block;"><rect width="24" height="12" y="0" fill="#E03C31"/><rect width="24" height="12" y="12" fill="#001489"/><polygon points="0,4 10,12 0,20" fill="#000000"/><path d="M0 0L11 12L0 24M11 12H24" stroke="#007749" stroke-width="4.5" fill="none"/></svg>',
+      turkey: '<svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block;"><rect width="24" height="24" fill="#E30A17"/><circle cx="10" cy="12" r="5" fill="#FFFFFF"/><circle cx="11.4" cy="12" r="4" fill="#E30A17"/><polygon points="15.5,12 17.5,12.7 16.3,11 16.3,13 17.5,11.3" fill="#FFFFFF"/></svg>',
+      czech: '<svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block;"><rect width="24" height="12" y="0" fill="#FFFFFF"/><rect width="24" height="12" y="12" fill="#D7141A"/><polygon points="0,0 12,12 0,24" fill="#11457E"/></svg>',
+      hungary: '<svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block;"><rect width="24" height="8" y="0" fill="#CE2939"/><rect width="24" height="8" y="8" fill="#FFFFFF"/><rect width="24" height="8" y="16" fill="#477050"/></svg>'
     };
 
     // Official Company Brand Domain Dictionary
@@ -1097,19 +1116,104 @@
       'NMDC.NS': 'nmdc.co.in', 'NMDC': 'nmdc.co.in',
       'NATIONALUM.NS': 'nalcoindia.com', 'NATIONALUM': 'nalcoindia.com',
 
+      // Additional India NSE Equities
+      'ADANIGREEN.NS': 'adanigreenenergy.com', 'ADANIGREEN': 'adanigreenenergy.com',
+      'TATAPOWER.NS': 'tatapower.com', 'TATAPOWER': 'tatapower.com',
+      'TMCV.NS': 'tatamotors.com', 'TMCV': 'tatamotors.com',
+      'ETERNAL.NS': 'eternal.com', 'ETERNAL': 'eternal.com', 'ZOMATO.NS': 'zomato.com',
+      'BAJAJ-AUTO.NS': 'bajajauto.com', 'BAJAJ-AUTO': 'bajajauto.com',
+      'PNB.NS': 'pnbindia.in', 'PNB': 'pnbindia.in',
+      'BANKBARODA.NS': 'bankofbaroda.in', 'BANKBARODA': 'bankofbaroda.in',
+      'CANBK.NS': 'canarabank.com', 'CANBK': 'canarabank.com',
+      'IRFC.NS': 'irfc.co.in', 'IRFC': 'irfc.co.in',
+      'RVNL.NS': 'rvnl.org', 'RVNL': 'rvnl.org',
+      'MAZDOCK.NS': 'mazagondock.in', 'MAZDOCK': 'mazagondock.in',
+      'COCHINSHIP.NS': 'cochinshipyard.in', 'COCHINSHIP': 'cochinshipyard.in',
+      'VBL.NS': 'varunbeverages.com', 'VBL': 'varunbeverages.com',
+      'DIXON.NS': 'dixontechnologies.com', 'DIXON': 'dixontechnologies.com',
+      'INDIGO.NS': 'goindigo.in', 'INDIGO': 'goindigo.in',
+      'SUZLON.NS': 'suzlon.com', 'SUZLON': 'suzlon.com',
+      'POLICYBZR.NS': 'policybazaar.com', 'POLICYBZR': 'policybazaar.com',
+      'FEDERALBNK.NS': 'federalbank.co.in', 'FEDERALBNK': 'federalbank.co.in',
+      'IDFCFIRSTB.NS': 'idfcfirstbank.com', 'IDFCFIRSTB': 'idfcfirstbank.com',
+      'GODREJPROP.NS': 'godrejproperties.com', 'GODREJPROP': 'godrejproperties.com',
+      'IREDA.NS': 'ireda.in', 'IREDA': 'ireda.in',
+      'SHRIRAMFIN.NS': 'shriramfinance.in', 'SHRIRAMFIN': 'shriramfinance.in',
+      'LTTS.NS': 'ltts.com', 'LTTS': 'ltts.com',
+      'UNITDSPR.NS': 'diageoindia.com', 'UNITDSPR': 'diageoindia.com',
+      'INDHOTEL.NS': 'ihcltata.com', 'INDHOTEL': 'ihcltata.com',
+      'ASHOKLEY.NS': 'ashokleyland.com', 'ASHOKLEY': 'ashokleyland.com',
+      'EXIDEIND.NS': 'exideindustries.com', 'EXIDEIND': 'exideindustries.com',
+      'BALKRISIND.NS': 'bkt-tires.com', 'BALKRISIND': 'bkt-tires.com',
+      'MRF.NS': 'mrftyres.com', 'MRF': 'mrftyres.com',
+      'LICI.NS': 'licindia.in', 'LICI': 'licindia.in',
+      'SBILIFE.NS': 'sbilife.co.in', 'SBILIFE': 'sbilife.co.in',
+      'HDFCLIFE.NS': 'hdfclife.com', 'HDFCLIFE': 'hdfclife.com',
+      'ICICIPRULI.NS': 'iciciprulife.com', 'ICICIPRULI': 'iciciprulife.com',
+      'ICICIGI.NS': 'icicilombard.com', 'ICICIGI': 'icicilombard.com',
+      'MCX.NS': 'mcxindia.com', 'MCX': 'mcxindia.com',
+      'BSE.NS': 'bseindia.com', 'BSE': 'bseindia.com',
+      'CDSL.NS': 'cdslindia.com', 'CDSL': 'cdslindia.com',
+      'CAMS.NS': 'camsonline.com', 'CAMS': 'camsonline.com',
+      'NHPC.NS': 'nhpcindia.com', 'NHPC': 'nhpcindia.com',
+      'SJVN.NS': 'sjvn.nic.in', 'SJVN': 'sjvn.nic.in',
+      'IOB.NS': 'iob.in', 'IOB': 'iob.in',
+      'UCOBANK.NS': 'ucobank.com', 'UCOBANK': 'ucobank.com',
+      'MAHABANK.NS': 'bankofmaharashtra.in', 'MAHABANK': 'bankofmaharashtra.in',
+      'CENTRALBK.NS': 'centralbankofindia.co.in', 'CENTRALBK': 'centralbankofindia.co.in',
+      'INDIANB.NS': 'indianbank.in', 'INDIANB': 'indianbank.in',
+      'UNIONBANK.NS': 'unionbankofindia.co.in', 'UNIONBANK': 'unionbankofindia.co.in',
+      'HINDZINC.NS': 'hzlindia.com', 'HINDZINC': 'hzlindia.com',
+      'LUPIN.NS': 'lupin.com', 'LUPIN': 'lupin.com',
+      'AUROPHARMA.NS': 'aurobindo.com', 'AUROPHARMA': 'aurobindo.com',
+      'BIOCON.NS': 'biocon.com', 'BIOCON': 'biocon.com',
+      'ALKEM.NS': 'alkemlabs.com', 'ALKEM': 'alkemlabs.com',
+      'TORNTPHARM.NS': 'torrentpharma.com', 'TORNTPHARM': 'torrentpharma.com',
+      'MANAPPURAM.NS': 'manappuram.com', 'MANAPPURAM': 'manappuram.com',
+      'POONAWALLA.NS': 'poonawallafincorp.com', 'POONAWALLA': 'poonawallafincorp.com',
+      'ABCAPITAL.NS': 'adityabirlacapital.com', 'ABCAPITAL': 'adityabirlacapital.com',
+      'MFSL.NS': 'maxfinancialservices.com', 'MFSL': 'maxfinancialservices.com',
+      'GRSE.NS': 'grse.in', 'GRSE': 'grse.in',
+      'BOSCHLTD.NS': 'bosch.in', 'BOSCHLTD': 'bosch.in',
+      'CUMMINSIND.NS': 'cummins.com', 'CUMMINSIND': 'cummins.com',
+      'TATACOMM.NS': 'tatacommunications.com', 'TATACOMM': 'tatacommunications.com',
+      'VOLTAS.NS': 'voltas.com', 'VOLTAS': 'voltas.com',
+      'BLUEDART.NS': 'bluedart.com', 'BLUEDART': 'bluedart.com',
+      'DELHIVERY.NS': 'delhivery.com', 'DELHIVERY': 'delhivery.com',
+      'NYKAA.NS': 'nykaa.com', 'NYKAA': 'nykaa.com',
+
+      // Additional US Equities
+      'COP': 'conocophillips.com', 'SBUX': 'starbucks.com', 'LMT': 'lockheedmartin.com', 'RTX': 'rtx.com',
+      'DE': 'deere.com', 'GS': 'goldmansachs.com', 'MS': 'morganstanley.com', 'WFC': 'wellsfargo.com',
+      'BLK': 'blackrock.com', 'LRCX': 'lamresearch.com', 'KLAC': 'kla.com', 'SMCI': 'supermicro.com',
+      'MRVL': 'marvell.com', 'XYZ': 'block.xyz', 'RIVN': 'rivian.com', 'MARA': 'mara.com',
+      'RIOT': 'riotplatforms.com', 'NET': 'cloudflare.com', 'ROKU': 'roku.com', 'RBLX': 'roblox.com',
+      'SOFI': 'sofi.com', 'CLSK': 'cleanspark.com', 'DELL': 'dell.com', 'HPQ': 'hp.com',
+      'WDAY': 'workday.com', 'TEAM': 'atlassian.com', 'DDOG': 'datadoghq.com', 'ZS': 'zscaler.com',
+      'MDB': 'mongodb.com', 'TTD': 'thetradedesk.com', 'APP': 'applovin.com', 'AFRM': 'affirm.com',
+      'UPST': 'upstart.com', 'DKNG': 'draftkings.com', 'PENN': 'pennentertainment.com', 'NCLH': 'ncl.com',
+      'RCL': 'royalcaribbean.com', 'CCL': 'carnival.com', 'UAL': 'united.com', 'DAL': 'delta.com',
+      'AAL': 'aa.com', 'LUV': 'southwest.com', 'FDX': 'fedex.com', 'UPS': 'ups.com',
+      'HON': 'honeywell.com', 'NOC': 'northropgrumman.com', 'GD': 'gd.com', 'VLO': 'valero.com',
+      'MPC': 'marathonpetroleum.com', 'PSX': 'phillips66.com', 'OXY': 'oxy.com', 'SLB': 'slb.com',
+      'BKR': 'bakerhughes.com', 'KMI': 'kindermorgan.com',
+
       // Global Blue-Chips & ETFs
       'NESN.SW': 'nestle.com', 'MC.PA': 'lvmh.com', 'RMS.PA': 'hermes.com', 'OR.PA': 'loreal.com',
+      'TTE.PA': 'totalenergies.com', 'ASML.AS': 'asml.com', 'SAP.DE': 'sap.com', 'SAP.PA': 'sap.com',
       'ROG': 'roche.com', 'NOVN.SW': 'novartis.com', 'AIR.PA': 'airbus.com', 'BMW.DE': 'bmw.com',
       'MBG.DE': 'mercedes-benz.com', 'VOW3.DE': 'volkswagen.com', 'SIE.DE': 'siemens.com', 'ALV.DE': 'allianz.com',
       'SAN.MC': 'santander.com', 'IBE.MC': 'iberdrola.com', 'ENEL.MI': 'enel.com', 'ENI.MI': 'eni.com',
       'RACE.MI': 'ferrari.com', 'RACE': 'ferrari.com', '7203.T': 'toyota-global.com', '6758.T': 'sony.com', '9984.T': 'softbank.jp',
-      '6861.T': 'keyence.com', '7974.T': 'nintendo.co.jp', '6501.T': 'hitachi.com', '005930.KS': 'samsung.com',
-      '000660.KS': 'skhynix.com', '005380.KS': 'hyundai.com', '0700.HK': 'tencent.com', '9988.HK': 'alibaba.com',
-      '3690.HK': 'meituan.com', '9888.HK': 'baidu.com', '1810.HK': 'mi.com',
+      '6861.T': 'keyence.com', '7974.T': 'nintendo.co.jp', '6501.T': 'hitachi.com', '8306.T': 'mufg.jp',
+      '005930.KS': 'samsung.com', '000660.KS': 'skhynix.com', '005380.KS': 'hyundai.com',
+      '0700.HK': 'tencent.com', '9988.HK': 'alibaba.com', '3690.HK': 'meituan.com', '9888.HK': 'baidu.com',
+      '1810.HK': 'mi.com', '1211.HK': 'byd.com', '2330.TW': 'tsmc.com',
       'SHEL.L': 'shell.com', 'AZN.L': 'astrazeneca.com', 'HSBA.L': 'hsbc.com', 'ULVR.L': 'unilever.com',
-      'BP.L': 'bp.com', 'RIO.L': 'riotinto.com', 'NOVO-B.CO': 'novonordisk.com',
+      'BP.L': 'bp.com', 'RIO.L': 'riotinto.com', 'BARC.L': 'barclays.co.uk', 'NOVO-B.CO': 'novonordisk.com',
+      'BHP.AX': 'bhp.com', 'CBA.AX': 'commbank.com.au', 'SHOP.TO': 'shopify.com', 'RY.TO': 'rbc.com',
       'SPY': 'ssga.com', 'DIA': 'ssga.com', 'XLK': 'ssga.com', 'XLF': 'ssga.com', 'XLE': 'ssga.com',
-      'XLV': 'ssga.com', 'XLY': 'ssga.com', 'XLI': 'ssga.com',
+      'XLV': 'ssga.com', 'XLY': 'ssga.com', 'XLI': 'ssga.com', 'XLC': 'ssga.com', 'XLP': 'ssga.com',
       'QQQ': 'invesco.com', 'VOO': 'vanguard.com', 'VTI': 'vanguard.com', 'VT': 'vanguard.com',
       'VGK': 'vanguard.com', 'VNQ': 'vanguard.com', 'BND': 'vanguard.com',
       'IVV': 'ishares.com', 'IWM': 'ishares.com', 'SOXX': 'ishares.com', 'IBB': 'ishares.com',
@@ -1118,44 +1222,112 @@
       'TIP': 'ishares.com', 'EEM': 'ishares.com', 'EWJ': 'ishares.com', 'EWZ': 'ishares.com',
       'FXI': 'ishares.com', 'INDA': 'ishares.com',
       'TQQQ': 'proshares.com', 'SQQQ': 'proshares.com', 'UVXY': 'proshares.com',
-      'ARKK': 'ark-funds.com', 'SMH': 'vaneck.com', 'GDX': 'vaneck.com',
+      'ARKK': 'ark-funds.com', 'SMH': 'vaneck.com', 'GDX': 'vaneck.com', 'REMX': 'vaneck.com',
+      'URA': 'globalxetfs.com', 'LIT': 'globalxetfs.com', 'KRBN': 'kraneshares.com',
       'USO': 'uscfinvestments.com', 'UNG': 'uscfinvestments.com',
       'GLD': 'spdrgoldshares.com',
       'NIFTYBEES.NS': 'nipponindiaim.com', 'BANKBEES.NS': 'nipponindiaim.com', 'GOLDBEES.NS': 'nipponindiaim.com',
       'SILVERBEES.NS': 'nipponindiaim.com', 'JUNIORBEES.NS': 'nipponindiaim.com', 'ITBEES.NS': 'nipponindiaim.com',
-      'CPSEETF.NS': 'nipponindiaim.com'
+      'CPSEETF.NS': 'nipponindiaim.com', 'MON100.NS': 'motilaloswalmf.com'
     };
 
-    const NO_LOGO_DOMAINS = new Set(['ssga.com', 'berkshirehathaway.com', 'sbi.co.in', 'trentlimited.com', 'hcltech.com', 'gailonline.com']);
-    const NO_COINCAP_BASES = new Set(['SNXXB', 'EUL', 'QNTB', 'PARTI', 'MARSCOIN', 'RWUSD', 'ETHBTCR', 'BTCFDUSD', 'FDUSD', 'MITO', 'SHELL']);
+    const CURRENCY_FLAG_MAP = {
+      USD: 'us', EUR: 'europe', GBP: 'uk', JPY: 'japan', INR: 'india',
+      AUD: 'australia', CAD: 'canada', CHF: 'switzerland', NZD: 'newzealand',
+      SGD: 'singapore', HKD: 'hongkong', CNH: 'china', CNY: 'china',
+      MXN: 'mexico', BRL: 'brazil', AED: 'uae', ZAR: 'southafrica',
+      SAR: 'saudi', THB: 'thailand', IDR: 'indonesia', KRW: 'korea',
+      TWD: 'taiwan', DKK: 'denmark', SEK: 'sweden', NOK: 'norway',
+      TRY: 'turkey', PLN: 'poland', ILS: 'israel', ARS: 'argentina', CZK: 'czech', HUF: 'hungary'
+    };
+
+    const COMMODITY_VECTOR_SVGS = {
+      gold: '<svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block;"><rect width="24" height="24" rx="12" fill="#181204"/><polygon points="7,8.5 17,8.5 19.5,16 4.5,16" fill="#FACC15"/><polygon points="7,8.5 17,8.5 15.6,11.2 8.4,11.2" fill="#FEF08A"/></svg>',
+      silver: '<svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block;"><rect width="24" height="24" rx="12" fill="#101319"/><polygon points="7,8.5 17,8.5 19.5,16 4.5,16" fill="#CBD5E1"/><polygon points="7,8.5 17,8.5 15.6,11.2 8.4,11.2" fill="#F1F5F9"/></svg>',
+      copper: '<svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block;"><rect width="24" height="24" rx="12" fill="#1a0d05"/><polygon points="7,8.5 17,8.5 19.5,16 4.5,16" fill="#D97706"/><polygon points="7,8.5 17,8.5 15.6,11.2 8.4,11.2" fill="#FDBA74"/></svg>',
+      oil: '<svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block;"><rect width="24" height="24" rx="12" fill="#0d111a"/><path d="M12 4.5C12 4.5 7 10.6 7 14.3A5 5 0 0 0 17 14.3C17 10.6 12 4.5 12 4.5Z" fill="#38BDF8" opacity="0.22"/><path d="M12 5C12 5 7.5 10.8 7.5 14.2A4.5 4.5 0 0 0 16.5 14.2C16.5 10.8 12 5 12 5Z" fill="#F59E0B"/></svg>',
+      gas: '<svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block;"><rect width="24" height="24" rx="12" fill="#091322"/><path d="M12.5 4.5C14 8.2 17 10.2 17 14A5 5 0 0 1 7 14C7 11.4 8.5 9.2 10.3 7.8C10.2 9.4 11 10.3 11.7 10.5C11.3 8.4 11.8 6.2 12.5 4.5Z" fill="#38BDF8"/></svg>'
+    };
+
     window.__failedLogoUrls = window.__failedLogoUrls || new Set((() => {
-      try { return JSON.parse(localStorage.getItem('cp_bad_logos_v1') || '[]'); } catch { return []; }
+      try { return JSON.parse(localStorage.getItem('cp_bad_logos_v2') || '[]'); } catch { return []; }
     })());
     window.__markFailedLogoUrl = (url) => {
       if (!url) return;
       window.__failedLogoUrls.add(url);
-      try { localStorage.setItem('cp_bad_logos_v1', JSON.stringify(Array.from(window.__failedLogoUrls).slice(-200))); } catch {}
+      try { localStorage.setItem('cp_bad_logos_v2', JSON.stringify(Array.from(window.__failedLogoUrls).slice(-300))); } catch {}
+    };
+    window.__hideLogoToBlank = (img) => {
+      if (!img) return;
+      img.style.display = 'none';
+      const p = img.parentElement;
+      if (p) {
+        p.classList.remove('is-site-logo');
+        p.classList.add('is-blank-icon');
+        p.style.background = '#12151e';
+        p.style.border = '1px solid #1e222d';
+        p.style.padding = '0';
+      }
+    };
+    window.__nextMarketLogo = (img) => {
+      if (!img) return;
+      if (img.src && window.__markFailedLogoUrl) window.__markFailedLogoUrl(img.src);
+      const rawList = img.getAttribute('data-fallbacks') || '';
+      const queue = rawList ? rawList.split('|').filter(Boolean) : [];
+      while (queue.length > 0) {
+        const nextUrl = queue.shift();
+        if (!window.__failedLogoUrls || !window.__failedLogoUrls.has(nextUrl)) {
+          img.setAttribute('data-fallbacks', queue.join('|'));
+          img.src = nextUrl;
+          return;
+        }
+      }
+      window.__hideLogoToBlank(img);
+    };
+    window.__checkMarketLogo = (img) => {
+      if (!img) return;
+      // Google s2/favicons returns a generic 16x16 gray globe when a site has no real favicon.
+      if (img.src && img.src.includes('google.com/s2/favicons') && img.naturalWidth > 0 && img.naturalWidth <= 16 && img.naturalHeight <= 16) {
+        window.__nextMarketLogo(img);
+      }
     };
 
-    function getMarketLogoUrl(sym) {
-      if (!sym) return null;
+    function getCryptoLogoCandidates(baseRaw) {
+      const base = String(baseRaw || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (!base) return [];
+      const lower = base.toLowerCase();
+      return [
+        `https://assets.coincap.io/assets/icons/${lower}@2x.png`,
+        `https://s3-symbol-logo.tradingview.com/crypto/XTVC${base}.svg`,
+        `https://cdn.jsdelivr.net/gh/spothq/cryptocurrency-icons@master/128/color/${lower}.png`
+      ];
+    }
+
+    function getMarketLogoCandidates(sym) {
+      if (!sym) return [];
       const raw = String(sym).trim().toUpperCase();
       const noSlash = raw.replace(/\//g, '');
-      let candidate = null;
+      let urls = [];
 
-      if (noSlash.endsWith('USDT') || noSlash.endsWith('USDC') || noSlash.endsWith('FDUSD') || raw.startsWith('BINANCE_') || raw.includes('_PERP')) {
+      if (raw === 'BTC=F' || raw === 'MBT=F') {
+        urls = getCryptoLogoCandidates('BTC');
+      } else if (raw === 'ETH=F' || raw === 'MET=F') {
+        urls = getCryptoLogoCandidates('ETH');
+      } else if (noSlash.endsWith('USDT') || noSlash.endsWith('USDC') || noSlash.endsWith('FDUSD') || raw.startsWith('BINANCE_') || raw.includes('_PERP')) {
         let base = noSlash.replace('BINANCE_USDM:', '').replace('BINANCE_COINM:', '');
         base = base.replace(/_PERP$/, '').replace(/_\d{6}$/, '');
         if (base.endsWith('FDUSD')) base = base.slice(0, -5);
         else if (base.endsWith('USDT') || base.endsWith('USDC')) base = base.slice(0, -4);
         else if (base.endsWith('USD') && base.length > 4) base = base.slice(0, -3);
-        if (!base || !/^[A-Z0-9]+$/.test(base) || NO_COINCAP_BASES.has(base)) return null;
-        candidate = `https://assets.coincap.io/assets/icons/${base.toLowerCase()}@2x.png`;
+        urls = getCryptoLogoCandidates(base);
       } else if (typeof BINANCE_CRYPTO_LIST !== 'undefined' && BINANCE_CRYPTO_LIST.some(c => c.symbol === noSlash || c.symbol === (noSlash + 'USDT'))) {
         let base = noSlash.endsWith('FDUSD') ? noSlash.slice(0, -5) : (noSlash.endsWith('USDT') || noSlash.endsWith('USDC') ? noSlash.slice(0, -4) : noSlash);
         base = base.replace(/_PERP$/, '').replace(/_\d{6}$/, '');
-        if (!base || !/^[A-Z0-9]+$/.test(base) || NO_COINCAP_BASES.has(base)) return null;
-        candidate = `https://assets.coincap.io/assets/icons/${base.toLowerCase()}@2x.png`;
+        if (base.endsWith('BTC') && base.length > 3) base = base.slice(0, -3);
+        else if (base.endsWith('ETH') && base.length > 3) base = base.slice(0, -3);
+        else if (base.endsWith('EUR') && base.length > 3) base = base.slice(0, -3);
+        else if (base.endsWith('GBP') && base.length > 3) base = base.slice(0, -3);
+        urls = getCryptoLogoCandidates(base);
       } else {
         let domain = MARKET_BRAND_DOMAIN_MAP[raw];
         if (!domain && raw.endsWith('.NS')) domain = MARKET_BRAND_DOMAIN_MAP[raw.replace('.NS', '')];
@@ -1163,185 +1335,172 @@
           const cleanSym = raw.replace(/[^A-Z0-9-]/g, '');
           if (MARKET_BRAND_DOMAIN_MAP[cleanSym]) domain = MARKET_BRAND_DOMAIN_MAP[cleanSym];
         }
-        if (domain && !NO_LOGO_DOMAINS.has(domain)) {
-          candidate = `https://www.google.com/s2/favicons?domain=${domain}&sz=64`;
+        if (domain) {
+          urls = [
+            `https://www.google.com/s2/favicons?domain=${domain}&sz=64`,
+            `https://icons.duckduckgo.com/ip3/${domain}.ico`
+          ];
         }
       }
-      if (candidate && window.__failedLogoUrls && window.__failedLogoUrls.has(candidate)) return null;
-      return candidate;
+      return urls.filter(u => !window.__failedLogoUrls || !window.__failedLogoUrls.has(u));
     }
 
-    function renderMarketIconHtml(symbol, size = 20, fallbackText = '', fallbackBg = '#222631') {
-      if (!symbol) return '';
+    function getMarketLogoUrl(sym) {
+      const list = getMarketLogoCandidates(sym);
+      return list.length > 0 ? list[0] : null;
+    }
+
+    function renderBlankMarketBadge(size = 20) {
+      return `<span class="crypto-icon-badge is-blank-icon" style="width:${size}px;height:${size}px;background:#12151e;border:1px solid #1e222d;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;" aria-hidden="true"></span>`;
+    }
+
+    function renderCountryFlagBadge(flagKey, size = 20, title = '') {
+      const svg = COUNTRY_FLAGS_SVG[flagKey];
+      if (!svg) return renderBlankMarketBadge(size);
+      const t = title ? ` title="${escapeAlertHtml(title)}"` : '';
+      return `<span class="crypto-icon-badge" style="width:${size}px;height:${size}px;background:transparent;overflow:hidden;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;"${t}>${svg}</span>`;
+    }
+
+    function renderDualCurrencyFlagBadge(baseCur, quoteCur, size = 20, title = '') {
+      const f1 = COUNTRY_FLAGS_SVG[CURRENCY_FLAG_MAP[baseCur]];
+      const f2 = COUNTRY_FLAGS_SVG[CURRENCY_FLAG_MAP[quoteCur]];
+      if (!f1 && !f2) return renderBlankMarketBadge(size);
+      if (f1 && !f2) return renderCountryFlagBadge(CURRENCY_FLAG_MAP[baseCur], size, title);
+      if (!f1 && f2) return renderCountryFlagBadge(CURRENCY_FLAG_MAP[quoteCur], size, title);
+      const sub = Math.max(12, Math.round(size * 0.68));
+      const t = title ? ` title="${escapeAlertHtml(title)}"` : '';
+      return `<span class="fx-dual-flag" style="width:${size}px;height:${size}px;"${t}><span class="fx-flag-back" style="width:${sub}px;height:${sub}px;">${f1}</span><span class="fx-flag-front" style="width:${sub}px;height:${sub}px;">${f2}</span></span>`;
+    }
+
+    function renderBrandImageBadge(candidates, altText = '', size = 20, isSiteLogo = false) {
+      if (!candidates || candidates.length === 0) return renderBlankMarketBadge(size);
+      const primary = candidates[0];
+      const rest = candidates.slice(1).join('|');
+      const cls = isSiteLogo ? 'crypto-icon-badge brand-logo-badge is-site-logo' : 'crypto-icon-badge brand-logo-badge';
+      const bg = isSiteLogo ? '#ffffff' : '#12151e';
+      const pad = isSiteLogo ? 'padding:2px;' : '';
+      return `<span class="${cls}" style="width:${size}px;height:${size}px;background:${bg};${pad}position:relative;overflow:hidden;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">
+                <img src="${primary}" alt="${escapeAlertHtml(altText)}" loading="lazy" class="market-brand-img"
+                     data-fallbacks="${escapeAlertHtml(rest)}"
+                     onload="window.__checkMarketLogo&&window.__checkMarketLogo(this);"
+                     onerror="window.__nextMarketLogo?window.__nextMarketLogo(this):(this.style.display='none');"
+                     style="width:100%;height:100%;border-radius:50%;object-fit:contain;display:block;" />
+              </span>`;
+    }
+
+    function renderMarketIconHtml(symbol, size = 20, _fallbackText = '', _fallbackBg = '#12151e') {
+      if (!symbol) return renderBlankMarketBadge(size);
       const meta = (typeof getMarketMeta === 'function') ? getMarketMeta(symbol) : null;
       const disp = (meta && meta.display) ? meta.display : (symbol || '');
-      const iconTxt = fallbackText || (meta && meta.icon) || disp.replace(/[^A-Z0-9]/gi, '').slice(0, 3) || 'M';
-      const iconBg = fallbackBg || (meta && meta.color) || '#2962ff';
-      const iconColor = (iconBg === '#eab308' || iconBg === '#f3ba2f' || iconBg === '#14f195') ? '#000' : '#fff';
-      const fs = iconTxt.length > 2 ? '8px' : (iconTxt.length > 1 ? '9px' : '10px');
-
       const u = String(symbol || '').toUpperCase().trim();
 
-      // 1. Major Benchmark & Global Indices (Crisp SVG flags / badges)
-      if (u.startsWith('^') || u === '000001.SS' || u === '399001.SZ' || u.startsWith('NIFTY') || u === 'FTSEMIB.MI') {
-        if (typeof COUNTRY_FLAGS_SVG !== 'undefined') {
-          if (u === '^NSEI' || u === '^NSEBANK' || u === '^BSESN' || u === '^CNXFIN' || u === '^NSEMDCP50' || u === '^INDIAVIX' || u === '^CRSLDX' || u === '^CNX100' || u === '^CNX200' || u === '^CNXMETAL' || u === '^CNXREALTY' || u === '^CNXENERGY' || u === '^CNXPSUBANK' || u === '^CNXIT' || u === '^CNXAUTO' || u.startsWith('NIFTY')) {
-            return `<span class="crypto-icon-badge" style="width:${size}px;height:${size}px;background:transparent;overflow:hidden;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;" title="${u}">${COUNTRY_FLAGS_SVG.india}</span>`;
-          }
-          if (u === '^GSPC' || u === '^DJI' || u === '^IXIC' || u === '^NDX' || u === '^RUT' || u === '^VIX') {
-            return `<span class="crypto-icon-badge" style="width:${size}px;height:${size}px;background:transparent;overflow:hidden;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;" title="${u}">${COUNTRY_FLAGS_SVG.us}</span>`;
-          }
-          if (u === '^FTSE') {
-            return `<span class="crypto-icon-badge" style="width:${size}px;height:${size}px;background:transparent;overflow:hidden;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;" title="${u}">${COUNTRY_FLAGS_SVG.uk}</span>`;
-          }
-          if (u === '^GDAXI') {
-            return `<span class="crypto-icon-badge" style="width:${size}px;height:${size}px;background:transparent;overflow:hidden;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;" title="${u}">${COUNTRY_FLAGS_SVG.germany}</span>`;
-          }
-          if (u === '^FCHI') {
-            return `<span class="crypto-icon-badge" style="width:${size}px;height:${size}px;background:transparent;overflow:hidden;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;" title="${u}">${COUNTRY_FLAGS_SVG.france}</span>`;
-          }
-          if (u === '^STOXX50E' || u === 'FTSEMIB.MI') {
-            return `<span class="crypto-icon-badge" style="width:${size}px;height:${size}px;background:transparent;overflow:hidden;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;" title="${u}">${COUNTRY_FLAGS_SVG.europe || COUNTRY_FLAGS_SVG.germany}</span>`;
-          }
-          if (u === '^N225') {
-            return `<span class="crypto-icon-badge" style="width:${size}px;height:${size}px;background:transparent;overflow:hidden;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;" title="${u}">${COUNTRY_FLAGS_SVG.japan}</span>`;
-          }
-          if (u === '^HSI') {
-            return `<span class="crypto-icon-badge" style="width:${size}px;height:${size}px;background:transparent;overflow:hidden;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;" title="${u}">${COUNTRY_FLAGS_SVG.hongkong}</span>`;
-          }
-          if (u === '000001.SS' || u === '399001.SZ') {
-            return `<span class="crypto-icon-badge" style="width:${size}px;height:${size}px;background:transparent;overflow:hidden;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;" title="${u}">${COUNTRY_FLAGS_SVG.china || COUNTRY_FLAGS_SVG.hongkong}</span>`;
-          }
-          if (u === '^AXJO') {
-            return `<span class="crypto-icon-badge" style="width:${size}px;height:${size}px;background:transparent;overflow:hidden;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;" title="${u}">${COUNTRY_FLAGS_SVG.australia}</span>`;
-          }
-          if (u === '^KS11') {
-            return `<span class="crypto-icon-badge" style="width:${size}px;height:${size}px;background:transparent;overflow:hidden;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;" title="${u}">${COUNTRY_FLAGS_SVG.korea}</span>`;
-          }
-          if (u === '^GSPTSE') {
-            return `<span class="crypto-icon-badge" style="width:${size}px;height:${size}px;background:transparent;overflow:hidden;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;" title="${u}">${COUNTRY_FLAGS_SVG.canada}</span>`;
-          }
-          if (u === '^BVSP') {
-            return `<span class="crypto-icon-badge" style="width:${size}px;height:${size}px;background:transparent;overflow:hidden;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;" title="${u}">${COUNTRY_FLAGS_SVG.brazil || COUNTRY_FLAGS_SVG.us}</span>`;
-          }
+      // 1. Global Benchmark & Sector Indices (Country Flag SVGs)
+      const indexFlagMap = {
+        '^GSPC': 'us', '^DJI': 'us', '^IXIC': 'us', '^NDX': 'us', '^RUT': 'us', '^VIX': 'us', 'DX-Y.NYB': 'us',
+        '^FTSE': 'uk',
+        '^GDAXI': 'germany', '^MDAXI': 'germany', '^TECDAX': 'germany',
+        '^FCHI': 'france',
+        '^STOXX50E': 'europe',
+        'FTSEMIB.MI': 'italy',
+        '^IBEX': 'spain',
+        '^AEX': 'netherlands',
+        '^SSMI': 'switzerland',
+        '^N225': 'japan',
+        '^HSI': 'hongkong',
+        '000001.SS': 'china', '399001.SZ': 'china',
+        '^TWII': 'taiwan',
+        '^KS11': 'korea',
+        '^AXJO': 'australia',
+        '^NZ50': 'newzealand',
+        '^STI': 'singapore',
+        '^JKSE': 'indonesia',
+        '^GSPTSE': 'canada',
+        '^BVSP': 'brazil',
+        '^MXX': 'mexico',
+        '^TA125.TA': 'israel',
+        '^TASI.SR': 'saudi',
+        '^SET.BK': 'thailand',
+        '^DFMGI': 'uae', '^ADI': 'uae',
+        '^MERV': 'argentina',
+        'BSE-BANK.BO': 'india', '^NSMIDCP': 'india'
+      };
+      if (u.startsWith('^NSE') || u.startsWith('^BSESN') || u.startsWith('^CNX') || u === '^INDIAVIX' || u === '^CRSLDX' || u.startsWith('NIFTY')) {
+        return renderCountryFlagBadge('india', size, disp || u);
+      }
+      if (indexFlagMap[u]) {
+        return renderCountryFlagBadge(indexFlagMap[u], size, disp || u);
+      }
+
+      // 2. Index, FX, Bond & Volatility Futures
+      const futuresFlagMap = {
+        'ES=F': 'us', 'NQ=F': 'us', 'YM=F': 'us', 'RTY=F': 'us',
+        'MES=F': 'us', 'MNQ=F': 'us', 'MYM=F': 'us', 'M2K=F': 'us', 'VX=F': 'us',
+        'NKD=F': 'japan', '6J=F': 'japan',
+        'FDAX=F': 'germany', 'FGBL=F': 'germany',
+        'FESX=F': 'europe', '6E=F': 'europe',
+        '6B=F': 'uk', 'FLG=F': 'uk',
+        '6A=F': 'australia', '6C=F': 'canada', '6S=F': 'switzerland',
+        '^TNX': 'us', '^TYX': 'us', '^FVX': 'us', '^IRX': 'us',
+        'ZN=F': 'us', 'ZB=F': 'us', 'ZF=F': 'us', 'ZT=F': 'us'
+      };
+      if (futuresFlagMap[u]) {
+        return renderCountryFlagBadge(futuresFlagMap[u], size, disp || u);
+      }
+
+      // 3. Forex Pairs (Real Dual Overlapping Country Flags)
+      if (u.endsWith('=X') || /^[A-Z]{3}\/[A-Z]{3}$/.test(u)) {
+        const pair = u.replace('=X', '').replace('/', '');
+        if (pair.length === 6) {
+          return renderDualCurrencyFlagBadge(pair.slice(0, 3), pair.slice(3, 6), size, disp || pair);
         }
       }
 
-      // 2. Futures (E-Mini Indices, Bond Futures, Currency & Crypto Futures)
-      if (u === 'ES=F' || u === 'NQ=F' || u === 'YM=F' || u === 'RTY=F') {
-        if (typeof COUNTRY_FLAGS_SVG !== 'undefined' && COUNTRY_FLAGS_SVG.us) {
-          return `<span class="crypto-icon-badge" style="width:${size}px;height:${size}px;background:transparent;overflow:hidden;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;" title="${u}">${COUNTRY_FLAGS_SVG.us}</span>`;
-        }
-      }
-      if (u === 'NKD=F') {
-        if (typeof COUNTRY_FLAGS_SVG !== 'undefined' && COUNTRY_FLAGS_SVG.japan) {
-          return `<span class="crypto-icon-badge" style="width:${size}px;height:${size}px;background:transparent;overflow:hidden;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;" title="${u}">${COUNTRY_FLAGS_SVG.japan}</span>`;
-        }
-      }
-      if (u === '6E=F') {
-        return `<span class="crypto-icon-badge" style="width:${size}px;height:${size}px;background:#0284c7;color:#fff;font-size:11px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;" title="CME Euro FX">€</span>`;
-      }
-      if (u === 'BTC=F') {
-        return `<span class="crypto-icon-badge brand-logo-badge" style="width:${size}px;height:${size}px;background:#12151e;position:relative;overflow:hidden;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">
-                <img src="https://assets.coincap.io/assets/icons/btc@2x.png" alt="BTC" loading="lazy" class="market-brand-img"
-                     onerror="this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline-flex';"
-                     style="width:100%;height:100%;border-radius:50%;object-fit:contain;display:block;" />
-                <span class="crypto-icon-fallback" style="display:none;width:100%;height:100%;align-items:center;justify-content:center;font-size:10px;background:#f7931a;color:#fff;font-weight:800;">₿</span>
-              </span>`;
-      }
-
-      // 3. Sovereign Bonds & US Treasury Yields
-      if (u === '^TNX' || u === '^TYX' || u === '^FVX' || u === '^IRX' || u === 'ZN=F' || u === 'ZB=F' || u === 'ZF=F' || u === 'ZT=F') {
-        if (typeof COUNTRY_FLAGS_SVG !== 'undefined' && COUNTRY_FLAGS_SVG.us) {
-          return `<span class="crypto-icon-badge" style="width:${size}px;height:${size}px;background:transparent;overflow:hidden;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;" title="${u}">${COUNTRY_FLAGS_SVG.us}</span>`;
-        }
-      }
-
-      // 4. Forex Pairs (Direct Currency Badges)
-      if (u.endsWith('=X') || u === 'DX-Y.NYB') {
-        if (u === 'DX-Y.NYB') {
-          return `<span class="crypto-icon-badge" style="width:${size}px;height:${size}px;background:#15803d;color:#fff;font-size:9px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;" title="US Dollar Index">DXY</span>`;
-        }
-        const pair = u.replace('=X', '');
-        if (pair.startsWith('EUR')) return `<span class="crypto-icon-badge" style="width:${size}px;height:${size}px;background:#0284c7;color:#fff;font-size:11px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;">€</span>`;
-        if (pair.startsWith('GBP')) return `<span class="crypto-icon-badge" style="width:${size}px;height:${size}px;background:#012169;color:#fff;font-size:11px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;">£</span>`;
-        if (pair.startsWith('JPY')) return `<span class="crypto-icon-badge" style="width:${size}px;height:${size}px;background:#dc2626;color:#fff;font-size:11px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;">¥</span>`;
-        if (pair.startsWith('INR') || pair.endsWith('INR')) return `<span class="crypto-icon-badge" style="width:${size}px;height:${size}px;background:#089981;color:#fff;font-size:11px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;">₹</span>`;
-        if (pair.startsWith('AUD')) return `<span class="crypto-icon-badge" style="width:${size}px;height:${size}px;background:#d97706;color:#fff;font-size:9.5px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;">A$</span>`;
-        if (pair.startsWith('NZD')) return `<span class="crypto-icon-badge" style="width:${size}px;height:${size}px;background:#0891b2;color:#fff;font-size:9px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;">NZ$</span>`;
-        if (pair.startsWith('CAD') || pair.endsWith('CAD')) return `<span class="crypto-icon-badge" style="width:${size}px;height:${size}px;background:#b91c1c;color:#fff;font-size:9.5px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;">C$</span>`;
-        if (pair.startsWith('CHF') || pair.endsWith('CHF')) return `<span class="crypto-icon-badge" style="width:${size}px;height:${size}px;background:#dc2626;color:#fff;font-size:11px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;">₣</span>`;
-        if (pair.endsWith('SGD')) return `<span class="crypto-icon-badge" style="width:${size}px;height:${size}px;background:#e11d48;color:#fff;font-size:9px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;">S$</span>`;
-        if (pair.endsWith('ZAR')) return `<span class="crypto-icon-badge" style="width:${size}px;height:${size}px;background:#059669;color:#fff;font-size:11px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;">R</span>`;
-        if (pair.startsWith('USD')) return `<span class="crypto-icon-badge" style="width:${size}px;height:${size}px;background:#15803d;color:#fff;font-size:11px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;">$</span>`;
-      }
-
-      // 5. Commodities (Metals, Energy, Agriculture)
-      if (u === 'GC=F' || u === 'XAUUSD' || u === 'XAU/USD') {
-        return `<span class="crypto-icon-badge" style="width:${size}px;height:${size}px;background:#eab308;color:#000;font-size:9.5px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;" title="Gold">Au</span>`;
+      // 4. Physical Commodities (Crisp vector emblems for major metals & energy; clean blank otherwise)
+      if (u === 'GC=F' || u === 'XAUUSD' || u === 'XAU/USD' || u === 'MGC=F') {
+        return `<span class="crypto-icon-badge" style="width:${size}px;height:${size}px;background:transparent;overflow:hidden;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;" title="${escapeAlertHtml(disp)}">${COMMODITY_VECTOR_SVGS.gold}</span>`;
       }
       if (u === 'SI=F' || u === 'XAGUSD' || u === 'XAG/USD') {
-        return `<span class="crypto-icon-badge" style="width:${size}px;height:${size}px;background:#94a3b8;color:#000;font-size:9.5px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;" title="Silver">Ag</span>`;
-      }
-      if (u === 'PL=F') {
-        return `<span class="crypto-icon-badge" style="width:${size}px;height:${size}px;background:#cbd5e1;color:#000;font-size:9.5px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;" title="Platinum">Pt</span>`;
-      }
-      if (u === 'PA=F') {
-        return `<span class="crypto-icon-badge" style="width:${size}px;height:${size}px;background:#94a3b8;color:#000;font-size:9.5px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;" title="Palladium">Pd</span>`;
-      }
-      if (u === 'CL=F' || u === 'BZ=F') {
-        return `<span class="crypto-icon-badge" style="width:${size}px;height:${size}px;background:#1e293b;color:#f59e0b;font-size:11px;display:inline-flex;align-items:center;justify-content:center;" title="Crude Oil">🛢</span>`;
-      }
-      if (u === 'NG=F') {
-        return `<span class="crypto-icon-badge" style="width:${size}px;height:${size}px;background:#0f172a;color:#38bdf8;font-size:11px;display:inline-flex;align-items:center;justify-content:center;" title="Natural Gas">🔥</span>`;
-      }
-      if (u === 'HO=F') {
-        return `<span class="crypto-icon-badge" style="width:${size}px;height:${size}px;background:#1e293b;color:#f97316;font-size:11px;display:inline-flex;align-items:center;justify-content:center;" title="Heating Oil">♨️</span>`;
-      }
-      if (u === 'RB=F') {
-        return `<span class="crypto-icon-badge" style="width:${size}px;height:${size}px;background:#1e293b;color:#ef4444;font-size:11px;display:inline-flex;align-items:center;justify-content:center;" title="Gasoline">⛽</span>`;
+        return `<span class="crypto-icon-badge" style="width:${size}px;height:${size}px;background:transparent;overflow:hidden;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;" title="${escapeAlertHtml(disp)}">${COMMODITY_VECTOR_SVGS.silver}</span>`;
       }
       if (u === 'HG=F') {
-        return `<span class="crypto-icon-badge" style="width:${size}px;height:${size}px;background:#b45309;color:#fff;font-size:9.5px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;" title="Copper">Cu</span>`;
+        return `<span class="crypto-icon-badge" style="width:${size}px;height:${size}px;background:transparent;overflow:hidden;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;" title="${escapeAlertHtml(disp)}">${COMMODITY_VECTOR_SVGS.copper}</span>`;
       }
-      if (u === 'ALI=F') {
-        return `<span class="crypto-icon-badge" style="width:${size}px;height:${size}px;background:#64748b;color:#fff;font-size:9.5px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;" title="Aluminum">Al</span>`;
+      if (u === 'CL=F' || u === 'BZ=F' || u === 'MCL=F' || u === 'B0=F' || u === 'HO=F' || u === 'RB=F') {
+        return `<span class="crypto-icon-badge" style="width:${size}px;height:${size}px;background:transparent;overflow:hidden;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;" title="${escapeAlertHtml(disp)}">${COMMODITY_VECTOR_SVGS.oil}</span>`;
       }
-      if (u === 'ZC=F') {
-        return `<span class="crypto-icon-badge" style="width:${size}px;height:${size}px;background:#1e293b;color:#eab308;font-size:11px;display:inline-flex;align-items:center;justify-content:center;" title="Corn">🌽</span>`;
-      }
-      if (u === 'ZW=F') {
-        return `<span class="crypto-icon-badge" style="width:${size}px;height:${size}px;background:#1e293b;color:#f59e0b;font-size:11px;display:inline-flex;align-items:center;justify-content:center;" title="Wheat">🌾</span>`;
-      }
-      if (u === 'ZS=F') {
-        return `<span class="crypto-icon-badge" style="width:${size}px;height:${size}px;background:#1e293b;color:#22c55e;font-size:11px;display:inline-flex;align-items:center;justify-content:center;" title="Soybeans">🌱</span>`;
-      }
-      if (u === 'KC=F') {
-        return `<span class="crypto-icon-badge" style="width:${size}px;height:${size}px;background:#1e293b;color:#d97706;font-size:11px;display:inline-flex;align-items:center;justify-content:center;" title="Coffee">☕</span>`;
-      }
-      if (u === 'SB=F') {
-        return `<span class="crypto-icon-badge" style="width:${size}px;height:${size}px;background:#1e293b;color:#ec4899;font-size:11px;display:inline-flex;align-items:center;justify-content:center;" title="Sugar">🍬</span>`;
-      }
-      if (u === 'CC=F') {
-        return `<span class="crypto-icon-badge" style="width:${size}px;height:${size}px;background:#1e293b;color:#b45309;font-size:11px;display:inline-flex;align-items:center;justify-content:center;" title="Cocoa">🍫</span>`;
-      }
-      if (u === 'CT=F') {
-        return `<span class="crypto-icon-badge" style="width:${size}px;height:${size}px;background:#1e293b;color:#f8fafc;font-size:11px;display:inline-flex;align-items:center;justify-content:center;" title="Cotton">☁️</span>`;
+      if (u === 'NG=F') {
+        return `<span class="crypto-icon-badge" style="width:${size}px;height:${size}px;background:transparent;overflow:hidden;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;" title="${escapeAlertHtml(disp)}">${COMMODITY_VECTOR_SVGS.gas}</span>`;
       }
 
-      // 6. Real Company & Crypto Logo via CDN with graceful fallback
-      const logoUrl = getMarketLogoUrl(symbol);
-      if (logoUrl) {
-        return `<span class="crypto-icon-badge brand-logo-badge" style="width:${size}px;height:${size}px;background:#12151e;position:relative;overflow:hidden;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">
-                <img src="${logoUrl}" alt="${escapeAlertHtml(disp)}" loading="lazy" class="market-brand-img"
-                     onerror="if(window.__markFailedLogoUrl)window.__markFailedLogoUrl(this.src);this.style.display='none';if(this.nextElementSibling)this.nextElementSibling.style.display='inline-flex';"
-                     style="width:100%;height:100%;border-radius:50%;object-fit:contain;display:block;" />
-                <span class="crypto-icon-fallback" style="display:none;width:100%;height:100%;align-items:center;justify-content:center;font-size:${fs};background:${iconBg};color:${iconColor};font-weight:800;">${escapeAlertHtml(iconTxt)}</span>
-              </span>`;
+      // 5. Real Crypto / Company / ETF Brand Logos (multi-CDN, blank if missing/failed — zero fake text)
+      const candidates = getMarketLogoCandidates(symbol);
+      if (candidates.length > 0) {
+        const isSiteLogo = !candidates[0].includes('coincap.io') && !candidates[0].includes('tradingview.com/crypto');
+        return renderBrandImageBadge(candidates, disp, size, isSiteLogo);
       }
 
-      // 7. Fallback letter badge
-      return `<span class="crypto-icon-badge" style="width:${size}px;height:${size}px;background:${iconBg};font-size:${fs};color:${iconColor};display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;">${escapeAlertHtml(iconTxt)}</span>`;
+      // 6. Clean blank placeholder when no real logo/icon exists
+      return renderBlankMarketBadge(size);
+    }
+
+    const BROKER_DOMAIN_MAP = {
+      binance: 'binance.com', bybit: 'bybit.com', okx: 'okx.com', delta: 'delta.exchange',
+      coinbase: 'coinbase.com', coindcx: 'coindcx.com', bitget: 'bitget.com', kucoin: 'kucoin.com',
+      exness: 'exness.com', icmarkets: 'icmarkets.com', xm: 'xm.com', oanda: 'oanda.com',
+      pepperstone: 'pepperstone.com', fpmarkets: 'fpmarkets.com', fxcm: 'fxcm.com', ibkr: 'interactivebrokers.com',
+      zerodha: 'zerodha.com', dhan: 'dhan.co', upstox: 'upstox.com', angelone: 'angelone.in',
+      groww: 'groww.in', fyers: 'fyers.in', aliceblue: 'aliceblueonline.com', kotakneo: 'kotakneo.com'
+    };
+
+    function renderBrokerIconHtml(broker, size = 22) {
+      const id = broker && broker.id ? String(broker.id).toLowerCase() : '';
+      const domain = BROKER_DOMAIN_MAP[id];
+      if (!domain) return renderBlankMarketBadge(size);
+      const urls = [
+        `https://www.google.com/s2/favicons?domain=${domain}&sz=64`,
+        `https://icons.duckduckgo.com/ip3/${domain}.ico`
+      ].filter(u => !window.__failedLogoUrls || !window.__failedLogoUrls.has(u));
+      return renderBrandImageBadge(urls, (broker && broker.name) || id, size, true);
     }
 
     function formatDisplaySymbol(sym) {

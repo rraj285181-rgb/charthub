@@ -989,7 +989,7 @@
         const fs = iconTxt.length > 2 ? '8px' : (iconTxt.length > 1 ? '9px' : '11px');
         row.innerHTML = `
           <div class="home-sr-left">
-            ${(typeof renderMarketIconHtml === 'function') ? renderMarketIconHtml(item.symbol, 22, iconTxt, item.color || '#2962ff') : `<span class="crypto-icon-badge" style="width:22px;height:22px;background:${item.color || '#2962ff'};font-size:${fs};">${escapeAlertHtml(iconTxt)}</span>`}
+            ${(typeof renderMarketIconHtml === 'function') ? renderMarketIconHtml(item.symbol, 22) : `<span class="crypto-icon-badge is-blank-icon" style="width:22px;height:22px;"></span>`}
             <div style="min-width:0;">
               <div class="home-sr-sym">${escapeAlertHtml(item.display)}</div>
               <div class="home-sr-name">${escapeAlertHtml(item.name)}</div>
@@ -1279,7 +1279,7 @@
           row.className = 'mover-row';
           row.innerHTML = `
             <div class="mover-left">
-              ${(typeof renderMarketIconHtml === 'function') ? renderMarketIconHtml(item.sym, 26, iconTxt, iconBg) : `<span class="tv-sym-avatar" style="background:${iconBg};font-size:${fs};">${escapeAlertHtml(iconTxt)}</span>`}
+              ${(typeof renderMarketIconHtml === 'function') ? renderMarketIconHtml(item.sym, 26) : `<span class="crypto-icon-badge is-blank-icon" style="width:26px;height:26px;"></span>`}
               <div class="tv-row-info">
                 <div class="tv-row-name-line"><span class="mover-sym">${escapeAlertHtml(fullName)}</span></div>
                 <span class="tv-ticker-pill">${escapeAlertHtml(disp === fullName ? rawTicker : disp)}</span>

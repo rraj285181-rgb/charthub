@@ -232,6 +232,8 @@
       syncProFeatureLocks();
       updateToolsLiveStats();
       updateCompareTopbarBadge();
+      if (typeof window.refreshAlertCapabilities === 'function') window.refreshAlertCapabilities();
+      if (typeof window.refreshServerAlerts === 'function') window.refreshServerAlerts();
     }
 
     async function handleGoogleCredentialResponse(response) {
