@@ -1,0 +1,117 @@
+[
+  {
+    "id": "srv_5d05e75440e6",
+    "symbol": "NIFTY 50",
+    "exchange": "auto",
+    "condition": "crossing",
+    "target": 25687.55078125,
+    "frequency": "once",
+    "message": "",
+    "active": true,
+    "triggerCount": 0,
+    "lastTriggeredAt": null,
+    "createdAt": "2026-12-18T01:42:29.727Z",
+    "expiresAt": null,
+    "channels": {
+      "emailTo": "",
+      "telegramChatId": "",
+      "telegramBotToken": "",
+      "useManagedTelegram": false,
+      "discordWebhookUrl": "",
+      "useManagedDiscord": true,
+      "customWebhookUrl": ""
+    }
+  },
+  {
+    "id": "srv_63a14aa59a09",
+    "symbol": "NIFTY 50",
+    "exchange": "auto",
+    "condition": "crossing",
+    "target": 25662.55078125,
+    "frequency": "once",
+    "message": "",
+    "active": true,
+    "triggerCount": 0,
+    "lastTriggeredAt": null,
+    "createdAt": "2026-12-18T01:41:37.898Z",
+    "expiresAt": null,
+    "channels": {
+      "emailTo": "",
+      "telegramChatId": "",
+      "telegramBotToken": "",
+      "useManagedTelegram": false,
+      "discordWebhookUrl": "",
+      "useManagedDiscord": true,
+      "customWebhookUrl": ""
+    }
+  },
+  {
+    "id": "srv_3f7eac9ea26e",
+    "symbol": "NIFTY 50",
+    "exchange": "auto",
+    "condition": "crossing",
+    "target": 25715.55078125,
+    "frequency": "once",
+    "message": "",
+    "active": true,
+    "triggerCount": 0,
+    "lastTriggeredAt": null,
+    "createdAt": "2026-12-18T01:40:24.617Z",
+    "expiresAt": null,
+    "channels": {
+      "emailTo": "",
+      "telegramChatId": "",
+      "telegramBotToken": "",
+      "useManagedTelegram": false,
+      "discordWebhookUrl": "",
+      "useManagedDiscord": true,
+      "customWebhookUrl": ""
+    }
+  },
+  {
+    "id": "srv_548aa7d0a6c5",
+    "symbol": "NIFTY 50",
+    "exchange": "auto",
+    "condition": "crossing",
+    "target": 25662.55078125,
+    "frequency": "once",
+    "message": "",
+    "active": true,
+    "triggerCount": 0,
+    "lastTriggeredAt": null,
+    "createdAt": "2026-12-18T01:40:06.091Z",
+    "expiresAt": null,
+    "channels": {
+      "emailTo": "",
+      "telegramChatId": "",
+      "telegramBotToken": "",
+      "useManagedTelegram": false,
+      "discordWebhookUrl": "",
+      "useManagedDiscord": true,
+      "customWebhookUrl": ""
+    }
+  },
+  {
+    "id": "srv_e5ee0d8206bd",
+    "symbol": "NIFTY 50",
+    "exchange": "auto",
+    "condition": "crossing",
+    "target": 25662.55078125,
+    "frequency": "once",
+    "message": "",
+    "active": true,
+    "triggerCount": 0,
+    "lastTriggeredAt": null,
+    "createdAt": "2026-12-18T01:39:55.134Z",
+    "expiresAt": null,
+    "channels": {
+      "emailTo": "",
+      "telegramChatId": "",
+      "telegramBotToken": "",
+      "useManagedTelegram": false,
+      "discordWebhookUrl": "",
+      "useManagedDiscord": true,
+      "customWebhookUrl": ""
+    }
+  }
+]
