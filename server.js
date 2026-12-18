@@ -2533,19 +2533,37 @@ const server = http.createServer((req, res) => {
   }
 
   if (pathname === '/api/alerts/capabilities' && req.method === 'GET') {
-    getManagedTelegramBotInfo().then((tgInfo) => {
+    Promise.all([getManagedTelegramBotInfo(), resolveAlertOwner(req)]).then(([tgInfo, owner]) => {
       loadLocalEnv();
+      const hasTgBot = Boolean(tgInfo && tgInfo.token);
+      const userCh = getUserAlertChannel(owner.ownerUid);
+      const hasUserTg = Boolean(userCh.telegramChatId);
+      const hasUserDc = Boolean(userCh.discordWebhookUrl || userCh.discordUserId);
+      const hasDcOAuth = Boolean(
+        String(process.env.DISCORD_CLIENT_ID || '').trim() &&
+        String(process.env.DISCORD_CLIENT_SECRET || '').trim() &&
+        String(process.env.DISCORD_BOT_TOKEN || '').trim()
+      );
       res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
       res.end(JSON.stringify({
         ok: true,
+        ownerUid: owner.ownerUid,
+        isAuthenticated: owner.isAuthenticated,
         emailConfigured: Boolean(String(process.env.RESEND_API_KEY || '').trim()),
-        telegramBotConfigured: Boolean(tgInfo && tgInfo.token),
+        emailReady: Boolean(owner.isAuthenticated && owner.email),
+        telegramBotConfigured: hasTgBot,
+        telegramPaired: hasUserTg,
+        telegramLabel: hasUserTg ? String(userCh.telegramLabel || 'Telegram') : '',
+        telegramConfigured: Boolean(hasTgBot && hasUserTg),
         telegramBotUsername: (tgInfo && tgInfo.username) || '',
-        discordConfigured: Boolean(String(process.env.DISCORD_WEBHOOK_URL || '').trim())
+        discordPaired: hasUserDc,
+        discordLabel: hasUserDc ? String(userCh.discordLabel || 'Discord') : '',
+        discordOAuthConfigured: hasDcOAuth,
+        discordConfigured: hasUserDc
       }));
     }).catch((err) => {
       res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
-      res.end(JSON.stringify({ ok: true, emailConfigured: false, telegramBotConfigured: false, telegramBotUsername: '', discordConfigured: false, note: err.message }));
+      res.end(JSON.stringify({ ok: true, ownerUid: '', isAuthenticated: false, emailConfigured: false, emailReady: false, telegramBotConfigured: false, telegramPaired: false, telegramLabel: '', telegramConfigured: false, telegramBotUsername: '', discordPaired: false, discordLabel: '', discordOAuthConfigured: false, discordConfigured: false, note: err.message }));
     });
     return;
   }
@@ -2575,7 +2593,7 @@ const server = http.createServer((req, res) => {
       res.end(JSON.stringify({ ok: false, error: 'Missing pairing code' }));
       return;
     }
-    getManagedTelegramBotInfo().then(async (tgInfo) => {
+    Promise.all([getManagedTelegramBotInfo(), resolveAlertOwner(req)]).then(async ([tgInfo, owner]) => {
       if (!tgInfo || !tgInfo.token) throw new Error('TELEGRAM_BOT_TOKEN not configured on server');
       const cleanToken = tgInfo.token.replace(/[^0-9A-Za-z:_-]/g, '');
       const upd = await fetchHttpsJson(`https://api.telegram.org/bot${cleanToken}/getUpdates?limit=30`);
@@ -2595,9 +2613,12 @@ const server = http.createServer((req, res) => {
         return;
       }
       const chatId = String(matched.chat.id);
-      const label = matched.chat.username ? ('@' + matched.chat.username) : (matched.chat.first_name || chatId);
+      const label = matched.chat.username ? ('@' + matched.chat.username) : (matched.chat.first_name || 'Telegram');
+      if (owner.ownerUid) {
+        setUserAlertChannel(owner.ownerUid, { telegramChatId: chatId, telegramLabel: label });
+      }
       res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
-      res.end(JSON.stringify({ ok: true, connected: true, chatId, label }));
+      res.end(JSON.stringify({ ok: true, connected: true, label }));
     }).catch((err) => {
       res.writeHead(400, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ ok: false, error: err.message }));
@@ -2605,31 +2626,14 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  if (pathname === '/api/alerts/telegram/detect' && req.method === 'POST') {
+  if (pathname === '/api/alerts/telegram/disconnect' && req.method === 'POST') {
     readJsonBody(req).then(async (body) => {
-      loadLocalEnv();
-      const userSuppliedToken = String(body.telegramBotToken || '').trim();
-      if (!userSuppliedToken && !isLoopbackRequest(req)) {
-        const tok = String(req.headers['x-auth-token'] || '').trim();
-        const sess = tok ? await dbGetSessionUser(tok).catch(() => null) : null;
-        if (!sess || !sess.user) throw new Error('Provide your own Bot Token or sign in to use managed Telegram');
+      const owner = await resolveAlertOwner(req, body);
+      if (owner.ownerUid) {
+        setUserAlertChannel(owner.ownerUid, { telegramChatId: '', telegramLabel: '' });
       }
-      const rawToken = userSuppliedToken || String(process.env.TELEGRAM_BOT_TOKEN || '').trim();
-      if (!rawToken) throw new Error('Paste a Telegram Bot Token first (or set TELEGRAM_BOT_TOKEN in .env)');
-      const cleanToken = rawToken.replace(/[^0-9A-Za-z:_-]/g, '');
-      const upd = await fetchHttpsJson(`https://api.telegram.org/bot${cleanToken}/getUpdates?limit=20`);
-      const list = Array.isArray(upd && upd.result) ? upd.result : [];
-      for (let i = list.length - 1; i >= 0; i--) {
-        const msg = list[i]?.message || list[i]?.my_chat_member || list[i]?.channel_post;
-        const chat = msg && msg.chat;
-        if (chat && chat.id) {
-          const label = chat.username ? ('@' + chat.username) : (chat.title || chat.first_name || String(chat.id));
-          res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
-          res.end(JSON.stringify({ ok: true, chatId: String(chat.id), label }));
-          return;
-        }
-      }
-      throw new Error('No recent message found — open your bot in Telegram and tap Start first!');
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: true }));
     }).catch((err) => {
       res.writeHead(400, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ ok: false, error: err.message }));
@@ -2637,32 +2641,143 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  if (pathname === '/api/alerts/email' && req.method === 'POST') {
-    const rl = checkRateLimit('alerts:' + getClientIp(req), 12, 60000);
-    if (!rl.allowed) {
-      res.writeHead(429, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ ok: false, error: `Rate limit reached. Retry in ${rl.retryAfterSec}s.` }));
-      return;
-    }
-    readJsonBody(req).then(async (body) => {
-      if (!isLoopbackRequest(req)) {
-        const tok = String(body.token || req.headers['x-auth-token'] || '').trim();
-        const sess = tok ? await dbGetSessionUser(tok).catch(() => null) : null;
-        if (!sess || !sess.user) {
-          throw new Error('Sign in required to send managed email alerts');
+  if (pathname === '/api/alerts/discord/pair' && req.method === 'GET') {
+    loadLocalEnv();
+    resolveAlertOwner(req).then((owner) => {
+      const clientId = String(process.env.DISCORD_CLIENT_ID || '').trim();
+      const clientSecret = String(process.env.DISCORD_CLIENT_SECRET || '').trim();
+      const botToken = String(process.env.DISCORD_BOT_TOKEN || '').trim();
+      if (clientId && clientSecret && botToken) {
+        const effectiveOwner = owner.ownerUid || (isLoopbackRequest(req) ? 'loopback:default' : '');
+        if (!effectiveOwner) throw new Error('Sign in or enable cookies/storage to pair Discord');
+        const proto = req.headers['x-forwarded-proto'] ? String(req.headers['x-forwarded-proto']).split(',')[0].trim() : 'http';
+        const host = String(req.headers.host || 'localhost:3000').trim();
+        const redirectUri = `${proto}://${host}/api/alerts/discord/callback`;
+        const state = crypto.randomBytes(16).toString('hex');
+        global.__pendingDiscordOAuth = global.__pendingDiscordOAuth || new Map();
+        if (global.__pendingDiscordOAuth.size > 300) {
+          const oldest = global.__pendingDiscordOAuth.keys().next().value;
+          if (oldest) global.__pendingDiscordOAuth.delete(oldest);
         }
+        global.__pendingDiscordOAuth.set(state, { ownerUid: effectiveOwner, redirectUri, ts: Date.now() });
+        const authUrl = `https://discord.com/oauth2/authorize?client_id=${encodeURIComponent(clientId)}&response_type=code&redirect_uri=${encodeURIComponent(redirectUri)}&scope=identify&state=${encodeURIComponent(state)}`;
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
+        res.end(JSON.stringify({ ok: true, mode: 'oauth', authUrl }));
+        return;
       }
-      const toEmail = String(body.to || '').trim();
-      const title = String(body.title || 'ChartPhisher Price Alert').trim().slice(0, 120);
-      const message = String(body.message || 'Alert triggered').trim().slice(0, 600);
-      if (!toEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(toEmail)) {
-        throw new Error('Valid recipient email address is required');
-      }
-      await sendAlertEmailViaResend(toEmail, title, message);
       res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
-      res.end(JSON.stringify({ ok: true, sent: ['email'] }));
+      res.end(JSON.stringify({ ok: true, mode: 'webhook' }));
     }).catch((err) => {
-      res.writeHead(err.statusCode || 400, { 'Content-Type': 'application/json' });
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: false, error: err.message }));
+    });
+    return;
+  }
+
+  if (pathname === '/api/alerts/discord/callback' && req.method === 'GET') {
+    loadLocalEnv();
+    const code = String((parsedUrl.query && parsedUrl.query.code) || '').trim();
+    const state = String((parsedUrl.query && parsedUrl.query.state) || '').trim();
+    const pendingMap = global.__pendingDiscordOAuth;
+    const entry = (pendingMap && state) ? pendingMap.get(state) : null;
+    if (pendingMap && state) pendingMap.delete(state);
+    (async () => {
+      if (!code || !entry || (Date.now() - entry.ts) > 10 * 60 * 1000) {
+        throw new Error('Discord pairing session expired — try again');
+      }
+      const clientId = String(process.env.DISCORD_CLIENT_ID || '').trim();
+      const clientSecret = String(process.env.DISCORD_CLIENT_SECRET || '').trim();
+      const formBody = new URLSearchParams({
+        client_id: clientId,
+        client_secret: clientSecret,
+        grant_type: 'authorization_code',
+        code,
+        redirect_uri: entry.redirectUri
+      }).toString();
+      const tokResp = await new Promise((resolve, reject) => {
+        const rq = https.request('https://discord.com/api/v10/oauth2/token', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Content-Length': Buffer.byteLength(formBody) },
+          timeout: 6000
+        }, (rs) => {
+          let raw = '';
+          rs.on('data', c => raw += c);
+          rs.on('end', () => {
+            try {
+              const j = JSON.parse(raw || '{}');
+              if (rs.statusCode >= 200 && rs.statusCode < 300 && j.access_token) resolve(j);
+              else reject(new Error(j.error_description || j.message || 'Discord token error'));
+            } catch { reject(new Error('Invalid Discord token response')); }
+          });
+        });
+        rq.on('timeout', () => rq.destroy(new Error('Discord OAuth timeout')));
+        rq.on('error', reject);
+        rq.write(formBody);
+        rq.end();
+      });
+      const meResp = await new Promise((resolve, reject) => {
+        const rq = https.request('https://discord.com/api/v10/users/@me', {
+          method: 'GET',
+          headers: { Authorization: `Bearer ${tokResp.access_token}` },
+          timeout: 6000
+        }, (rs) => {
+          let raw = '';
+          rs.on('data', c => raw += c);
+          rs.on('end', () => {
+            try {
+              const j = JSON.parse(raw || '{}');
+              if (rs.statusCode >= 200 && rs.statusCode < 300 && j.id) resolve(j);
+              else reject(new Error('Failed to fetch Discord user profile'));
+            } catch { reject(new Error('Invalid Discord user response')); }
+          });
+        });
+        rq.on('timeout', () => rq.destroy(new Error('Discord profile timeout')));
+        rq.on('error', reject);
+        rq.end();
+      });
+      const label = '@' + String(meResp.username || meResp.global_name || meResp.id);
+      setUserAlertChannel(entry.ownerUid, { discordUserId: String(meResp.id), discordLabel: label, discordWebhookUrl: '' });
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end(`<!doctype html><html><body style="background:#060709;color:#f8fafc;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;"><div style="text-align:center;"><h3>✓ Discord Paired (${label.replace(/[<>&"]/g, '')})</h3><p style="color:#94a3b8;font-size:13px;">You can close this window.</p></div><script>try{if(window.opener){window.opener.postMessage({type:'cp_discord_paired',label:${JSON.stringify(label)}},window.location.origin);}setTimeout(()=>window.close(),400);}catch(e){}</script></body></html>`);
+    })().catch((err) => {
+      res.writeHead(400, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end(`<!doctype html><html><body style="background:#060709;color:#f87171;font-family:sans-serif;padding:24px;"><h3>Discord Pairing Failed</h3><p>${String(err.message || '').replace(/[<>&"]/g, '')}</p></body></html>`);
+    });
+    return;
+  }
+
+  if (pathname === '/api/alerts/discord/pair-webhook' && req.method === 'POST') {
+    readJsonBody(req).then(async (body) => {
+      const owner = await resolveAlertOwner(req, body);
+      const effectiveOwner = owner.ownerUid || (isLoopbackRequest(req) ? 'loopback:default' : '');
+      if (!effectiveOwner) throw new Error('Sign in or enable browser storage first');
+      const webhookUrl = String((body && body.webhookUrl) || '').trim();
+      const valid = /^https:\/\/(discord\.com|discordapp\.com)\/api\/webhooks\/\d{15,24}\/[A-Za-z0-9_-]{20,}$/i.test(webhookUrl);
+      if (!valid) {
+        throw new Error('Paste a valid Discord Webhook URL (https://discord.com/api/webhooks/...)');
+      }
+      const label = 'Channel Paired';
+      setUserAlertChannel(effectiveOwner, { discordWebhookUrl: webhookUrl, discordLabel: label, discordUserId: '' });
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: true, connected: true, label }));
+    }).catch((err) => {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: false, error: err.message }));
+    });
+    return;
+  }
+
+  if (pathname === '/api/alerts/discord/disconnect' && req.method === 'POST') {
+    readJsonBody(req).then(async (body) => {
+      const owner = await resolveAlertOwner(req, body);
+      const effectiveOwner = owner.ownerUid || (isLoopbackRequest(req) ? 'loopback:default' : '');
+      if (effectiveOwner) {
+        setUserAlertChannel(effectiveOwner, { discordWebhookUrl: '', discordUserId: '', discordLabel: '' });
+      }
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ ok: true }));
+    }).catch((err) => {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ ok: false, error: err.message }));
     });
     return;
@@ -2692,11 +2807,17 @@ const server = http.createServer((req, res) => {
     return;
   }
 
-  // API: 24/7 Server-Side Alert Rules CRUD & Cron Tick
+  // API: 24/7 Server-Side Alert Rules CRUD & Cron Tick (strictly isolated per ownerUid)
   if (pathname === '/api/alerts/rules') {
     if (req.method === 'GET') {
-      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
-      res.end(JSON.stringify({ ok: true, rules: alertsWorker.listRules() }));
+      resolveAlertOwner(req).then((owner) => {
+        const rules = owner.ownerUid ? alertsWorker.listRules(owner.ownerUid) : [];
+        res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
+        res.end(JSON.stringify({ ok: true, ownerUid: owner.ownerUid, rules }));
+      }).catch((err) => {
+        res.writeHead(400, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: false, error: err.message }));
+      });
       return;
     }
     if (req.method === 'POST') {
@@ -2706,12 +2827,30 @@ const server = http.createServer((req, res) => {
         res.end(JSON.stringify({ ok: false, error: `Rate limit reached. Retry in ${rl.retryAfterSec}s.` }));
         return;
       }
-      readJsonBody(req).then((body) => {
-        const rule = alertsWorker.upsertRule(body);
+      readJsonBody(req).then(async (body) => {
+        loadLocalEnv();
+        const owner = await resolveAlertOwner(req, body);
+        if (!owner.ownerUid && !isLoopbackRequest(req)) {
+          throw new Error('Sign in or send x-client-id to create 24/7 server alert rules');
+        }
+        const effectiveOwner = owner.ownerUid || 'loopback:default';
+        const userCh = getUserAlertChannel(effectiveOwner);
+        const inCh = (body && body.channels && typeof body.channels === 'object') ? { ...body.channels } : {};
+        if (inCh.useManagedEmail) {
+          inCh.emailTo = (owner.isAuthenticated && owner.email) ? owner.email : '';
+        }
+        if (inCh.useManagedTelegram) {
+          inCh.telegramChatId = userCh.telegramChatId || '';
+        }
+        if (inCh.useManagedDiscord) {
+          inCh.discordWebhookUrl = userCh.discordWebhookUrl || '';
+          inCh.discordUserId = userCh.discordUserId || '';
+        }
+        const rule = alertsWorker.upsertRule({ ...body, channels: inCh }, effectiveOwner);
         res.writeHead(200, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ ok: true, rule: { ...rule, channels: undefined } }));
       }).catch((err) => {
-        res.writeHead(400, { 'Content-Type': 'application/json' });
+        res.writeHead(err.statusCode || 400, { 'Content-Type': 'application/json' });
         res.end(JSON.stringify({ ok: false, error: err.message }));
       });
       return;
@@ -2723,9 +2862,15 @@ const server = http.createServer((req, res) => {
         res.end(JSON.stringify({ ok: false, error: `Rate limit reached. Retry in ${rl.retryAfterSec}s.` }));
         return;
       }
-      const deleted = alertsWorker.deleteRule(parsedUrl.query.id || '');
-      res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ ok: true, deleted }));
+      resolveAlertOwner(req).then((owner) => {
+        const effectiveOwner = owner.ownerUid || (isLoopbackRequest(req) ? 'loopback:default' : '');
+        const deleted = effectiveOwner ? alertsWorker.deleteRule(parsedUrl.query.id || '', effectiveOwner) : false;
+        res.writeHead(200, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: true, deleted }));
+      }).catch((err) => {
+        res.writeHead(400, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ ok: false, error: err.message }));
+      });
       return;
     }
   }
@@ -3048,15 +3193,12 @@ const server = http.createServer((req, res) => {
       return;
     }
     readJsonBody(req).then(async (body) => {
-      const usesManagedRelay = Boolean((body && (body.useManagedDiscord || body.useManagedTelegram || body.emailTo)));
-      if (usesManagedRelay && !isLoopbackRequest(req)) {
-        const tok = String((body && body.token) || req.headers['x-auth-token'] || '').trim();
-        const sess = tok ? await dbGetSessionUser(tok).catch(() => null) : null;
-        if (!sess || !sess.user) {
-          throw new Error('Sign in required to send managed server relay alerts');
-        }
+      const owner = await resolveAlertOwner(req, body);
+      const usesManagedRelay = Boolean((body && (body.useManagedDiscord || body.useManagedTelegram || body.useManagedEmail || body.emailTo)));
+      if (usesManagedRelay && !isLoopbackRequest(req) && !owner.isAuthenticated) {
+        throw new Error('Sign in required to send managed server relay alerts');
       }
-      const results = await dispatchAlertChannels(body);
+      const results = await dispatchAlertChannels(body, owner, isLoopbackRequest(req));
       res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache' });
       res.end(JSON.stringify(results));
     }).catch((err) => {
@@ -3372,12 +3514,133 @@ const server = http.createServer((req, res) => {
   }
 });
 
-async function dispatchAlertChannels(body = {}) {
+const USER_ALERT_CHANNELS_FILE = path.join(__dirname, 'data', 'alert_user_channels.json');
+function loadUserAlertChannels() {
+  try {
+    if (fs.existsSync(USER_ALERT_CHANNELS_FILE)) {
+      const parsed = JSON.parse(fs.readFileSync(USER_ALERT_CHANNELS_FILE, 'utf8'));
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) return parsed;
+    }
+  } catch { }
+  return global.__cpUserAlertChannelsMem || {};
+}
+function saveUserAlertChannels(map) {
+  global.__cpUserAlertChannelsMem = map;
+  try {
+    const dir = path.dirname(USER_ALERT_CHANNELS_FILE);
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+    const tmp = USER_ALERT_CHANNELS_FILE + '.tmp';
+    fs.writeFileSync(tmp, JSON.stringify(map, null, 2), 'utf8');
+    fs.renameSync(tmp, USER_ALERT_CHANNELS_FILE);
+  } catch { }
+}
+function getUserAlertChannel(ownerUid) {
+  if (!ownerUid) return {};
+  const map = loadUserAlertChannels();
+  return (map && map[ownerUid] && typeof map[ownerUid] === 'object') ? map[ownerUid] : {};
+}
+function setUserAlertChannel(ownerUid, patch = {}) {
+  if (!ownerUid) return {};
+  const map = loadUserAlertChannels();
+  const prev = (map[ownerUid] && typeof map[ownerUid] === 'object') ? map[ownerUid] : {};
+  map[ownerUid] = { ...prev, ...patch, updatedAt: new Date().toISOString() };
+  saveUserAlertChannels(map);
+  return map[ownerUid];
+}
+async function resolveAlertOwner(req, body = {}) {
+  const tok = String((body && body.token) || req.headers['x-auth-token'] || '').trim();
+  if (tok) {
+    const sess = await dbGetSessionUser(tok).catch(() => null);
+    if (sess && sess.uid && sess.user) {
+      return {
+        ownerUid: String(sess.uid).trim(),
+        isAuthenticated: true,
+        email: String(sess.user.email || '').trim(),
+        name: String(sess.user.name || '').trim()
+      };
+    }
+  }
+  const rawCid = String(req.headers['x-client-id'] || (body && body.clientId) || '').trim();
+  const cleanCid = /^[A-Za-z0-9_-]{8,64}$/.test(rawCid) ? rawCid : '';
+  return {
+    ownerUid: cleanCid ? ('anon:' + cleanCid) : '',
+    isAuthenticated: false,
+    email: '',
+    name: ''
+  };
+}
+
+async function sendDiscordBotDm(botToken, recipientId, content) {
+  const createBody = JSON.stringify({ recipient_id: String(recipientId) });
+  const dmCh = await new Promise((resolve, reject) => {
+    const rq = https.request('https://discord.com/api/v10/users/@me/channels', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bot ${botToken}`,
+        'Content-Length': Buffer.byteLength(createBody)
+      },
+      timeout: 6000
+    }, (rs) => {
+      let raw = '';
+      rs.on('data', c => raw += c);
+      rs.on('end', () => {
+        try {
+          const j = JSON.parse(raw || '{}');
+          if (rs.statusCode >= 200 && rs.statusCode < 300 && j.id) resolve(j);
+          else reject(new Error(j.message || 'Cannot open Discord DM channel (join bot server / allow DMs)'));
+        } catch { reject(new Error('Invalid Discord DM response')); }
+      });
+    });
+    rq.on('timeout', () => rq.destroy(new Error('Discord DM timeout')));
+    rq.on('error', reject);
+    rq.write(createBody);
+    rq.end();
+  });
+  const msgBody = JSON.stringify({ content });
+  await new Promise((resolve, reject) => {
+    const rq = https.request(`https://discord.com/api/v10/channels/${encodeURIComponent(dmCh.id)}/messages`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bot ${botToken}`,
+        'Content-Length': Buffer.byteLength(msgBody)
+      },
+      timeout: 6000
+    }, (rs) => {
+      let raw = '';
+      rs.on('data', c => raw += c);
+      rs.on('end', () => {
+        if (rs.statusCode >= 200 && rs.statusCode < 300) resolve();
+        else reject(new Error(`Discord DM HTTP ${rs.statusCode}`));
+      });
+    });
+    rq.on('timeout', () => rq.destroy(new Error('Discord message timeout')));
+    rq.on('error', reject);
+    rq.write(msgBody);
+    rq.end();
+  });
+}
+
+async function dispatchAlertChannels(body = {}, owner = null, isLoopback = false) {
   loadLocalEnv();
-  const discordUrl = String(body.discordWebhookUrl || (body.useManagedDiscord ? (process.env.DISCORD_WEBHOOK_URL || '') : '')).trim();
+  const resolvedOwner = owner || (body.ownerUid ? { ownerUid: body.ownerUid, isAuthenticated: !String(body.ownerUid).startsWith('anon:') } : null);
+  const userCh = (resolvedOwner && resolvedOwner.ownerUid) ? getUserAlertChannel(resolvedOwner.ownerUid) : {};
+
+  // Strict per-user Discord routing: never auto-use a global webhook unless paired on that user's account
+  const discordUrl = String(body.discordWebhookUrl || (body.useManagedDiscord ? (userCh.discordWebhookUrl || '') : '')).trim();
+  const discordUserId = String(body.discordUserId || (body.useManagedDiscord ? (userCh.discordUserId || '') : '')).trim();
+  const discordBotToken = String(process.env.DISCORD_BOT_TOKEN || '').trim();
   const tgToken = String(body.telegramBotToken || (body.useManagedTelegram ? (process.env.TELEGRAM_BOT_TOKEN || '') : '')).trim();
-  const tgChatId = String(body.telegramChatId || '').trim();
-  const emailTo = String(body.emailTo || '').trim();
+
+  // Strict per-user routing across Email, Telegram & Discord
+  const tgChatId = String(body.telegramChatId || userCh.telegramChatId || '').trim();
+  const emailTo = String(
+    (resolvedOwner && resolvedOwner.isAuthenticated && resolvedOwner.email && (body.useManagedEmail || body.emailTo))
+      ? resolvedOwner.email
+      : (body.emailTo || '')
+  ).trim();
+
   const customWebhookUrl = String(body.customWebhookUrl || '').trim();
   const title = String(body.title || 'ChartPhisher Price Alert').trim().slice(0, 120);
   const message = String(body.message || 'Alert triggered').trim().slice(0, 600);
@@ -3385,7 +3648,24 @@ async function dispatchAlertChannels(body = {}) {
   const results = { ok: true, sent: [] };
   const errors = [];
 
-  if (discordUrl) {
+  if (body.useManagedDiscord && !discordUrl && !(discordUserId && discordBotToken)) {
+    errors.push('Pair your Discord account or webhook first');
+  }
+  if (body.useManagedTelegram && (!tgToken || !tgChatId)) {
+    errors.push(!tgToken ? 'Set TELEGRAM_BOT_TOKEN in .env' : 'Tap Start in Telegram Bot to pair your account');
+  }
+  if (body.useManagedEmail && !emailTo) {
+    errors.push('Sign in with Google to receive email alerts');
+  }
+
+  if (discordUserId && discordBotToken) {
+    try {
+      await sendDiscordBotDm(discordBotToken, discordUserId, `**${title}**\n${message}`);
+      results.sent.push('discord');
+    } catch (err) {
+      errors.push('Discord DM: ' + err.message);
+    }
+  } else if (discordUrl) {
     const validDiscord = /^https:\/\/(discord\.com|discordapp\.com)\/api\/webhooks\//i.test(discordUrl);
     if (!validDiscord) {
       errors.push('Discord URL must start with https://discord.com/api/webhooks/');

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'chartphisher-pwa-v25';
+const CACHE_NAME = 'chartphisher-pwa-v33';
 const APP_SHELL = [
   '/',
   '/styles/app.css',

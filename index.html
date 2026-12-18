@@ -218,13 +218,12 @@
             <div class="bm-card" data-sym="BTCUSDT">
               <div class="bm-top">
                 <div class="bm-sym-wrap"><span class="crypto-icon-badge brand-logo-badge"
-                    style="width:20px;height:20px;background:#060709;position:relative;overflow:hidden;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;"><img
+                    style="width:20px;height:20px;background:#12151e;position:relative;overflow:hidden;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;"><img
                       src="https://assets.coincap.io/assets/icons/btc@2x.png" alt="BTC/USDT" loading="lazy"
                       class="market-brand-img"
-                      onerror="this.style.display='none';this.nextElementSibling.style.display='inline-flex';"
-                      style="width:100%;height:100%;border-radius:50%;object-fit:contain;display:block;" /><span
-                      class="crypto-icon-fallback"
-                      style="display:none;width:100%;height:100%;align-items:center;justify-content:center;font-size:10px;background:#f7931a;color:#fff;font-weight:800;">₿</span></span><span
+                      data-fallbacks="https://s3-symbol-logo.tradingview.com/crypto/XTVCBTC.svg|https://cdn.jsdelivr.net/gh/spothq/cryptocurrency-icons@master/128/color/btc.png"
+                      onerror="window.__nextMarketLogo?window.__nextMarketLogo(this):(this.style.display='none');"
+                      style="width:100%;height:100%;border-radius:50%;object-fit:contain;display:block;" /></span><span
                     class="bm-name">BTC/USDT</span></div>
                 <span class="bm-tag">Crypto</span>
               </div>
@@ -237,8 +236,7 @@
             </div>
             <div class="bm-card" data-sym="EURUSD=X">
               <div class="bm-top">
-                <div class="bm-sym-wrap"><span class="crypto-icon-badge"
-                    style="width:20px;height:20px;background:#0284c7;font-size:10px;">€</span><span
+                <div class="bm-sym-wrap"><span class="fx-dual-flag" style="width:20px;height:20px;"><span class="fx-flag-back" style="width:14px;height:14px;"><svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block;"><rect width="24" height="24" fill="#003399"/></svg></span><span class="fx-flag-front" style="width:14px;height:14px;"><svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block;"><rect width="24" height="24" fill="#FFFFFF"/><rect width="24" height="4" y="0" fill="#B22234"/><rect width="24" height="4" y="8" fill="#B22234"/><rect width="24" height="4" y="16" fill="#B22234"/><rect width="12" height="12" fill="#3C3B6E"/></svg></span></span><span
                     class="bm-name">EUR/USD</span></div>
                 <span class="bm-tag">Forex</span>
               </div>
@@ -252,7 +250,7 @@
             <div class="bm-card" data-sym="XAUUSD">
               <div class="bm-top">
                 <div class="bm-sym-wrap"><span class="crypto-icon-badge"
-                    style="width:20px;height:20px;background:#eab308;color:#000;font-size:9px;">Au</span><span
+                    style="width:20px;height:20px;background:transparent;overflow:hidden;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;"><svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block;"><rect width="24" height="24" rx="12" fill="#181204"/><polygon points="7,8.5 17,8.5 19.5,16 4.5,16" fill="#FACC15"/><polygon points="7,8.5 17,8.5 15.6,11.2 8.4,11.2" fill="#FEF08A"/></svg></span><span
                     class="bm-name">XAU/USD</span></div>
                 <span class="bm-tag">Gold Spot</span>
               </div>
@@ -410,26 +408,6 @@
             <div class="tv-tool-card">
               <div>
                 <div class="tv-tool-head">
-                  <div class="tv-tool-ico" style="background:rgba(16,185,129,0.14);color:#10b981;">📈</div>
-                  <div><div class="tv-tool-title">Paper Trading &amp; Live DOM Ladder</div></div>
-                </div>
-                <p class="tv-tool-desc" style="margin-top:10px;">Simulated $100K broker account, Market/Limit/TP/SL orders plotted on chart &amp; live Binance Depth-of-Market ladder.</p>
-              </div>
-              <button type="button" class="tv-tool-btn" id="btnToolOpenPaper">Open Paper &amp; DOM ↗</button>
-            </div>
-            <div class="tv-tool-card">
-              <div>
-                <div class="tv-tool-head">
-                  <div class="tv-tool-ico" style="background:rgba(56,189,248,0.14);color:#38bdf8;">🌐</div>
-                  <div><div class="tv-tool-title">Ideas, Contests, Profile &amp; Priority Support</div></div>
-                </div>
-                <p class="tv-tool-desc" style="margin-top:10px;">Publish trading ideas, Minds, host Private/Public contests, edit profile badge/signature &amp; open priority support tickets.</p>
-              </div>
-              <button type="button" class="tv-tool-btn" id="btnToolOpenSocial">Open Community Hub ↗</button>
-            </div>
-            <div class="tv-tool-card">
-              <div>
-                <div class="tv-tool-head">
                   <div class="tv-tool-ico" style="background:rgba(14,165,233,0.14);color:#38bdf8;">📡</div>
                   <div><div class="tv-tool-title">Unlimited Connections &amp; Live Feeds</div></div>
                 </div>
@@ -497,7 +475,7 @@
               <div class="tv-summary-header">
                 <div>
                   <div class="tv-summary-title-row">
-                    <div class="tv-summary-avatar" id="tvSumAvatar">50</div>
+                    <div class="tv-summary-avatar" id="tvSumAvatar" style="background:transparent;"><svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block;"><rect width="24" height="8" y="0" fill="#FF9933"/><rect width="24" height="8" y="8" fill="#FFFFFF"/><rect width="24" height="8" y="16" fill="#138808"/><circle cx="12" cy="12" r="2.7" fill="none" stroke="#000080" stroke-width="1.2"/><circle cx="12" cy="12" r="0.8" fill="#000080"/></svg></div>
                     <div>
                       <div class="tv-summary-name">
                         <span id="tvSumName">Nifty 50</span>
@@ -551,7 +529,6 @@
           <div class="tv-sec-head">
             <h2 class="tv-sec-title" data-open-search="india">Indian stocks <span>›</span></h2>
           </div>
-          <div class="tv-sec-sub" style="margin-bottom:0;">Community trends (NSE Blue-Chips)</div>
           <div class="tv-carousel-outer">
             <div class="tv-carousel-track" id="tvIndiaTrends"></div>
             <button type="button" class="tv-carousel-arrow right" id="btnIndiaCarouselNext"
@@ -564,7 +541,6 @@
           <div class="tv-sec-head">
             <h2 class="tv-sec-title" data-open-search="us">US stocks <span>›</span></h2>
           </div>
-          <div class="tv-sec-sub" style="margin-bottom:0;">Most actively traded (NASDAQ &amp; NYSE)</div>
           <div class="tv-carousel-outer">
             <div class="tv-carousel-track" id="tvUsTrends"></div>
             <button type="button" class="tv-carousel-arrow right" id="btnUsCarouselNext" title="Scroll Right">›</button>
@@ -576,8 +552,6 @@
           <div class="tv-sec-head">
             <h2 class="tv-sec-title" data-open-search="world">World stocks <span>›</span></h2>
           </div>
-          <div class="tv-sec-sub" style="margin-bottom:0;">Europe, UK, Japan, China/HK, Korea, Taiwan &amp;
-            Commonwealth leaders</div>
           <div class="tv-carousel-outer">
             <div class="tv-carousel-track" id="tvWorldTrends"></div>
             <button type="button" class="tv-carousel-arrow right" id="btnWorldCarouselNext"
@@ -590,7 +564,6 @@
           <div class="tv-sec-head">
             <h2 class="tv-sec-title" data-open-search="etfs">ETFs &amp; Index funds <span>›</span></h2>
           </div>
-          <div class="tv-sec-sub" style="margin-bottom:0;">Index, Sector, Commodity, Bond &amp; NSE BEES ETFs</div>
           <div class="tv-carousel-outer">
             <div class="tv-carousel-track" id="tvEtfTrends"></div>
             <button type="button" class="tv-carousel-arrow right" id="btnEtfCarouselNext"
@@ -603,8 +576,13 @@
           <!-- Card 1: Crypto market cap TOTAL + BTC Dominance -->
           <div class="tv-card">
             <div class="tv-macro-header">
-              <span class="tv-sym-avatar"
-                style="width:24px;height:24px;background:#f7931a;color:#fff;font-size:12px;font-weight:800;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;">₿</span>
+              <span class="tv-sym-avatar brand-logo-badge"
+                style="width:24px;height:24px;background:#12151e;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;overflow:hidden;"><img
+                  src="https://assets.coincap.io/assets/icons/btc@2x.png" alt="BTC" loading="lazy"
+                  class="market-brand-img"
+                  data-fallbacks="https://s3-symbol-logo.tradingview.com/crypto/XTVCBTC.svg|https://cdn.jsdelivr.net/gh/spothq/cryptocurrency-icons@master/128/color/btc.png"
+                  onerror="window.__nextMarketLogo?window.__nextMarketLogo(this):(this.style.display='none');"
+                  style="width:100%;height:100%;border-radius:50%;object-fit:contain;display:block;" /></span>
               <span class="tv-macro-title">Crypto market cap</span>
               <span class="tv-ticker-pill">TOTAL</span>
             </div>
@@ -642,8 +620,7 @@
           <!-- Card 2: USD to INR USDINR + Futures -->
           <div class="tv-card">
             <div class="tv-macro-header">
-              <span class="tv-sym-avatar"
-                style="width:24px;height:24px;background:#089981;color:#fff;font-size:13px;font-weight:800;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;">₹</span>
+              <span class="fx-dual-flag" style="width:24px;height:24px;"><span class="fx-flag-back" style="width:16px;height:16px;"><svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block;"><rect width="24" height="24" fill="#FFFFFF"/><rect width="24" height="2.4" y="0" fill="#B22234"/><rect width="24" height="2.4" y="4.8" fill="#B22234"/><rect width="24" height="2.4" y="9.6" fill="#B22234"/><rect width="24" height="2.4" y="14.4" fill="#B22234"/><rect width="24" height="2.4" y="19.2" fill="#B22234"/><rect width="12" height="12.5" fill="#3C3B6E"/></svg></span><span class="fx-flag-front" style="width:16px;height:16px;"><svg viewBox="0 0 24 24" style="width:100%;height:100%;display:block;"><rect width="24" height="8" y="0" fill="#FF9933"/><rect width="24" height="8" y="8" fill="#FFFFFF"/><rect width="24" height="8" y="16" fill="#138808"/><circle cx="12" cy="12" r="2.7" fill="none" stroke="#000080" stroke-width="1.2"/></svg></span></span>
               <span class="tv-macro-title">USD to INR</span>
               <span class="tv-ticker-pill">USDINR</span>
             </div>
@@ -759,7 +736,7 @@
               <div class="tv-summary-header">
                 <div>
                   <div class="tv-summary-title-row">
-                    <div class="tv-summary-avatar" id="tvCryptoSumAvatar" style="background:#f7931a;color:#0b0e14;">₿</div>
+                    <div class="tv-summary-avatar brand-logo-badge" id="tvCryptoSumAvatar" style="background:#12151e;"><img src="https://assets.coincap.io/assets/icons/btc@2x.png" alt="BTC" loading="lazy" class="market-brand-img" data-fallbacks="https://s3-symbol-logo.tradingview.com/crypto/XTVCBTC.svg|https://cdn.jsdelivr.net/gh/spothq/cryptocurrency-icons@master/128/color/btc.png" onerror="window.__nextMarketLogo?window.__nextMarketLogo(this):(this.style.display='none');" style="width:100%;height:100%;border-radius:50%;object-fit:contain;display:block;" /></div>
                     <div>
                       <div class="tv-summary-name">
                         <span id="tvCryptoSumName">Bitcoin</span>
@@ -1924,7 +1901,7 @@
       <div class="market-top-controls" id="marketTopControls" style="display: none;">
         <div class="dropdown" id="cryptoDropdown">
           <button class="tv-btn crypto-select-btn" id="btnActiveCrypto">
-            <span class="crypto-icon-badge" id="cryptoBadgeIcon">--</span>
+            <span class="crypto-icon-badge is-blank-icon" id="cryptoBadgeIcon"></span>
             <span id="marketActiveSymbolText" style="font-weight: 700; color: #fff;">--</span>
             <span class="market-price-badge" id="marketCurrentPrice">--</span>
             <span class="price-change-pill" id="marketPriceChange">--%</span>
@@ -3715,9 +3692,7 @@
     <div class="footer-right-tools">
       <button type="button" class="footer-pill-btn" id="btnFooterPortfolio" title="Portfolios Tracker">Portfolio</button>
       <button type="button" class="footer-pill-btn" id="btnFooterOptions" title="Options Strategy &amp; Expected Move">Options</button>
-      <button type="button" class="footer-pill-btn" id="btnFooterSocial" title="Ideas, Minds, Contests &amp; Support">Social</button>
       <button type="button" class="footer-pill-btn" id="btnFooterTabSync" title="Multi-Monitor Window Symbol Sync Color">Sync: Off</button>
-      <button type="button" class="footer-pill-btn" id="btnInstallPwaApp" style="display:inline-flex;border-color:#10b981;color:#34d399;" title="Install ChartPhisher Web, Desktop &amp; Mobile App">⬇ App</button>
       <button type="button" class="footer-pill-btn" id="btnFooterFinancials" title="20Y Annual / 8Y Quarterly Financials">Financials</button>
       <button type="button" class="footer-pill-btn" id="btnScaleMode"
         title="Switch Y-Axis Scale (Linear / Log / %)">Scale: LIN</button>
@@ -4693,11 +4668,11 @@ sell = crossunder(ema9, ema21);
                   <path d="M22 6.5V18a2 2 0 0 1-2 2h-2.5v-8.8l4.5-3.4z" fill="#34A853"/>
                   <path d="M17.5 11.2V4.5l4.5 2a2.5 2.5 0 0 1 0 4l-4.5.7z" fill="#FBBC05"/>
                 </svg>
-                <span>Google Email</span>
+                <span>Email Alert</span>
               </div>
-              <div class="cp-1click-sub" id="ocEmailSub">Auto-uses signed-in email</div>
+              <div class="cp-1click-sub" id="ocEmailSub">1-click via Google / .env</div>
             </div>
-            <span class="cp-1click-badge" id="ocEmailBadge">Connect</span>
+            <span class="cp-1click-badge" id="ocEmailBadge">1-Click</span>
           </button>
 
           <button type="button" class="cp-1click-btn" id="btnOneClickTelegram">
@@ -4709,9 +4684,9 @@ sell = crossunder(ema9, ema21);
                 </svg>
                 <span>Telegram Bot</span>
               </div>
-              <div class="cp-1click-sub" id="ocTgSub">Tap Start in Telegram to pair</div>
+              <div class="cp-1click-sub" id="ocTgSub">1-click .env relay</div>
             </div>
-            <span class="cp-1click-badge" id="ocTgBadge">Connect</span>
+            <span class="cp-1click-badge" id="ocTgBadge">1-Click</span>
           </button>
 
           <button type="button" class="cp-1click-btn" id="btnOneClickDiscord">
@@ -4721,45 +4696,30 @@ sell = crossunder(ema9, ema21);
                   <rect width="22" height="22" x="1" y="1" rx="6" fill="#5865F2"/>
                   <path d="M17.7 7.6a12.3 12.3 0 0 0-3-.9l-.4.8a11 11 0 0 0-4.6 0l-.4-.8a12.3 12.3 0 0 0-3 .9C4.4 10.5 3.9 13.3 4.2 16a12.4 12.4 0 0 0 3.7 1.9l.8-1.1a8 8 0 0 1-1.3-.6l.3-.2a8.9 8.9 0 0 0 8.6 0l.3.2a8 8 0 0 1-1.3.6l.8 1.1a12.4 12.4 0 0 0 3.7-1.9c.3-3.1-.5-5.9-2.1-8.4zM9.7 14.3c-.7 0-1.3-.7-1.3-1.5s.6-1.5 1.3-1.5 1.3.7 1.3 1.5-.6 1.5-1.3 1.5zm4.6 0c-.7 0-1.3-.7-1.3-1.5s.6-1.5 1.3-1.5 1.3.7 1.3 1.5-.6 1.5-1.3 1.5z" fill="#ffffff"/>
                 </svg>
-                <span>Discord / Paste</span>
+                <span>Discord Alert</span>
               </div>
-              <div class="cp-1click-sub" id="ocDcSub">1-click link or smart paste</div>
+              <div class="cp-1click-sub" id="ocDcSub">Pair your Discord</div>
             </div>
-            <span class="cp-1click-badge" id="ocDcBadge">Connect</span>
+            <span class="cp-1click-badge" id="ocDcBadge">Pair</span>
           </button>
         </div>
 
-        <div class="cp-manual-wh-box" id="whManualFields">
-          <div class="alert-field" style="margin-bottom:0;">
-            <label for="whAlertEmail">Alert Email Address (Real Email via Resend)</label>
-            <input type="email" class="alert-input" id="whAlertEmail" placeholder="you@example.com" autocomplete="email" />
-          </div>
-          <div class="alert-field" style="margin-bottom:0;">
-            <label for="whDiscordUrl">Discord Webhook URL</label>
-            <input type="url" class="alert-input" id="whDiscordUrl" placeholder="https://discord.com/api/webhooks/..." autocomplete="off" />
-          </div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-            <div class="alert-field" style="margin-bottom:0;">
-              <label for="whTelegramToken">Telegram Bot Token</label>
-              <input type="text" class="alert-input" id="whTelegramToken" placeholder="123456:ABC-DEF..." autocomplete="off" />
-            </div>
-            <div class="alert-field" style="margin-bottom:0;">
-              <div style="display:flex;align-items:center;justify-content:space-between;">
-                <label for="whTelegramChatId">Telegram Chat ID</label>
-                <button type="button" class="alert-mini-btn" id="btnAutoDetectChatId" style="padding:1px 6px;font-size:10px;" title="Auto-detect Chat ID from latest message">Auto Detect</button>
-              </div>
-              <input type="text" class="alert-input" id="whTelegramChatId" placeholder="e.g. 987654321" autocomplete="off" />
-            </div>
-          </div>
-          <div style="display:flex;align-items:center;gap:8px;">
-            <button type="button" class="tv-btn primary" id="btnSaveWebhooks" style="font-size:11.5px;padding:6px 12px;">Save Channels</button>
+        <div id="dcPairPopover" style="display:none;flex-direction:column;gap:6px;padding:8px 10px;border-radius:8px;background:#0b0d13;border:1px solid #1e2330;">
+          <div style="font-size:11px;color:#cbd5e1;font-weight:600;">Pair Your Own Discord Channel (stored privately on your account)</div>
+          <div style="font-size:10.5px;color:#64748b;">Discord → Server Channel ⚙️ → Integrations → Webhooks → New/Copy Webhook URL</div>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <input type="url" class="alert-input" id="dcPairInput" placeholder="https://discord.com/api/webhooks/..." autocomplete="off" style="flex:1;" />
+            <button type="button" class="tv-btn primary" id="btnDcPairSave" style="font-size:11px;padding:5px 10px;">Pair</button>
+            <button type="button" class="tv-btn" id="btnDcPairCancel" style="font-size:11px;padding:5px 8px;">✕</button>
           </div>
         </div>
 
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <button type="button" class="tv-btn" id="btnTestWebhook" style="font-size:11.5px;padding:5px 10px;">Test Alerts ↗</button>
-          <button type="button" class="tv-btn" id="btnTestEmail" style="font-size:11.5px;padding:5px 10px;">Test Email ✉</button>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
           <span id="whStatusText" style="font-size:11px;color:#94a3b8;"></span>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <button type="button" class="alert-mini-btn" id="btnTgUnpair" style="display:none;font-size:10px;padding:2px 7px;">Unpair TG</button>
+            <button type="button" class="alert-mini-btn" id="btnDcUnpair" style="display:none;font-size:10px;padding:2px 7px;">Unpair Discord</button>
+          </div>
         </div>
       </div>
 
