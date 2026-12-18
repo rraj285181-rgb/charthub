@@ -2303,7 +2303,7 @@
       width: 18px;
       height: 18px;
       border-radius: 50%;
-      background: #f7931a;
+      background: #12151e;
       color: #fff;
       font-weight: 800;
       font-size: 11px;
@@ -2312,13 +2312,18 @@
       flex-shrink: 0;
     }
 
+    .crypto-icon-badge.is-blank-icon {
+      background: #12151e !important;
+      border: 1px solid #1e222d;
+    }
+
     .market-brand-img {
       width: 100%;
       height: 100%;
       border-radius: 50%;
       object-fit: contain;
       display: block;
-      background: #060709;
+      background: transparent;
     }
 
     .brand-logo-badge {
@@ -2329,6 +2334,39 @@
       overflow: hidden;
       border-radius: 50%;
       flex-shrink: 0;
+    }
+
+    .brand-logo-badge.is-site-logo {
+      background: #ffffff !important;
+      padding: 2px;
+    }
+
+    .fx-dual-flag {
+      position: relative;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    .fx-dual-flag .fx-flag-back,
+    .fx-dual-flag .fx-flag-front {
+      position: absolute;
+      border-radius: 50%;
+      overflow: hidden;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: #12151e;
+    }
+
+    .fx-dual-flag .fx-flag-front {
+      right: 0;
+      bottom: 0;
+      box-shadow: 0 0 0 1.5px #060709;
+    }
+
+    .fx-dual-flag .fx-flag-back {
+      left: 0;
+      top: 0;
     }
 
     .market-price-badge {
@@ -3926,13 +3964,14 @@
       width: 40px;
       height: 40px;
       border-radius: 50%;
-      background: #1e2a78;
+      background: transparent;
       color: #ffffff;
       font-weight: 800;
       font-size: 14px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      overflow: hidden;
       flex-shrink: 0;
     }
 
@@ -8678,16 +8717,6 @@
     .cp-1click-btn.connected .cp-1click-badge {
       background: #089981;
       color: #ffffff;
-    }
-    .cp-manual-wh-box {
-      display: none;
-      flex-direction: column;
-      gap: 8px;
-      padding-top: 8px;
-      border-top: 1px dashed #1e2330;
-    }
-    .cp-manual-wh-box.open {
-      display: flex;
     }
     @media (max-width: 640px) {
       .cp-bt-controls { grid-template-columns: 1fr 1fr; }
